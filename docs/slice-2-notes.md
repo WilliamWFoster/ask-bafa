@@ -16,7 +16,7 @@ Written 2026-12-13, after slice 1 passed. Snapshot retaken 2026-12-13 from site 
 
 ## Noted for later slices, not slice 2
 
-- Fixed after review (Dec 13): tool names now match as whole words, longest first (test/tool-matching.test.ts).
+- Fixed after review (Dec 13): tool names match as whole words: full names first, then slugs read as words, longest within each (test/tool-matching.test.ts).
 - The one-word decline check (`stock`/`stocks`) is deliberately narrow. Two known misses to add to the tuning set for slice 4: "Does Koyfin have a stock screener, and what does it cost?" (wrongly declined) and "Is Zocks a good investment?" (wrongly answered with pricing).
 - Pricing `notes` (for example Vise's account minimums) are not shown yet.
 - A plain question with no tool and no decline trigger still throws. The "not found" answer belongs to the unknown-tool decline test.
@@ -32,6 +32,7 @@ Written 2026-12-13, after slice 1 passed. Snapshot retaken 2026-12-13 from site 
 - Comparisons answer one tool only ("Is Zocks cheaper than Jump?" answers Zocks).
 - Altruist's record mentions a published fee schedule, but its answer would say no price is published.
 - Answers do not yet name the snapshot date from `snapshot/meta.ts` (needed for slice 8 logging).
-- "Not found" now means no plan price contains a number. Only Levitate changed under this rule in the 2026-12-13 snapshot. A future tool whose only plan is "Free" would wrongly read as not found; recheck when the snapshot is refreshed.
+- "Not found" now means no plan price contains a number. Only Levitate changed under this rule in the 2026-12-13 snapshot. A future tool whose only plan is "Free" would wrongly read as not found; the reverse risk is a no-price line that contains a number ("Contact sales for 10+ users"). Recheck both when the snapshot is refreshed.
 - Levitate's "not found" answer does not mention that its website add-on is included free and cards are priced per card (pricing notes are not shown yet).
 - Source naming: answer.ts calls a source a "pricing page" only when its URL contains "pricing". The site's `vendorSourceNoun` calls any source with plans a pricing page (Mili included). Real plan pages without "pricing" in the URL (grammarly.com/plans, hootsuite.com/plans) read as "website": vaguer, not false.
+- Open (review of f100daf): a full name that is a common word now beats a slug the user meant. "What does Redtail cost? Is it worth the jump?" answers Jump. Proposed fix: rank full names and one-word slugs together, and use multi-word slugs ("trust and will") only as a fallback.
