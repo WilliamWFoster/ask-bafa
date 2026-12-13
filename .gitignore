@@ -2,3 +2,5 @@ node_modules/
 coverage/
 .env*
 .vercel/
+# Private working notes (names, dates, local paths). Never commit.
+docs/handoffs/

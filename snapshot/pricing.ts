@@ -1,4 +1,4 @@
-// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/pricing.ts at commit f5fae0c, taken 2026-12-13.
+// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/pricing.ts at origin/main 71f8a9a, taken 2026-12-13.
 // Do not edit. Re-run `npm run snapshot` to refresh.
 
 // Pricing and review notes per tool, captured from each vendor's own pricing page (source URL)

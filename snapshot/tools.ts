@@ -1,4 +1,4 @@
-// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/tools.ts at commit f5fae0c, taken 2026-12-13.
+// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/tools.ts at origin/main 71f8a9a, taken 2026-12-13.
 // Do not edit. Re-run `npm run snapshot` to refresh.
 
 export type Tool = {
@@ -15,12 +15,6 @@ export type Tool = {
   // Set to true when a vendor starts the 2-week trial or pays; remove when it ends.
   featured?: boolean;
   featuredBlurb?: string; // optional short pitch for the home-page card; defaults to oneLine
-  // Optional: what the vendor says the tool covers at each stage of a client meeting,
-  // each stage sourced to a vendor page. Shown as "Before, during and after the meeting".
-  workflow?: {
-    checked: string; // e.g. "December 13, 2026": when the sources below were read
-    stages: { stage: "Before the meeting" | "During the meeting" | "After the meeting"; items: { text: string; source: string }[] }[];
-  };
 };
 
 // Every tool below was checked against its own website on the date in site.lastVerified.
@@ -75,28 +69,10 @@ export const tools: Tool[] = [
     details: "Finmate AI says it automates advisor workflows, delivers personalized client insights and pre-fills forms from client interactions. Its Notetaker AI gives pre-meeting scripts and talking points, captures the meeting and produces summaries, action items and compliance-ready notes; it can record botlessly from a Mac or Windows desktop app, with a Meeting Agenda that tracks what has been covered. It lists sync with Salesforce, Redtail, Wealthbox, Google Calendar, Outlook and Zoom, and says it is SOC 2 Type 2 certified with cyber insurance through WTW and Coalition and third-party penetration testing. FinMate also sells Agentic AI workflow builds and AI consulting for advisory firms, including help writing an AI policy.",
     alternatives: ["jump", "zocks", "mili", "zeplyn"] },
   { slug: "greminders", name: "GRworks", category: "meeting-notes", website: "https://www.grworks.com/",
-    oneLine: "Meeting management platform for financial professionals. GRworks says it covers scheduling, reminders, an AI notetaker, CRM tasks and client follow-up.",
-    bestFor: "Firms weighing one tool for review scheduling, reminders, notes and follow-up against separate scheduling and notetaker tools",
-    details: "GRworks (formerly GReminders; the company says \"GReminders is now GRworks\" on grworks.com, checked November 17, 2026) says it combines automated scheduling, SMS, email and voice reminders, CRM automation and AI notetaking in one platform for financial professionals. Its AI Notetaker joins Zoom, Microsoft Teams, Google Meet, GoToMeeting and Webex calls (its notetaker page, checked December 13, 2026), or records in person through its mobile app, and produces pre-meeting briefs, summaries, action items, transcripts and follow-up emails that sync to CRMs such as Redtail, Wealthbox and Salesforce. It says it supports compliance archiving through Smarsh, Veritas and Global Relay. Its MCP server, listed in the Claude Directory and also set up for ChatGPT, Microsoft Copilot and Gemini, lets an AI assistant check calendars, look up CRM-mapped households and summarize recent client meetings. The AI notetaker is one part of the product: most of what GRworks describes is the scheduling, reminder and follow-up work around a meeting, so compare it with notetakers and with the scheduling and automation tools a firm already uses.",
+    oneLine: "Meeting management platform for financial professionals that combines scheduling, SMS/email reminders, CRM automation and an AI notetaker.",
+    bestFor: "Advisors who want scheduling, reminders and AI meeting notes in one tool",
+    details: "GRworks (formerly GReminders; the company says \"GReminders is now GRworks\" on grworks.com, checked November 17, 2026) says it combines automated scheduling, SMS, email and voice reminders, CRM automation and AI notetaking in one platform for financial professionals. Its AI Notetaker joins Zoom, Microsoft Teams and Webex calls (or records in person through its mobile app) and produces pre-meeting briefs, summaries, action items, transcripts and follow-up emails that sync to CRMs such as Redtail, Wealthbox and Salesforce. It says it supports compliance archiving through Smarsh, Veritas and Global Relay. Its MCP server, listed in the Claude Directory and also set up for ChatGPT, Microsoft Copilot and Gemini, lets an AI assistant check calendars, look up CRM-mapped households and summarize recent client meetings.",
     freeTier: "The vendor offers a free trial.",
-    workflow: { checked: "December 13, 2026", stages: [
-      { stage: "Before the meeting", items: [
-        { text: "Automates client review scheduling and keeps following up until the client books", source: "https://www.grworks.com/product/automations" },
-        { text: "Booking pages, including calendars embedded on your website", source: "https://www.grworks.com/product/scheduling" },
-        { text: "SMS, email and phone call reminders", source: "https://www.grworks.com/product/reminders" },
-        { text: "AI pre-meeting briefs", source: "https://www.grworks.com/" },
-      ] },
-      { stage: "During the meeting", items: [
-        { text: "AI notetaker that joins Zoom, Microsoft Teams, Google Meet, GoToMeeting and Webex calls on your calendar", source: "https://www.grworks.com/product/ai-notetaker" },
-        { text: "One-click recording, or an uploaded audio file", source: "https://www.grworks.com/product/ai-notetaker" },
-      ] },
-      { stage: "After the meeting", items: [
-        { text: "Summaries sent to your CRM, and draft follow-up emails to clients", source: "https://www.grworks.com/product/ai-notetaker" },
-        { text: "Tasks and assignments created in your CRM", source: "https://www.grworks.com/product/ai-notetaker" },
-        { text: "Workflows launched in Redtail and Wealthbox, and follow-up messages based on the meeting outcome", source: "https://www.grworks.com/product/automations" },
-        { text: "Email copies and digests for archiving and journaling", source: "https://www.grworks.com/product/scheduling" },
-      ] },
-    ] },
     alternatives: ["jump", "zocks", "mili", "finmate"] },
   { slug: "mili", name: "Mili", category: "meeting-notes", website: "https://getmili.ai/",
     oneLine: "AI agents for wealth firms, led by a meeting agent that takes notes without recordings or a bot in the call.",
