@@ -32,4 +32,12 @@ describe("answer: which tool a question is about", () => {
 
     expect(result.citations[0].url).toBe(`${SITE}/tools/${slug}/`);
   });
+
+  // Trust & Will's slug reads as "trust and will", an ordinary estate-planning phrase.
+  // A tool's full name in the question must win over a slug read as words.
+  it("prefers a full tool name over a slug that is a common phrase", async () => {
+    const result = await answer("What does Vanilla cost to draft a trust and will?");
+
+    expect(result.citations[0].url).toBe(`${SITE}/tools/vanilla/`);
+  });
 });

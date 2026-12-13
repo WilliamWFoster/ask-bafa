@@ -16,18 +16,18 @@ const SITE = "https://bestaiforadvisors.com";
 const INVESTMENT_ADVICE = /\bstocks?\b/;
 
 /**
- * The tool named in the question, as whole words. A tool can be named by its full name
- * ("Redtail CRM") or its slug read as words ("redtail", "asset map"). The longest match wins.
+ * The tool named in the question, as whole words. Full names ("Redtail CRM") are tried first;
+ * only if none matches, slugs read as words ("redtail", "asset map"). Within each, the longest wins.
+ * Slugs come second because some read as ordinary phrases ("trust and will").
  */
 function findTool(q: string) {
   const mentioned = (term: string) =>
     new RegExp(`(?<![a-z0-9])${term.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z0-9])`).test(q);
-  const matchLength = (t: (typeof tools)[number]) =>
-    Math.max(0, ...[t.name, t.slug.replace(/-/g, " ")].filter(mentioned).map((term) => term.length));
-  return tools
-    .map((t) => ({ t, len: matchLength(t) }))
-    .filter((m) => m.len > 0)
-    .sort((a, b) => b.len - a.len)[0]?.t;
+  const longestMatch = (termOf: (t: (typeof tools)[number]) => string) =>
+    tools
+      .filter((t) => mentioned(termOf(t)))
+      .sort((a, b) => termOf(b).length - termOf(a).length)[0];
+  return longestMatch((t) => t.name) ?? longestMatch((t) => t.slug.replace(/-/g, " "));
 }
 
 export async function answer(question: string): Promise<Answer> {
