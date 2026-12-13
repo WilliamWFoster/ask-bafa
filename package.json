@@ -1,0 +1,19 @@
+{
+  "name": "ask-bafa",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Grounded Q&A over Best AI for Advisors directory data",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "snapshot": "node scripts/snapshot.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}
