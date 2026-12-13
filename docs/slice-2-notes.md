@@ -32,3 +32,6 @@ Written 2026-12-13, after slice 1 passed. Snapshot retaken 2026-12-13 from site 
 - Comparisons answer one tool only ("Is Zocks cheaper than Jump?" answers Zocks).
 - Altruist's record mentions a published fee schedule, but its answer would say no price is published.
 - Answers do not yet name the snapshot date from `snapshot/meta.ts` (needed for slice 8 logging).
+- "Not found" now means no plan price contains a number. Only Levitate changed under this rule in the 2026-12-13 snapshot. A future tool whose only plan is "Free" would wrongly read as not found; recheck when the snapshot is refreshed.
+- Levitate's "not found" answer does not mention that its website add-on is included free and cards are priced per card (pricing notes are not shown yet).
+- Source naming: answer.ts calls a source a "pricing page" only when its URL contains "pricing". The site's `vendorSourceNoun` calls any source with plans a pricing page (Mili included). Real plan pages without "pricing" in the URL (grammarly.com/plans, hootsuite.com/plans) read as "website": vaguer, not false.

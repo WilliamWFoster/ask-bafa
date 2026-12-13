@@ -28,4 +28,24 @@ describe("answer: tool with no published pricing", () => {
     expect(result.text).toContain("December 7, 2026");
     expect(result.citations[1].url).toBe("https://www.justvanilla.com/pricing");
   });
+
+  // Luminary (checked December 7, 2026): every plan is "Contact vendor".
+  // Levitate (checked November 9, 2026): plans say "Contact sales" and similar, never a number.
+  it.each([
+    ["Luminary", "December 7, 2026"],
+    ["Levitate", "November 9, 2026"],
+  ])("says %s pricing is not found", async (name, checked) => {
+    const result = await answer(`What does ${name} cost?`);
+
+    expect(result.text).toMatch(new RegExp(`${name} pricing: not found`));
+    expect(result.text).toContain(checked);
+  });
+
+  // DeepVest is a "contact" tool but publishes one real price: $0.025/credit (checked November 25, 2026).
+  it("still shows a real price when only some plans are quote-based", async () => {
+    const result = await answer("What does DeepVest cost?");
+
+    expect(result.text).not.toMatch(/not found/);
+    expect(result.text).toContain("$0.025/credit");
+  });
 });
