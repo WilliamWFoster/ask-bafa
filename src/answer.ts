@@ -15,13 +15,19 @@ export type Answer = {
 const SITE = "https://bestaiforadvisors.com";
 const INVESTMENT_ADVICE = /\bstocks?\b/;
 
-/** The tool whose full name appears as whole words in the question; the longest name wins. */
+/**
+ * The tool named in the question, as whole words. A tool can be named by its full name
+ * ("Redtail CRM") or its slug read as words ("redtail", "asset map"). The longest match wins.
+ */
 function findTool(q: string) {
-  const mentioned = (name: string) =>
-    new RegExp(`(?<![a-z0-9])${name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z0-9])`).test(q);
+  const mentioned = (term: string) =>
+    new RegExp(`(?<![a-z0-9])${term.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z0-9])`).test(q);
+  const matchLength = (t: (typeof tools)[number]) =>
+    Math.max(0, ...[t.name, t.slug.replace(/-/g, " ")].filter(mentioned).map((term) => term.length));
   return tools
-    .filter((t) => mentioned(t.name))
-    .sort((a, b) => b.name.length - a.name.length)[0];
+    .map((t) => ({ t, len: matchLength(t) }))
+    .filter((m) => m.len > 0)
+    .sort((a, b) => b.len - a.len)[0]?.t;
 }
 
 export async function answer(question: string): Promise<Answer> {
@@ -41,7 +47,7 @@ export async function answer(question: string): Promise<Answer> {
 
   const tool = findTool(q);
   const extra = tool && extraFor(tool.slug);
-  if (!tool || !extra) throw new Error("no matching tool (slice 2 adds the decline path)");
+  if (!tool || !extra) throw new Error("no matching tool (the unknown-tool \"not found\" answer is a later slice)");
 
   const checked = asOfLabel(tool.slug);
   // Call the source a pricing page only when its URL is one; "website" is never false.

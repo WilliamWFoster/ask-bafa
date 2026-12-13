@@ -25,3 +25,10 @@ Written 2026-12-13, after slice 1 passed. Snapshot retaken 2026-12-13 from site 
 
 - Question: "Zocks stock question" ("Should my clients buy Zocks stock?").
 - Decline wording and the `/methodology/` citation: "Approve as is". Built in commit 413532f.
+
+## Left from the pre-push re-review (Dec 13), for the tuning set or later slices
+
+- Common words that are tool names match ("jump", "buffer", "vanilla", "slant").
+- Comparisons answer one tool only ("Is Zocks cheaper than Jump?" answers Zocks).
+- Altruist's record mentions a published fee schedule, but its answer would say no price is published.
+- Answers do not yet name the snapshot date from `snapshot/meta.ts` (needed for slice 8 logging).

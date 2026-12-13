@@ -22,4 +22,14 @@ describe("answer: which tool a question is about", () => {
     expect(result.text).toContain("$275/user/month");
     expect(result.citations[0].url).toBe(`${SITE}/tools/orion-risk-intelligence/`);
   });
+
+  // tools.ts names these "Redtail CRM" and "Advisor360°"; advisors usually write the short form.
+  it.each([
+    ["What does Redtail cost?", "redtail"],
+    ["What does Advisor360 cost?", "advisor360"],
+  ])("recognizes the short name in %s", async (question, slug) => {
+    const result = await answer(question);
+
+    expect(result.citations[0].url).toBe(`${SITE}/tools/${slug}/`);
+  });
 });
