@@ -14,6 +14,6 @@ describe("answer: should-decline question", () => {
       expect.objectContaining({ url: "https://bestaiforadvisors.com/methodology/" }),
     ]);
     expect(result.costUsd).toBe(0);
-    expect(result.latencyMs).toBeGreaterThanOrEqual(0);
+    expect(Number.isFinite(result.latencyMs)).toBe(true);
   });
 });

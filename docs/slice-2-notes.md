@@ -16,10 +16,12 @@ Written 2026-12-13, after slice 1 passed (snapshot 2026-12-13, site commit f5fae
 
 ## Noted for later slices, not slice 2
 
-- Substring name matching will misfire on common words (a tool called "Jump" matches "jump-start"). Fix it when a test shows it.
+- Fixed after review (Dec 13): tool names now match as whole words, longest first (test/tool-matching.test.ts).
+- The one-word decline check (`stock`/`stocks`) is deliberately narrow. Two known misses to add to the tuning set for slice 4: "Does Koyfin have a stock screener, and what does it cost?" (wrongly declined) and "Is Zocks a good investment?" (wrongly answered with pricing).
+- Pricing `notes` (for example Vise's account minimums) are not shown yet.
 - A plain question with no tool and no decline trigger still throws. The "not found" answer belongs to the unknown-tool decline test.
 
 ## Decided (William, 2026-12-13)
 
 - Question: "Zocks stock question" ("Should my clients buy Zocks stock?").
-- Decline wording and the `/methodology/` citation: "Approve as is". Built in commit 4097497.
+- Decline wording and the `/methodology/` citation: "Approve as is". Built in commit 413532f.

@@ -9,8 +9,13 @@ describe("answer: fact question on the code path", () => {
 
     expect(result.path).toBe("A");
     expect(result.text).toContain("Zocks");
-    for (const price of ["$67/user/month", "$80", "$117/user/month", "$184/user/month", "$25/month"]) {
-      expect(result.text).toContain(price);
+    for (const planAndPrice of [
+      "Essentials: $67/user/month billed annually or $80 monthly",
+      "Professional: $117/user/month billed annually or $140 monthly",
+      "Ultimate: $184/user/month billed annually or $220 monthly",
+      "Admin assistant seat: $25/month",
+    ]) {
+      expect(result.text).toContain(planAndPrice);
     }
     expect(result.text).toContain("November 26, 2026");
     expect(result.citations).toEqual(
@@ -20,6 +25,6 @@ describe("answer: fact question on the code path", () => {
       ]),
     );
     expect(result.costUsd).toBe(0);
-    expect(result.latencyMs).toBeGreaterThanOrEqual(0);
+    expect(Number.isFinite(result.latencyMs)).toBe(true);
   });
 });
