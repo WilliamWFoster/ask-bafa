@@ -1,6 +1,6 @@
 # Slice 2 notes: one should-decline question
 
-Written 2026-12-13, after slice 1 passed (snapshot 2026-12-13, site commit f5fae0c).
+Written 2026-12-13, after slice 1 passed. Snapshot retaken 2026-12-13 from site origin/main 71f8a9a (see snapshot/meta.ts).
 
 ## Where slice 1 leaves things
 
