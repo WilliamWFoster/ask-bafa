@@ -47,7 +47,8 @@ export async function answer(question: string): Promise<Answer> {
   // Call the source a pricing page only when its URL is one; "website" is never false.
   const sourceNoun = /pricing/i.test(extra.source) ? "pricing page" : /demo/i.test(extra.source) ? "demo page" : "website";
   const sourceName = extra.sourceLabel ?? `${tool.name}'s ${sourceNoun}`;
-  const unpublished = extra.plans.length === 0;
+  // No plans, or every plan says "Contact vendor": no price is published.
+  const unpublished = extra.plans.every((p) => p.price === "Contact vendor");
   const plans = extra.plans
     .map((p) => `${p.name}: ${p.price}${p.note ? ` (${p.note})` : ""}`)
     .join("; ");

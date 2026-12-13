@@ -18,4 +18,14 @@ describe("answer: tool with no published pricing", () => {
     ]);
     expect(result.costUsd).toBe(0);
   });
+
+  // Vanilla (checked December 7, 2026) lists plan names on justvanilla.com/pricing,
+  // but every plan's price is "Contact vendor": no price is published.
+  it("says not found when every listed plan is Contact vendor", async () => {
+    const result = await answer("What does Vanilla cost?");
+
+    expect(result.text).toMatch(/Vanilla pricing: not found/);
+    expect(result.text).toContain("December 7, 2026");
+    expect(result.citations[1].url).toBe("https://www.justvanilla.com/pricing");
+  });
 });
