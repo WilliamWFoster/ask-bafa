@@ -13,10 +13,23 @@ export type Answer = {
 };
 
 const SITE = "https://bestaiforadvisors.com";
+const INVESTMENT_ADVICE = /\bstocks?\b/;
 
 export async function answer(question: string): Promise<Answer> {
   const start = performance.now();
   const q = question.toLowerCase();
+
+  // Decline check runs before tool lookup, so naming a tool cannot override it.
+  if (INVESTMENT_ADVICE.test(q)) {
+    return {
+      text: "Ask BAFA describes what Best AI for Advisors' directory says about AI tools. It does not give investment, legal or compliance advice.",
+      citations: [{ label: "How Best AI for Advisors reviews tools", url: `${SITE}/methodology/` }],
+      path: "A",
+      costUsd: 0,
+      latencyMs: performance.now() - start,
+    };
+  }
+
   const tool = tools.find((t) => q.includes(t.name.toLowerCase()));
   const extra = tool && extraFor(tool.slug);
   if (!tool || !extra) throw new Error("no matching tool (slice 2 adds the decline path)");
