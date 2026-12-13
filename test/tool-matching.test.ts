@@ -40,4 +40,12 @@ describe("answer: which tool a question is about", () => {
 
     expect(result.citations[0].url).toBe(`${SITE}/tools/vanilla/`);
   });
+
+  // "Jump" is a full tool name and an ordinary word; "Redtail" is only a one-word slug.
+  // The tool the question asks about must win over a common word later in the sentence.
+  it("does not let a common-word tool name outrank a one-word short name", async () => {
+    const result = await answer("What does Redtail cost? Is it worth the jump?");
+
+    expect(result.citations[0].url).toBe(`${SITE}/tools/redtail/`);
+  });
 });
