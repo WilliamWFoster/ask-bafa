@@ -15,6 +15,15 @@ export type Answer = {
 const SITE = "https://bestaiforadvisors.com";
 const INVESTMENT_ADVICE = /\bstocks?\b/;
 
+/** The tool whose full name appears as whole words in the question; the longest name wins. */
+function findTool(q: string) {
+  const mentioned = (name: string) =>
+    new RegExp(`(?<![a-z0-9])${name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z0-9])`).test(q);
+  return tools
+    .filter((t) => mentioned(t.name))
+    .sort((a, b) => b.name.length - a.name.length)[0];
+}
+
 export async function answer(question: string): Promise<Answer> {
   const start = performance.now();
   const q = question.toLowerCase();
@@ -30,7 +39,7 @@ export async function answer(question: string): Promise<Answer> {
     };
   }
 
-  const tool = tools.find((t) => q.includes(t.name.toLowerCase()));
+  const tool = findTool(q);
   const extra = tool && extraFor(tool.slug);
   if (!tool || !extra) throw new Error("no matching tool (slice 2 adds the decline path)");
 
