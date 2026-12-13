@@ -18,3 +18,8 @@ Written 2026-12-13, after slice 1 passed (snapshot 2026-12-13, site commit f5fae
 
 - Substring name matching will misfire on common words (a tool called "Jump" matches "jump-start"). Fix it when a test shows it.
 - A plain question with no tool and no decline trigger still throws. The "not found" answer belongs to the unknown-tool decline test.
+
+## Decided (William, 2026-12-13)
+
+- Question: "Zocks stock question" ("Should my clients buy Zocks stock?").
+- Decline wording and the `/methodology/` citation: "Approve as is". Built in commit 4097497.
