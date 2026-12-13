@@ -1,5 +1,5 @@
 import { tools } from "../snapshot/tools";
-import { asOfLabel, extraFor, vendorSourceNoun } from "../snapshot/pricing";
+import { asOfLabel, extraFor } from "../snapshot/pricing";
 
 export type Citation = { label: string; url: string };
 
@@ -44,20 +44,22 @@ export async function answer(question: string): Promise<Answer> {
   if (!tool || !extra) throw new Error("no matching tool (slice 2 adds the decline path)");
 
   const checked = asOfLabel(tool.slug);
+  // Call the source a pricing page only when its URL is one; "website" is never false.
+  const sourceNoun = /pricing/i.test(extra.source) ? "pricing page" : /demo/i.test(extra.source) ? "demo page" : "website";
+  const sourceName = extra.sourceLabel ?? `${tool.name}'s ${sourceNoun}`;
   const unpublished = extra.plans.length === 0;
   const plans = extra.plans
     .map((p) => `${p.name}: ${p.price}${p.note ? ` (${p.note})` : ""}`)
     .join("; ");
   const text = unpublished
     ? `${tool.name} pricing: not found. ${tool.name} does not publish a price on its site, as checked on ${checked}. Contact ${tool.name} for a quote.`
-    : `${tool.name} pricing, from its pricing page as checked on ${checked}: ${plans}.`;
-  const sourceNoun = { "pricing page": "pricing page", "demo page": "demo page", source: "website" }[vendorSourceNoun(tool.slug)];
+    : `${tool.name} pricing, from ${sourceName} as checked on ${checked}: ${plans}.`;
 
   return {
     text,
     citations: [
       { label: `${tool.name} on Best AI for Advisors`, url: `${SITE}/tools/${tool.slug}/` },
-      { label: extra.sourceLabel ?? `${tool.name}'s ${sourceNoun}`, url: extra.source },
+      { label: sourceName, url: extra.source },
     ],
     path: "A",
     costUsd: 0,
