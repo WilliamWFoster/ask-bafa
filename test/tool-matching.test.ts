@@ -48,4 +48,12 @@ describe("answer: which tool a question is about", () => {
 
     expect(result.citations[0].url).toBe(`${SITE}/tools/redtail/`);
   });
+
+  // tools.ts names it "Asset-Map" (slug asset-map); advisors write "Asset Map".
+  // Only the multi-word slug fallback (tier 2) can find it.
+  it("falls back to a multi-word slug when no name or one-word slug matches", async () => {
+    const result = await answer("What does Asset Map cost?");
+
+    expect(result.citations[0].url).toBe(`${SITE}/tools/asset-map/`);
+  });
 });
