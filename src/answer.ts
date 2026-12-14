@@ -93,12 +93,15 @@ export async function answer(question: string, opts: { generate?: Generate } = {
     ];
     // A failed call (rate limit, overload, network) gives no reply and no usage to bill.
     // Logging failures belongs to the spend-logging slice (8).
-    const reply = await opts
-      .generate({
+    let reply: Awaited<ReturnType<Generate>> | undefined;
+    try {
+      reply = await opts.generate({
         system: SYSTEM_PROMPT,
         user: `Records:\n${JSON.stringify(records)}\n\nQuestion: ${question}`,
-      })
-      .catch(() => undefined);
+      });
+    } catch {
+      reply = undefined;
+    }
     spentUsd = reply ? costUsd(reply.inputTokens, reply.outputTokens) : 0;
     const parsed = reply && parseReply(reply.text);
     // A failed call, a refusal or an unparseable reply falls through to the code path below (S2).

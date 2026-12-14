@@ -47,5 +47,18 @@ describe("answer: AI path fallback", () => {
 
     expect(result.path).toBe("A");
     expect(result.text).toContain("Essentials: $67/user/month billed annually or $80 monthly");
+    // No reply means no usage, so nothing is billed.
+    expect(result.costUsd).toBe(0);
+  });
+
+  it("answers on the code path when an adapter throws before returning a promise", async () => {
+    const throwsAtOnce = (() => {
+      throw new Error("bad config");
+    }) as unknown as Generate;
+
+    const result = await answer("What does Zocks cost?", { generate: throwsAtOnce });
+
+    expect(result.path).toBe("A");
+    expect(result.text).toContain("Essentials: $67/user/month billed annually or $80 monthly");
   });
 });
