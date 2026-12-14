@@ -1,0 +1,12 @@
+{
+  "status": "placeholder until recorded",
+  "note": "Hand-written to the S2 reply shape, not a real model reply. William replaces it by running npm run eval:live with his own key.",
+  "question": "What is Zocks best for?",
+  "model": "claude-haiku-5-5",
+  "recordedOn": null,
+  "reply": {
+    "text": "{\"answer\":\"Best AI for Advisors lists Zocks as best for firms that want deep CRM integrations.\",\"recordIds\":[\"tool:zocks\"],\"notFound\":false}",
+    "inputTokens": 600,
+    "outputTokens": 60
+  }
+}

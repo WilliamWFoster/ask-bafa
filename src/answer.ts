@@ -1,5 +1,6 @@
 import { tools } from "../snapshot/tools";
 import { asOfLabel, extraFor } from "../snapshot/pricing";
+import { costUsd } from "./prices";
 
 export type Citation = { label: string; url: string };
 
@@ -11,6 +12,33 @@ export type Answer = {
   costUsd: number;
   latencyMs: number;
 };
+
+/** The one seam for model calls (S1). Tests pass a fake; `npm run eval:live` passes the real one. */
+export type Generate = (prompt: { system: string; user: string }) => Promise<{
+  text: string;
+  inputTokens: number;
+  outputTokens: number;
+}>;
+
+/** What the model must return (S2), as structured output. */
+export const REPLY_SCHEMA = {
+  type: "object",
+  properties: {
+    answer: { type: "string" },
+    recordIds: { type: "array", items: { type: "string" } },
+    notFound: { type: "boolean" },
+  },
+  required: ["answer", "recordIds", "notFound"],
+  additionalProperties: false,
+} as const;
+
+const SYSTEM_PROMPT = [
+  "You answer questions about AI tools for financial advisors, using only the records given.",
+  "List in recordIds the id of every record you used.",
+  'If the records do not cover the question, set notFound to true and say "not found".',
+  "Do not give investment, legal or compliance advice.",
+  "Do not use em dashes.",
+].join(" ");
 
 const SITE = "https://bestaiforadvisors.com";
 const INVESTMENT_ADVICE = /\bstocks?\b/;
@@ -35,7 +63,7 @@ function findTool(q: string) {
   );
 }
 
-export async function answer(question: string): Promise<Answer> {
+export async function answer(question: string, opts: { generate?: Generate } = {}): Promise<Answer> {
   const start = performance.now();
   const q = question.toLowerCase();
 
@@ -55,6 +83,31 @@ export async function answer(question: string): Promise<Answer> {
   if (!tool || !extra) throw new Error("no matching tool (the unknown-tool \"not found\" answer is a later slice)");
 
   const checked = asOfLabel(tool.slug);
+
+  // AI path (design C): only when a model adapter is passed (S3).
+  if (opts.generate) {
+    const records = [
+      { id: `tool:${tool.slug}`, ...tool },
+      { id: `pricing:${tool.slug}`, checked, ...extra },
+    ];
+    const reply = await opts.generate({
+      system: SYSTEM_PROMPT,
+      user: `Records:\n${JSON.stringify(records)}\n\nQuestion: ${question}`,
+    });
+    const parsed = JSON.parse(reply.text) as { answer: string; recordIds: string[]; notFound: boolean };
+    // Code, not the model, turns record IDs into links (S2).
+    const linkFor: Record<string, Citation> = {
+      [`tool:${tool.slug}`]: { label: `${tool.name} on Best AI for Advisors`, url: `${SITE}/tools/${tool.slug}/` },
+      [`pricing:${tool.slug}`]: { label: extra.sourceLabel ?? `${tool.name}'s pricing source`, url: extra.source },
+    };
+    return {
+      text: parsed.answer,
+      citations: parsed.recordIds.flatMap((id) => linkFor[id] ?? []),
+      path: "C",
+      costUsd: costUsd(reply.inputTokens, reply.outputTokens),
+      latencyMs: performance.now() - start,
+    };
+  }
   // Call the source a pricing page only when its URL is one; "website" is never false.
   const sourceNoun = /pricing/i.test(extra.source) ? "pricing page" : /demo/i.test(extra.source) ? "demo page" : "website";
   const sourceName = extra.sourceLabel ?? `${tool.name}'s ${sourceNoun}`;
