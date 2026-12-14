@@ -36,4 +36,16 @@ describe("answer: AI path fallback", () => {
     // The failed call was still paid for, so its cost is reported.
     expect(result.costUsd).toBeGreaterThan(0);
   });
+
+  // A rate limit, overload or network error never reaches the user: the code path answers.
+  it("answers on the code path when the model call fails", async () => {
+    const failing: Generate = async () => {
+      throw new Error("529 overloaded");
+    };
+
+    const result = await answer("What does Zocks cost?", { generate: failing });
+
+    expect(result.path).toBe("A");
+    expect(result.text).toContain("Essentials: $67/user/month billed annually or $80 monthly");
+  });
 });

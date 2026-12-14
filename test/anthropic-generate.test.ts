@@ -71,4 +71,27 @@ describe("anthropicGenerate: the real adapter", () => {
       schema: { required: ["answer", "recordIds", "notFound"] },
     });
   });
+
+  // Haiku 5.5 thinks by default, so a normal reply can hold a thinking block before the JSON text.
+  it("answers on path C from the text block of a normal reply, ignoring thinking", async () => {
+    const client = clientReturning({
+      ...refusal,
+      stop_reason: "end_turn",
+      content: [
+        { type: "thinking", thinking: "The tool record has bestFor.", signature: "sig" },
+        {
+          type: "text",
+          citations: null,
+          text: '{"answer":"Zocks is best for firms that want deep CRM integrations.","recordIds":["tool:zocks"],"notFound":false}',
+        },
+      ],
+      usage: { ...refusal.usage, output_tokens: 40 },
+    });
+
+    const result = await answer("What is Zocks best for?", { generate: anthropicGenerate(client) });
+
+    expect(result.path).toBe("C");
+    expect(result.text).toBe("Zocks is best for firms that want deep CRM integrations.");
+    expect(result.citations).toEqual([expect.objectContaining({ url: "https://bestaiforadvisors.com/tools/zocks/" })]);
+  });
 });

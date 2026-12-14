@@ -91,13 +91,17 @@ export async function answer(question: string, opts: { generate?: Generate } = {
       { id: `tool:${tool.slug}`, ...tool },
       { id: `pricing:${tool.slug}`, checked, ...extra },
     ];
-    const reply = await opts.generate({
-      system: SYSTEM_PROMPT,
-      user: `Records:\n${JSON.stringify(records)}\n\nQuestion: ${question}`,
-    });
-    spentUsd = costUsd(reply.inputTokens, reply.outputTokens);
-    const parsed = parseReply(reply.text);
-    // A refusal or unparseable reply falls through to the code path below (S2).
+    // A failed call (rate limit, overload, network) gives no reply and no usage to bill.
+    // Logging failures belongs to the spend-logging slice (8).
+    const reply = await opts
+      .generate({
+        system: SYSTEM_PROMPT,
+        user: `Records:\n${JSON.stringify(records)}\n\nQuestion: ${question}`,
+      })
+      .catch(() => undefined);
+    spentUsd = reply ? costUsd(reply.inputTokens, reply.outputTokens) : 0;
+    const parsed = reply && parseReply(reply.text);
+    // A failed call, a refusal or an unparseable reply falls through to the code path below (S2).
     if (parsed) {
       // Code, not the model, turns record IDs into links (S2).
       const linkFor: Record<string, Citation> = {

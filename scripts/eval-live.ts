@@ -11,11 +11,18 @@ import { MODEL_PRICE } from "../src/prices";
 const fixturePath = new URL("../test/fixtures/zocks-best-for.json", import.meta.url);
 const fixture = JSON.parse(readFileSync(fixturePath, "utf8"));
 
+// S4: William confirms prices on the live pricing page before the first live run.
+if (MODEL_PRICE.checkedFrom.includes("cached")) {
+  console.error(
+    `Prices in src/prices.ts come from a cached reference (${MODEL_PRICE.checkedOn}). ` +
+      `Check them at ${MODEL_PRICE.source}, then set checkedOn to your date and checkedFrom to "live pricing page". Nothing was called.`,
+  );
+  process.exit(1);
+}
 if (!process.env.ANTHROPIC_API_KEY) {
   console.error("ANTHROPIC_API_KEY is not set in this terminal. Nothing was called.");
   process.exit(1);
 }
-console.log(`Prices in src/prices.ts: checked ${MODEL_PRICE.checkedOn} (${MODEL_PRICE.checkedFrom}).`);
 
 const live = anthropicGenerate(new Anthropic());
 let reply: Awaited<ReturnType<Generate>> | undefined;

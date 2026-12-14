@@ -1,6 +1,7 @@
 // Model prices used for costUsd (S4). One dated place, so a price change is one edit.
 // Checked against a cached copy of the Claude API reference (November 3, 2026), not the live page.
-// William confirms these on the live pricing page before the first live run and puts his date in checkedOn.
+// William confirms these on the live pricing page before the first live run, then sets checkedOn to his date
+// and checkedFrom to "live pricing page". Until then, npm run eval:live refuses to run.
 export const MODEL_PRICE = {
   model: "claude-haiku-5-5",
   /** USD per million input tokens, for prompts of 100K tokens or fewer. */
