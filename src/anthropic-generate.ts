@@ -1,0 +1,30 @@
+import type Anthropic from "@anthropic-ai/sdk";
+import { REPLY_SCHEMA, type Generate } from "./answer";
+import { MODEL_PRICE } from "./prices";
+
+/** The part of the Anthropic client this adapter uses, so tests can pass a fake. */
+type MessagesClient = {
+  messages: { create(params: Anthropic.MessageCreateParamsNonStreaming): Promise<Anthropic.Message> };
+};
+
+/**
+ * The real `generate` adapter (S1, S2): claude-haiku-5-5 at effort low, about 1,000 reply tokens,
+ * structured output in the REPLY_SCHEMA shape.
+ * A refusal returns empty text, which answer() can't parse, so it falls back to the code path.
+ */
+export function anthropicGenerate(client: MessagesClient): Generate {
+  return async ({ system, user }) => {
+    const message = await client.messages.create({
+      model: MODEL_PRICE.model,
+      max_tokens: 1000,
+      system,
+      messages: [{ role: "user", content: user }],
+      output_config: { effort: "low", format: { type: "json_schema", schema: REPLY_SCHEMA } },
+    });
+    const text =
+      message.stop_reason === "refusal"
+        ? ""
+        : message.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
+    return { text, inputTokens: message.usage.input_tokens, outputTokens: message.usage.output_tokens };
+  };
+}

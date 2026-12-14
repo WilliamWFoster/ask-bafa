@@ -22,3 +22,18 @@ describe("answer: AI path (design C)", () => {
     expect(Number.isFinite(result.latencyMs)).toBe(true);
   });
 });
+
+// S2: a refusal or a reply that doesn't parse falls back to the code path.
+// Expected prices come from Zocks's pricing page as BAFA recorded it (checked November 26, 2026).
+describe("answer: AI path fallback", () => {
+  it("answers on the code path when the model reply is not valid JSON", async () => {
+    const garbled: Generate = async () => ({ text: "Sorry, here is some prose instead.", inputTokens: 600, outputTokens: 12 });
+
+    const result = await answer("What does Zocks cost?", { generate: garbled });
+
+    expect(result.path).toBe("A");
+    expect(result.text).toContain("Essentials: $67/user/month billed annually or $80 monthly");
+    // The failed call was still paid for, so its cost is reported.
+    expect(result.costUsd).toBeGreaterThan(0);
+  });
+});

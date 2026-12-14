@@ -1,0 +1,74 @@
+import type Anthropic from "@anthropic-ai/sdk";
+import { describe, expect, it } from "vitest";
+import { answer } from "../src/answer";
+import { anthropicGenerate } from "../src/anthropic-generate";
+
+/** A fake client whose reply is typed as the SDK's own Message, so it can't drift from the real shape. */
+function clientReturning(message: Anthropic.Message) {
+  const sent: Anthropic.MessageCreateParamsNonStreaming[] = [];
+  return {
+    sent,
+    messages: {
+      create: async (params: Anthropic.MessageCreateParamsNonStreaming) => {
+        sent.push(params);
+        return message;
+      },
+    },
+  };
+}
+
+// A decline is an HTTP 200 with stop_reason "refusal" (Claude API reference cached November 3, 2026).
+const refusal: Anthropic.Message = {
+  id: "msg_fake",
+  type: "message",
+  role: "assistant",
+  model: "claude-haiku-5-5",
+  content: [],
+  stop_reason: "refusal",
+  stop_details: null,
+  stop_sequence: null,
+  container: null,
+  diagnostics: null,
+  usage: {
+    input_tokens: 600,
+    output_tokens: 0,
+    cache_creation: null,
+    cache_creation_input_tokens: null,
+    cache_read_input_tokens: null,
+    inference_geo: null,
+    output_tokens_details: null,
+    server_tool_use: null,
+    service_tier: "standard",
+    speed: null,
+  },
+};
+
+// Expected prices come from Zocks's pricing page as BAFA recorded it (checked November 26, 2026).
+describe("anthropicGenerate: the real adapter", () => {
+  it("falls back to the code path when the model refuses", async () => {
+    const client = clientReturning(refusal);
+
+    const result = await answer("What does Zocks cost?", { generate: anthropicGenerate(client) });
+
+    expect(result.path).toBe("A");
+    expect(result.text).toContain("Essentials: $67/user/month billed annually or $80 monthly");
+    expect(result.costUsd).toBeGreaterThan(0);
+  });
+
+  // Settings from S2: model, effort low set explicitly (the model default is medium),
+  // a reply limit of about 1,000 tokens, and structured output with the reply schema.
+  it("asks claude-haiku-5-5 at effort low for a structured reply of up to 1,000 tokens", async () => {
+    const client = clientReturning(refusal);
+
+    await anthropicGenerate(client)({ system: "s", user: "u" });
+
+    const params = client.sent[0];
+    expect(params.model).toBe("claude-haiku-5-5");
+    expect(params.max_tokens).toBe(1000);
+    expect(params.output_config?.effort).toBe("low");
+    expect(params.output_config?.format).toMatchObject({
+      type: "json_schema",
+      schema: { required: ["answer", "recordIds", "notFound"] },
+    });
+  });
+});

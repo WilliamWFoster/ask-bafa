@@ -84,6 +84,7 @@ export async function answer(question: string, opts: { generate?: Generate } = {
 
   const checked = asOfLabel(tool.slug);
 
+  let spentUsd = 0; // a model call that fell back to code was still paid for
   // AI path (design C): only when a model adapter is passed (S3).
   if (opts.generate) {
     const records = [
@@ -94,19 +95,23 @@ export async function answer(question: string, opts: { generate?: Generate } = {
       system: SYSTEM_PROMPT,
       user: `Records:\n${JSON.stringify(records)}\n\nQuestion: ${question}`,
     });
-    const parsed = JSON.parse(reply.text) as { answer: string; recordIds: string[]; notFound: boolean };
-    // Code, not the model, turns record IDs into links (S2).
-    const linkFor: Record<string, Citation> = {
-      [`tool:${tool.slug}`]: { label: `${tool.name} on Best AI for Advisors`, url: `${SITE}/tools/${tool.slug}/` },
-      [`pricing:${tool.slug}`]: { label: extra.sourceLabel ?? `${tool.name}'s pricing source`, url: extra.source },
-    };
-    return {
-      text: parsed.answer,
-      citations: parsed.recordIds.flatMap((id) => linkFor[id] ?? []),
-      path: "C",
-      costUsd: costUsd(reply.inputTokens, reply.outputTokens),
-      latencyMs: performance.now() - start,
-    };
+    spentUsd = costUsd(reply.inputTokens, reply.outputTokens);
+    const parsed = parseReply(reply.text);
+    // A refusal or unparseable reply falls through to the code path below (S2).
+    if (parsed) {
+      // Code, not the model, turns record IDs into links (S2).
+      const linkFor: Record<string, Citation> = {
+        [`tool:${tool.slug}`]: { label: `${tool.name} on Best AI for Advisors`, url: `${SITE}/tools/${tool.slug}/` },
+        [`pricing:${tool.slug}`]: { label: extra.sourceLabel ?? `${tool.name}'s pricing source`, url: extra.source },
+      };
+      return {
+        text: parsed.answer,
+        citations: parsed.recordIds.flatMap((id) => linkFor[id] ?? []),
+        path: "C",
+        costUsd: spentUsd,
+        latencyMs: performance.now() - start,
+      };
+    }
   }
   // Call the source a pricing page only when its URL is one; "website" is never false.
   const sourceNoun = /pricing/i.test(extra.source) ? "pricing page" : /demo/i.test(extra.source) ? "demo page" : "website";
@@ -128,7 +133,24 @@ export async function answer(question: string, opts: { generate?: Generate } = {
       { label: sourceName, url: extra.source },
     ],
     path: "A",
-    costUsd: 0,
+    costUsd: spentUsd,
     latencyMs: performance.now() - start,
   };
+}
+
+type Reply = { answer: string; recordIds: string[]; notFound: boolean };
+
+/** The model's reply in the REPLY_SCHEMA shape, or undefined when it is anything else. */
+function parseReply(text: string): Reply | undefined {
+  try {
+    const r = JSON.parse(text);
+    const ok =
+      typeof r?.answer === "string" &&
+      Array.isArray(r.recordIds) &&
+      r.recordIds.every((id: unknown) => typeof id === "string") &&
+      typeof r.notFound === "boolean";
+    return ok ? r : undefined;
+  } catch {
+    return undefined;
+  }
 }
