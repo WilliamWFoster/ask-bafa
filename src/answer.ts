@@ -40,27 +40,36 @@ const SYSTEM_PROMPT = [
   "Do not use em dashes.",
 ].join(" ");
 
+/**
+ * The only tool fields the model sees. A fixed list, so a field added to the site later stays out
+ * until someone adds it here. Never `featured` or `featuredBlurb`: sponsors cannot influence answers.
+ */
+const MODEL_TOOL_FIELDS = ["slug", "name", "category", "website", "oneLine", "bestFor", "details", "freeTier", "alternatives", "workflow"] as const;
+
+function pick<T extends object, K extends keyof T>(obj: T, keys: readonly K[]) {
+  return Object.fromEntries(keys.filter((k) => k in obj).map((k) => [k, obj[k]])) as Pick<T, K>;
+}
+
 const SITE = "https://bestaiforadvisors.com";
 const INVESTMENT_ADVICE = /\bstocks?\b/;
 
 /**
- * The tool named in the question, as whole words, longest match first, in two tiers:
+ * Every tool named in the question, as whole words, longest match first, in two tiers:
  * 1. full names ("Redtail CRM") and one-word slugs ("redtail", "advisor360");
  * 2. only if nothing matched, multi-word slugs read as words ("asset map", "trust and will").
  * Multi-word slugs come last because some read as ordinary phrases ("trust and will").
  */
-function findTool(q: string) {
+function findTools(q: string) {
   const mentioned = (term: string) =>
     new RegExp(`(?<![a-z0-9])${term.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z0-9])`).test(q);
-  const longestMatch = (termsOf: (t: (typeof tools)[number]) => string[]) =>
+  const matches = (termsOf: (t: (typeof tools)[number]) => string[]) =>
     tools
       .map((t) => ({ t, len: Math.max(0, ...termsOf(t).filter(mentioned).map((term) => term.length)) }))
       .filter((m) => m.len > 0)
-      .sort((a, b) => b.len - a.len)[0]?.t;
-  return (
-    longestMatch((t) => (t.slug.includes("-") ? [t.name] : [t.name, t.slug])) ??
-    longestMatch((t) => (t.slug.includes("-") ? [t.slug.replace(/-/g, " ")] : []))
-  );
+      .sort((a, b) => b.len - a.len)
+      .map((m) => m.t);
+  const tier1 = matches((t) => (t.slug.includes("-") ? [t.name] : [t.name, t.slug]));
+  return tier1.length > 0 ? tier1 : matches((t) => (t.slug.includes("-") ? [t.slug.replace(/-/g, " ")] : []));
 }
 
 export async function answer(question: string, opts: { generate?: Generate } = {}): Promise<Answer> {
@@ -78,7 +87,9 @@ export async function answer(question: string, opts: { generate?: Generate } = {
     };
   }
 
-  const tool = findTool(q);
+  const named = findTools(q);
+  // The code path (A) answers for one tool: the longest name in the question.
+  const tool = named[0];
   const extra = tool && extraFor(tool.slug);
   if (!tool || !extra) throw new Error("no matching tool (the unknown-tool \"not found\" answer is a later slice)");
 
@@ -87,10 +98,11 @@ export async function answer(question: string, opts: { generate?: Generate } = {
   let spentUsd = 0; // a model call that fell back to code was still paid for
   // AI path (design C): only when a model adapter is passed (S3).
   if (opts.generate) {
-    const records = [
-      { id: `tool:${tool.slug}`, ...tool },
-      { id: `pricing:${tool.slug}`, checked, ...extra },
-    ];
+    // The model gets every tool named in the question, not only the longest name (G1).
+    const records = named.flatMap((t) => {
+      const x = extraFor(t.slug);
+      return [{ id: `tool:${t.slug}`, ...pick(t, MODEL_TOOL_FIELDS) }, ...(x ? [{ id: `pricing:${t.slug}`, checked: asOfLabel(t.slug), ...x }] : [])];
+    });
     // A failed call (rate limit, overload, network) gives no reply and no usage to bill.
     // Logging failures belongs to the spend-logging slice (8).
     let reply: Awaited<ReturnType<Generate>> | undefined;
@@ -107,10 +119,12 @@ export async function answer(question: string, opts: { generate?: Generate } = {
     // A failed call, a refusal or an unparseable reply falls through to the code path below (S2).
     if (parsed) {
       // Code, not the model, turns record IDs into links (S2).
-      const linkFor: Record<string, Citation> = {
-        [`tool:${tool.slug}`]: { label: `${tool.name} on Best AI for Advisors`, url: `${SITE}/tools/${tool.slug}/` },
-        [`pricing:${tool.slug}`]: { label: extra.sourceLabel ?? `${tool.name}'s pricing source`, url: extra.source },
-      };
+      const linkFor: Record<string, Citation> = {};
+      for (const t of named) {
+        const x = extraFor(t.slug);
+        linkFor[`tool:${t.slug}`] = { label: `${t.name} on Best AI for Advisors`, url: `${SITE}/tools/${t.slug}/` };
+        if (x) linkFor[`pricing:${t.slug}`] = { label: x.sourceLabel ?? `${t.name}'s pricing source`, url: x.source };
+      }
       return {
         text: parsed.answer,
         citations: parsed.recordIds.flatMap((id) => linkFor[id] ?? []),
