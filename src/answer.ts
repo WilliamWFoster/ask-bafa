@@ -65,7 +65,7 @@ const PHRASE_SLUGS = new Set(["trust-and-will"]);
  * 2. then multi-word slugs read as words ("asset map", "trust and will").
  * Multi-word slugs come last because some read as ordinary phrases ("trust and will").
  */
-function findTools(q: string) {
+function findTools(q: string, phraseRule = true) {
   const mentioned = (term: string) =>
     new RegExp(`(?<![a-z0-9])${term.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z0-9])`).test(q);
   const matches = (termsOf: (t: (typeof tools)[number]) => string[]) =>
@@ -77,9 +77,10 @@ function findTools(q: string) {
   const tier1 = matches((t) => (t.slug.includes("-") ? [t.name] : [t.name, t.slug]));
   const tier2 = matches((t) => (t.slug.includes("-") ? [t.slug.replace(/-/g, " ")] : [])).filter((t) => !tier1.includes(t));
   // Tier 2 comes after tier 1, so a full name still wins the code path's single pick.
-  const found = [...tier1, ...tier2];
-  // A slug that is an everyday phrase counts only when no other tool is named (William, Dec 14, 2026).
-  return found.length > 1 ? found.filter((t) => !PHRASE_SLUGS.has(t.slug)) : found;
+  // A slug read as an everyday phrase ("trust and will") counts only when no other tool is named
+  // (William, Dec 14, 2026). A full-name match ("Trust & Will") is in tier 1 and always counts.
+  const othersNamed = phraseRule && (tier1.length > 0 || tier2.length > 1);
+  return [...tier1, ...(othersNamed ? tier2.filter((t) => !PHRASE_SLUGS.has(t.slug)) : tier2)];
 }
 
 export async function answer(question: string, opts: { generate?: Generate } = {}): Promise<Answer> {
@@ -133,10 +134,12 @@ export async function answer(question: string, opts: { generate?: Generate } = {
         if (x) linkFor[`pricing:${t.slug}`] = { label: x.sourceLabel ?? `${t.name}'s pricing source`, url: x.source };
       }
       // Verifier (G3): anything the cited records cannot back sends the user to the tool pages instead.
-      const cited = records.filter((r) => parsed.recordIds.includes(r.id));
-      if (cited.length < parsed.recordIds.length || !backedBy(cited, parsed.answer)) {
+      const ids = [...new Set(parsed.recordIds)];
+      const cited = records.filter((r) => ids.includes(r.id));
+      const uncited = cited.length === 0 && !parsed.notFound;
+      if (uncited || cited.length < ids.length || !backedBy(cited, parsed.answer)) {
         return {
-          text: "Ask BAFA could not check this answer against its directory records. These Best AI for Advisors pages have what it lists:",
+          text: "Ask BAFA could not check this answer. See these pages instead:",
           citations: named.map((t) => linkFor[`tool:${t.slug}`]),
           path: "C",
           costUsd: spentUsd,
@@ -145,7 +148,7 @@ export async function answer(question: string, opts: { generate?: Generate } = {
       }
       return {
         text: parsed.answer,
-        citations: parsed.recordIds.flatMap((id) => linkFor[id] ?? []),
+        citations: ids.flatMap((id) => linkFor[id] ?? []),
         path: "C",
         costUsd: spentUsd,
         latencyMs: performance.now() - start,
@@ -185,13 +188,15 @@ const PRICE = /\$\d+(?:,\d{3})*(?:\.\d+)?/g;
 /**
  * True when every tool the answer names is the subject of a cited record or named inside one,
  * and every price in the answer appears in a cited record.
+ * Limits: it knows only tool names in the directory, and only prices written with "$"
+ * ("$49.00" does not match a record's "$49"; "49 per month" is not checked).
  */
 function backedBy(cited: { id: string }[], answerText: string) {
   const citedText = JSON.stringify(cited).toLowerCase();
   const allowed = new Set([...cited.map((r) => r.id.split(":")[1]), ...findTools(citedText).map((t) => t.slug)]);
   const citedPrices = new Set(citedText.match(PRICE) ?? []);
   return (
-    findTools(answerText.toLowerCase()).every((t) => allowed.has(t.slug)) &&
+    findTools(answerText.toLowerCase(), false).every((t) => allowed.has(t.slug)) &&
     (answerText.match(PRICE) ?? []).every((p) => citedPrices.has(p))
   );
 }

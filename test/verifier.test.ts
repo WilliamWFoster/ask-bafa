@@ -42,4 +42,42 @@ describe("answer: verifier", () => {
 
     expect(result.text).toMatch(/could not check/i);
   });
+
+  // The question-side phrase rule must not hide a tool from the verifier (William, Dec 14, 2026).
+  it.each([
+    ["Vanilla is fine; Trust & Will costs less."],
+    ["Vanilla is fine; trust and will is cheaper."],
+  ])("blocks Trust & Will when only Vanilla is cited: %s", async (reply) => {
+    const result = await answer("Is Vanilla good for estate plans?", { generate: replying(reply, ["tool:vanilla"]) });
+
+    expect(result.text).toMatch(/could not check/i);
+  });
+
+  // Every answer cites a record by ID (hard rule), unless the model says the records don't cover it.
+  it("blocks an answer that cites no record", async () => {
+    const result = await answer(QUESTION, { generate: replying("Yes, it does that automatically.", []) });
+
+    expect(result.text).toMatch(/could not check/i);
+  });
+
+  it("lets a not-found answer through with no record cited", async () => {
+    const notFound: Generate = async () => ({
+      text: JSON.stringify({ answer: "Not found in BAFA's records.", recordIds: [], notFound: true }),
+      inputTokens: 900,
+      outputTokens: 10,
+    });
+
+    const result = await answer(QUESTION, { generate: notFound });
+
+    expect(result.text).toBe("Not found in BAFA's records.");
+  });
+
+  it("accepts a record ID the model repeats, and cites it once", async () => {
+    const result = await answer(QUESTION, {
+      generate: replying("GRworks automates client review scheduling.", ["tool:greminders", "tool:greminders"]),
+    });
+
+    expect(result.text).toBe("GRworks automates client review scheduling.");
+    expect(result.citations.map((c) => c.url)).toEqual([`${SITE}/tools/greminders/`]);
+  });
 });

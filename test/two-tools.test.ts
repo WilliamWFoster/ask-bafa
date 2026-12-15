@@ -74,4 +74,21 @@ describe("answer: two tools named, AI path (design C)", () => {
     expect(sentToModel).toContain('"id":"tool:vanilla"');
     expect(sentToModel).not.toContain('"id":"tool:trust-and-will"');
   });
+
+  // The phrase rule is for the lowercase words only: the full name "Trust & Will" is a tool.
+  it("sends Trust & Will's records when it is named in full beside another tool", async () => {
+    let sentToModel = "";
+    const generate: Generate = async (prompt) => {
+      sentToModel = prompt.user;
+      return {
+        text: JSON.stringify({ answer: "Both are estate planning tools.", recordIds: ["tool:vanilla", "tool:trust-and-will"], notFound: false }),
+        inputTokens: 700,
+        outputTokens: 20,
+      };
+    };
+
+    await answer("Compare Vanilla and Trust & Will", { generate });
+
+    expect(sentToModel).toContain('"id":"tool:trust-and-will"');
+  });
 });

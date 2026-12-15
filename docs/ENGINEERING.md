@@ -4,7 +4,7 @@ Practices agreed on by the sources William collected (Matt Pocock, Anthropic and
 
 ## Hard rule
 
-Answer only from directory records. Cite each record by ID. Never name a tool, price or capability that is not in a cited record. If the records do not cover the question, say "not found". On path C the verifier enforces tool names, prices and record IDs. Capability claims are checked by tests and review until the model grader exists.
+Answer only from directory records. Cite each record by ID. Never name a tool, price or capability that is not in a cited record. If the records do not cover the question, say "not found". On path C the verifier blocks tool names in the directory, "$" prices and record IDs that the cited records do not back, and any answer that cites no record unless it says "not found". It does not see tools outside the directory, prices written without "$" ("49 per month"), or "$49.00" written for a record's "$49" (that is blocked). Capability claims are checked by tests and review until the model grader exists.
 
 ## Practices
 
