@@ -56,6 +56,9 @@ function pick<T extends object, K extends keyof T>(obj: T, keys: readonly K[]) {
 const SITE = "https://bestaiforadvisors.com";
 const INVESTMENT_ADVICE = /\bstocks?\b/;
 
+/** Multi-word slugs that read as everyday phrases. */
+const PHRASE_SLUGS = new Set(["trust-and-will"]);
+
 /**
  * Every tool named in the question, as whole words, longest match first, in two tiers:
  * 1. full names ("Redtail CRM") and one-word slugs ("redtail", "advisor360");
@@ -74,7 +77,9 @@ function findTools(q: string) {
   const tier1 = matches((t) => (t.slug.includes("-") ? [t.name] : [t.name, t.slug]));
   const tier2 = matches((t) => (t.slug.includes("-") ? [t.slug.replace(/-/g, " ")] : [])).filter((t) => !tier1.includes(t));
   // Tier 2 comes after tier 1, so a full name still wins the code path's single pick.
-  return [...tier1, ...tier2];
+  const found = [...tier1, ...tier2];
+  // A slug that is an everyday phrase counts only when no other tool is named (William, Dec 14, 2026).
+  return found.length > 1 ? found.filter((t) => !PHRASE_SLUGS.has(t.slug)) : found;
 }
 
 export async function answer(question: string, opts: { generate?: Generate } = {}): Promise<Answer> {

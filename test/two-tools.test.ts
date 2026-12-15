@@ -55,4 +55,23 @@ describe("answer: two tools named, AI path (design C)", () => {
     expect(sentToModel).toContain('"id":"tool:wealthbox"');
     expect(sentToModel).toContain('"id":"tool:asset-map"');
   });
+
+  // "trust and will" is an ordinary estate-planning phrase (William, Dec 14, 2026): it counts
+  // as the tool Trust & Will only when no other tool is named.
+  it("does not send Trust & Will's records when the phrase sits beside another tool's name", async () => {
+    let sentToModel = "";
+    const generate: Generate = async (prompt) => {
+      sentToModel = prompt.user;
+      return {
+        text: JSON.stringify({ answer: "Vanilla is estate planning software.", recordIds: ["tool:vanilla"], notFound: false }),
+        inputTokens: 700,
+        outputTokens: 20,
+      };
+    };
+
+    await answer("Is Vanilla good for trust and will planning?", { generate });
+
+    expect(sentToModel).toContain('"id":"tool:vanilla"');
+    expect(sentToModel).not.toContain('"id":"tool:trust-and-will"');
+  });
 });
