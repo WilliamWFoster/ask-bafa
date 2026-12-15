@@ -2,7 +2,7 @@
 
 Practices agreed on by the sources William collected (Matt Pocock, Anthropic and other practitioners), summarized Dec 14, 2026. Sources are cited as text: speaker, title, date, timestamp or section.
 
-## Hard rule (advisor-tech practitioner feedback, Nov 23, 2026)
+## Hard rule
 
 Answer only from directory records. Cite each record by ID. Never name a tool, price or capability that is not in a cited record. If the records do not cover the question, say "not found". No code enforces this yet: the verifier slice will. Until then, tests and review check it.
 
