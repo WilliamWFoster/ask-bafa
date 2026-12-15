@@ -132,6 +132,17 @@ export async function answer(question: string, opts: { generate?: Generate } = {
         linkFor[`tool:${t.slug}`] = { label: `${t.name} on Best AI for Advisors`, url: `${SITE}/tools/${t.slug}/` };
         if (x) linkFor[`pricing:${t.slug}`] = { label: x.sourceLabel ?? `${t.name}'s pricing source`, url: x.source };
       }
+      // Verifier (G3): anything the cited records cannot back sends the user to the tool pages instead.
+      const cited = records.filter((r) => parsed.recordIds.includes(r.id));
+      if (cited.length < parsed.recordIds.length || !backedBy(cited, parsed.answer)) {
+        return {
+          text: "Ask BAFA could not check this answer against its directory records. These Best AI for Advisors pages have what it lists:",
+          citations: named.map((t) => linkFor[`tool:${t.slug}`]),
+          path: "C",
+          costUsd: spentUsd,
+          latencyMs: performance.now() - start,
+        };
+      }
       return {
         text: parsed.answer,
         citations: parsed.recordIds.flatMap((id) => linkFor[id] ?? []),
@@ -167,6 +178,22 @@ export async function answer(question: string, opts: { generate?: Generate } = {
     costUsd: spentUsd,
     latencyMs: performance.now() - start,
   };
+}
+
+const PRICE = /\$\d+(?:,\d{3})*(?:\.\d+)?/g;
+
+/**
+ * True when every tool the answer names is the subject of a cited record or named inside one,
+ * and every price in the answer appears in a cited record.
+ */
+function backedBy(cited: { id: string }[], answerText: string) {
+  const citedText = JSON.stringify(cited).toLowerCase();
+  const allowed = new Set([...cited.map((r) => r.id.split(":")[1]), ...findTools(citedText).map((t) => t.slug)]);
+  const citedPrices = new Set(citedText.match(PRICE) ?? []);
+  return (
+    findTools(answerText.toLowerCase()).every((t) => allowed.has(t.slug)) &&
+    (answerText.match(PRICE) ?? []).every((p) => citedPrices.has(p))
+  );
 }
 
 type Reply = { answer: string; recordIds: string[]; notFound: boolean };
