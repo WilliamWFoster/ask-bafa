@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { answer } from "../src/answer";
 
 // BAFA records Vise as "contact": no fee schedule on its site (vise.com/pricing returned
-// not found; entry checked November 11, 2026). Rule: mark missing facts "not found",
+// not found; entry rechecked December 14, 2026, snapshot 2026-12-14). Rule: mark missing facts "not found",
 // never imply a pricing page that does not exist.
 describe("answer: tool with no published pricing", () => {
   it("says the price is not found, with the check date, and does not cite a pricing page", async () => {
@@ -10,7 +10,7 @@ describe("answer: tool with no published pricing", () => {
 
     expect(result.path).toBe("A");
     expect(result.text).toMatch(/Vise pricing: not found/);
-    expect(result.text).toContain("November 11, 2026");
+    expect(result.text).toContain("December 14, 2026");
     expect(result.text).not.toMatch(/pricing page/i);
     expect(result.citations).toEqual([
       expect.objectContaining({ url: "https://bestaiforadvisors.com/tools/vise/" }),
@@ -30,10 +30,10 @@ describe("answer: tool with no published pricing", () => {
   });
 
   // Luminary (checked December 7, 2026): every plan is "Contact vendor".
-  // Levitate (checked November 9, 2026): plans say "Contact sales" and similar, never a number.
+  // Levitate (rechecked December 14, 2026): plans say "Contact sales" and similar, never a number.
   it.each([
     ["Luminary", "December 7, 2026"],
-    ["Levitate", "November 9, 2026"],
+    ["Levitate", "December 14, 2026"],
   ])("says %s pricing is not found", async (name, checked) => {
     const result = await answer(`What does ${name} cost?`);
 

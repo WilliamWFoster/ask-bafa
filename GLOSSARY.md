@@ -13,5 +13,5 @@
 - **Decline**: the fixed reply to investment, legal or compliance advice questions, checked before any tool lookup.
 - **Verifier**: a code check that blocks any tool name, price or record ID not in a cited record and falls back to links. Not built yet.
 - **Integration depth**: what an integration actually does in practice (which triggers, which direction, which limits), not only that two tools "integrate". Not built yet in Ask BAFA.
-- **Workflow block**: the optional `workflow` field on a site tool record listing what a tool automates, with stages and a checked date (e.g. GRworks' Wealthbox and Redtail triggers). Not in the snapshot or used by answers yet.
+- **Workflow block**: the optional `workflow` field on a site tool record listing what a tool automates, with stages and a checked date (e.g. GRworks' Wealthbox and Redtail triggers). In the snapshot since 2026-12-14; not used by answers yet.
 - **Featured**: a paid or trial placement on the site. It must never change an answer, a ranking or a verdict.

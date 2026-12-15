@@ -1,2 +1,2 @@
 // Written by scripts/snapshot.mjs. Do not edit.
-export const SNAPSHOT = { date: "2026-12-13", siteRef: "origin/main", siteCommit: "71f8a9a" } as const;
+export const SNAPSHOT = { date: "2026-12-14", siteRef: "origin/main", siteCommit: "7bf94b5" } as const;
