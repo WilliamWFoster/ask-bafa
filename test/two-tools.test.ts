@@ -36,4 +36,23 @@ describe("answer: two tools named, AI path (design C)", () => {
       "https://bestaiforadvisors.com/tools/wealthbox/",
     ]);
   });
+
+  // "Asset-Map" is only found by its multi-word slug read as words (tier 2).
+  // Naming another tool by its full name must not drop it.
+  it("keeps a multi-word-slug tool when another tool is named too", async () => {
+    let sentToModel = "";
+    const generate: Generate = async (prompt) => {
+      sentToModel = prompt.user;
+      return {
+        text: JSON.stringify({ answer: "Both are in the directory.", recordIds: ["tool:wealthbox", "tool:asset-map"], notFound: false }),
+        inputTokens: 900,
+        outputTokens: 20,
+      };
+    };
+
+    await answer("We use Wealthbox and Asset Map. Do they work together?", { generate });
+
+    expect(sentToModel).toContain('"id":"tool:wealthbox"');
+    expect(sentToModel).toContain('"id":"tool:asset-map"');
+  });
 });

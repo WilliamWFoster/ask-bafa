@@ -46,6 +46,9 @@ const SYSTEM_PROMPT = [
  */
 const MODEL_TOOL_FIELDS = ["slug", "name", "category", "website", "oneLine", "bestFor", "details", "freeTier", "alternatives", "workflow"] as const;
 
+/** The only pricing fields the model sees, for the same reason. `id` and `checked` are set by code. */
+const MODEL_PRICING_FIELDS = ["model", "startingAt", "free", "plans", "notes", "source", "sourceLabel", "highlights", "considerations", "skipIf"] as const;
+
 function pick<T extends object, K extends keyof T>(obj: T, keys: readonly K[]) {
   return Object.fromEntries(keys.filter((k) => k in obj).map((k) => [k, obj[k]])) as Pick<T, K>;
 }
@@ -56,7 +59,7 @@ const INVESTMENT_ADVICE = /\bstocks?\b/;
 /**
  * Every tool named in the question, as whole words, longest match first, in two tiers:
  * 1. full names ("Redtail CRM") and one-word slugs ("redtail", "advisor360");
- * 2. only if nothing matched, multi-word slugs read as words ("asset map", "trust and will").
+ * 2. then multi-word slugs read as words ("asset map", "trust and will").
  * Multi-word slugs come last because some read as ordinary phrases ("trust and will").
  */
 function findTools(q: string) {
@@ -69,7 +72,9 @@ function findTools(q: string) {
       .sort((a, b) => b.len - a.len)
       .map((m) => m.t);
   const tier1 = matches((t) => (t.slug.includes("-") ? [t.name] : [t.name, t.slug]));
-  return tier1.length > 0 ? tier1 : matches((t) => (t.slug.includes("-") ? [t.slug.replace(/-/g, " ")] : []));
+  const tier2 = matches((t) => (t.slug.includes("-") ? [t.slug.replace(/-/g, " ")] : [])).filter((t) => !tier1.includes(t));
+  // Tier 2 comes after tier 1, so a full name still wins the code path's single pick.
+  return [...tier1, ...tier2];
 }
 
 export async function answer(question: string, opts: { generate?: Generate } = {}): Promise<Answer> {
@@ -90,10 +95,7 @@ export async function answer(question: string, opts: { generate?: Generate } = {
   const named = findTools(q);
   // The code path (A) answers for one tool: the longest name in the question.
   const tool = named[0];
-  const extra = tool && extraFor(tool.slug);
-  if (!tool || !extra) throw new Error("no matching tool (the unknown-tool \"not found\" answer is a later slice)");
-
-  const checked = asOfLabel(tool.slug);
+  if (!tool) throw new Error("no matching tool (the unknown-tool \"not found\" answer is a later slice)");
 
   let spentUsd = 0; // a model call that fell back to code was still paid for
   // AI path (design C): only when a model adapter is passed (S3).
@@ -101,7 +103,7 @@ export async function answer(question: string, opts: { generate?: Generate } = {
     // The model gets every tool named in the question, not only the longest name (G1).
     const records = named.flatMap((t) => {
       const x = extraFor(t.slug);
-      return [{ id: `tool:${t.slug}`, ...pick(t, MODEL_TOOL_FIELDS) }, ...(x ? [{ id: `pricing:${t.slug}`, checked: asOfLabel(t.slug), ...x }] : [])];
+      return [{ id: `tool:${t.slug}`, ...pick(t, MODEL_TOOL_FIELDS) }, ...(x ? [{ id: `pricing:${t.slug}`, checked: asOfLabel(t.slug), ...pick(x, MODEL_PRICING_FIELDS) }] : [])];
     });
     // A failed call (rate limit, overload, network) gives no reply and no usage to bill.
     // Logging failures belongs to the spend-logging slice (8).
@@ -134,6 +136,9 @@ export async function answer(question: string, opts: { generate?: Generate } = {
       };
     }
   }
+  const extra = extraFor(tool.slug);
+  if (!extra) throw new Error(`no pricing record for ${tool.slug} (the code path needs one)`);
+  const checked = asOfLabel(tool.slug);
   // Call the source a pricing page only when its URL is one; "website" is never false.
   const sourceNoun = /pricing/i.test(extra.source) ? "pricing page" : /demo/i.test(extra.source) ? "demo page" : "website";
   const sourceName = extra.sourceLabel ?? `${tool.name}'s ${sourceNoun}`;
