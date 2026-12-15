@@ -12,6 +12,6 @@
 - **Not found**: the answer when the records do not cover the question. Never a guess.
 - **Decline**: the fixed reply to investment, legal or compliance advice questions, checked before any tool lookup.
 - **Verifier**: a code check that blocks tool names in the directory, "$" prices and record IDs not in a cited record, and falls back to links. Built for path C; capability claims are left to a later model grader.
-- **Integration depth**: what an integration actually does in practice (which triggers, which direction, which limits), not only that two tools "integrate". Not built yet in Ask BAFA.
-- **Workflow block**: the optional `workflow` field on a site tool record listing what a tool automates, with stages and a checked date (e.g. GRworks' Wealthbox and Redtail triggers). In the snapshot since 2026-12-14; not used by answers yet.
+- **Integration depth**: what an integration actually does in practice (which triggers, which direction, which limits), not only that two tools "integrate". Path C sends every named tool's records, so a two-tool question (Wealthbox and GRworks) reaches the model with both; code does not check depth claims yet.
+- **Workflow block**: the optional `workflow` field on a site tool record listing what a tool automates, with stages and a checked date (e.g. GRworks' Wealthbox and Redtail triggers). In the snapshot since 2026-12-14; path C sends it to the model, path A does not use it.
 - **Featured**: a paid or trial placement on the site. It must never change an answer, a ranking or a verdict.

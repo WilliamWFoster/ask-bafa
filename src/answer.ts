@@ -187,9 +187,8 @@ const PRICE = /\$\d+(?:,\d{3})*(?:\.\d+)?/g;
 
 /**
  * True when every tool the answer names is the subject of a cited record or named inside one,
- * and every price in the answer appears in a cited record.
- * Limits: it knows only tool names in the directory, and only prices written with "$"
- * ("$49.00" does not match a record's "$49"; "49 per month" is not checked).
+ * and every price in the answer appears in a cited record. Its limits are listed once, in
+ * docs/ENGINEERING.md (Hard rule).
  */
 function backedBy(cited: { id: string }[], answerText: string) {
   const citedText = JSON.stringify(cited).toLowerCase();
