@@ -1,7 +1,8 @@
 import { tools } from "../snapshot/data/tools";
-import { asOfLabel, extraFor } from "../snapshot/data/pricing";
+import { asOfIso, asOfLabel, extraFor } from "../snapshot/data/pricing";
 import { toolHref } from "../snapshot/data/consolidation";
 import { costUsd } from "./prices";
+import { daysOld } from "./freshness";
 
 export type Citation = { label: string; url: string };
 
@@ -114,7 +115,7 @@ function findTools(q: string, phraseRule = true) {
   return [...tier1, ...(othersNamed ? tier2.filter((t) => !PHRASE_SLUGS.has(t.slug)) : tier2)];
 }
 
-export async function answer(question: string, opts: { generate?: Generate } = {}): Promise<Answer> {
+export async function answer(question: string, opts: { generate?: Generate; today?: Date } = {}): Promise<Answer> {
   const start = performance.now();
   const q = question.toLowerCase();
 
@@ -234,7 +235,9 @@ export async function answer(question: string, opts: { generate?: Generate } = {
     .join("; ");
   const text = unpublished
     ? `${tool.name} pricing: not found. ${tool.name} does not publish a price on its site, as checked on ${checked}. Contact ${tool.name} for a quote.`
-    : `${tool.name} pricing, from ${sourceName} as checked on ${checked}: ${plans}.`;
+    : `${tool.name} pricing, from ${sourceName} as checked on ${checked}: ${plans}.` +
+      // L13: a price checked more than 90 days ago may have changed. Never refuse because of age.
+      (daysOld(asOfIso(tool.slug), opts.today ?? new Date()) > 90 ? ` Price checked ${checked}; it may have changed.` : "");
 
   return {
     kind: "answer",
