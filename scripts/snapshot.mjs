@@ -28,7 +28,7 @@ const roots = [
 // generated module. Any other import outside the site's .ts files stops the snapshot instead of guessing.
 const STRING_ONLY = { "@/compliance-ui": "src/compliance-ui/GreenboardDisclosure.tsx" };
 
-const git = (...args) => execFileSync("git", ["-C", site, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+const git = (...args) => execFileSync("git", ["-C", site, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 const show = (file) => {
   try {
     return git("show", `${ref}:${file}`);
@@ -66,6 +66,16 @@ while (queue.length) {
   }
 }
 
+// Read every generated module's source before snapshot/ is deleted, so a failure leaves it untouched.
+const constants = new Map();
+for (const [spec, file] of generated) {
+  const source = show(file);
+  if (source === null) throw new Error(`${file} is not in the site's ${ref}`);
+  const consts = [...source.matchAll(/^export const [A-Z_]+ =\s*\r?\n?\s*"(?:[^"\\]|\\.)*";/gm)].map((m) => m[0]);
+  if (consts.length === 0) throw new Error(`no string constants found in ${file}`);
+  constants.set(spec, consts);
+}
+
 const outDir = join(root, "snapshot");
 rmSync(outDir, { recursive: true, force: true });
 const write = (rel, text) => {
@@ -79,11 +89,8 @@ const header = (file, eol) =>
 for (const [file, source] of files) {
   write(file.replace(/^src\//, ""), header(file, source.includes("\r\n") ? "\r\n" : "\n") + source);
 }
-for (const [spec, file] of generated) {
-  const source = show(file);
-  const consts = [...source.matchAll(/^export const [A-Z_]+ =\s*\r?\n?\s*"(?:[^"\\]|\\.)*";/gm)].map((m) => m[0]);
-  if (consts.length === 0) throw new Error(`no string constants found in ${file}`);
-  write(`${spec.slice(2)}/index.ts`, header(`${file} (exported string constants only)`, "\n") + consts.join("\n\n") + "\n");
+for (const [spec, consts] of constants) {
+  write(`${spec.slice(2)}/index.ts`, header(`${STRING_ONLY[spec]} (exported string constants only)`, "\n") + consts.join("\n\n") + "\n");
 }
 write(
   "meta.ts",
