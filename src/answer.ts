@@ -3,6 +3,7 @@ import { asOfIso, asOfLabel, extraFor } from "../snapshot/data/pricing";
 import { toolHref } from "../snapshot/data/consolidation";
 import { costUsd } from "./prices";
 import { daysOld } from "./freshness";
+import { SNAPSHOT } from "../snapshot/meta";
 
 export type Citation = { label: string; url: string };
 
@@ -115,7 +116,17 @@ function findTools(q: string, phraseRule = true) {
   return [...tier1, ...(othersNamed ? tier2.filter((t) => !PHRASE_SLUGS.has(t.slug)) : tier2)];
 }
 
-export async function answer(question: string, opts: { generate?: Generate; today?: Date } = {}): Promise<Answer> {
+type Opts = { generate?: Generate; today?: Date };
+
+export async function answer(question: string, opts: Opts = {}): Promise<Answer> {
+  const result = await reply(question, opts);
+  // L13: past 30 days, every reply says when BAFA's data was copied. Never refuse because of age.
+  if (daysOld(SNAPSHOT.date, opts.today ?? new Date()) <= 30) return result;
+  const copied = new Date(`${SNAPSHOT.date}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+  return { ...result, text: `${result.text} BAFA's data was copied on ${copied}. Check the vendor's own page before you decide.` };
+}
+
+async function reply(question: string, opts: Opts): Promise<Answer> {
   const start = performance.now();
   const q = question.toLowerCase();
 

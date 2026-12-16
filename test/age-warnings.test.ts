@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { answer } from "../src/answer";
+import { SNAPSHOT } from "../snapshot/meta";
 
 // L13 (William, Dec 16, 2026): a price checked more than 90 days ago gets "checked [date]; it may
 // have changed". Never refuse because of age. Seam 3: tests pass `today`.
@@ -13,5 +14,21 @@ describe("answer: age warnings (L13)", () => {
     expect(day91.kind).toBe("answer");
     expect(day91.text).toContain("Essentials: $67/user/month");
     expect(day91.text).toContain("checked November 26, 2026; it may have changed");
+  });
+});
+
+// L13: if the snapshot is more than 30 days old, every answer adds the copied-on line.
+describe("answer: snapshot older than 30 days (L13)", () => {
+  const [y, m, d] = SNAPSHOT.date.split("-").map(Number);
+  const daysAfterSnapshot = (n: number) => new Date(y, m - 1, d + n);
+  const COPIED = /BAFA's data was copied on [A-Z][a-z]+ \d{1,2}, \d{4}\. Check the vendor's own page before you decide\./;
+
+  it.each([
+    ["a price answer", "What does Zocks cost?"],
+    ["a not-found reply", "Which notetaker is best?"],
+    ["a needs-context reply", "What should I focus on this year?"],
+  ])("adds the copied-on line to %s after 30 days, not before", async (_kind, question) => {
+    expect((await answer(question, { today: daysAfterSnapshot(30) })).text).not.toMatch(COPIED);
+    expect((await answer(question, { today: daysAfterSnapshot(31) })).text).toMatch(COPIED);
   });
 });
