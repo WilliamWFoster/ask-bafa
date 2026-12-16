@@ -60,6 +60,20 @@ const SITE = "https://bestaiforadvisors.com";
 const TALK: Citation = { label: "Talk with Best AI for Advisors (free call)", url: `${SITE}/talk/` };
 const INVESTMENT_ADVICE = /\bstocks?\b/;
 
+/**
+ * Category words (seam 6, William, Dec 16, 2026): a fixed list per category slug in
+ * snapshot/data/categories.ts. A question with one of these reaches the model (L9).
+ */
+const CATEGORY_WORDS: Record<string, string[]> = {
+  "meeting-notes": ["notetaker"],
+};
+
+function namesCategory(q: string) {
+  return Object.values(CATEGORY_WORDS).some((words) =>
+    words.some((w) => new RegExp(`(?<![a-z0-9])${w}s?(?![a-z0-9])`).test(q)),
+  );
+}
+
 /** Multi-word slugs that read as everyday phrases. */
 const PHRASE_SLUGS = new Set(["trust-and-will"]);
 
@@ -104,6 +118,17 @@ export async function answer(question: string, opts: { generate?: Generate } = {
   }
 
   const named = findTools(q);
+  // L9: no tool and no category word: the A3 template, with no model call.
+  if (named.length === 0 && !namesCategory(q)) {
+    return {
+      kind: "needs context",
+      text: "Tell me a bit more: which tool, or what kind of tool (for example a CRM or a meeting notetaker)? You can also talk it through on a free call:",
+      citations: [TALK],
+      path: "A",
+      costUsd: 0,
+      latencyMs: performance.now() - start,
+    };
+  }
   // The code path (A) answers for one tool: the longest name in the question.
   const tool = named[0];
   if (!tool) {
