@@ -71,7 +71,8 @@ const PRICE_QUESTION = /\b(?:costs?(?! basis)|prices?|priced|pricing|how much|ex
 
 /**
  * Category words (seam 6, William, Dec 16, 2026): a fixed list per category slug in
- * snapshot/data/categories.ts. A question with one of these reaches the model (L9).
+ * snapshot/data/categories.ts. With no tool named, code replies "not found" and no model is called;
+ * rankings (L7, piece 4) will answer these. A tool named with a category word reaches the model (L9).
  */
 export const CATEGORY_WORDS: Record<string, string[]> = {
   "general-ai-assistants": ["ai assistant", "chatbot"],

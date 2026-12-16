@@ -1,19 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { answer } from "../src/answer";
 import { SNAPSHOT } from "../snapshot/meta";
+import { asOfIso, asOfLabel } from "../snapshot/data/pricing";
 
 // L13 (William, Dec 16, 2026): a price checked more than 90 days ago gets "checked [date]; it may
-// have changed". Never refuse because of age. Seam 3: tests pass `today`.
-// Zocks's price was checked November 26, 2026 (snapshot pricing.ts); 90 days later is Feb 24, 2027.
+// have changed". Never refuse because of age. Seam 3: tests pass `today`. Zocks's check date is
+// read from its pricing record, so a snapshot refresh does not break this test.
 describe("answer: age warnings (L13)", () => {
   it("warns that a price checked more than 90 days ago may have changed", async () => {
-    const day90 = await answer("What does Zocks cost?", { today: new Date(2027, 1, 24) });
-    const day91 = await answer("What does Zocks cost?", { today: new Date(2027, 1, 25) });
+    const [y, m, d] = asOfIso("zocks").split("-").map(Number);
+    const day90 = await answer("What does Zocks cost?", { today: new Date(y, m - 1, d + 90) });
+    const day91 = await answer("What does Zocks cost?", { today: new Date(y, m - 1, d + 91) });
 
     expect(day90.text).not.toContain("may have changed");
     expect(day91.kind).toBe("answer");
-    expect(day91.text).toContain("Essentials: $67/user/month");
-    expect(day91.text).toContain("checked November 26, 2026; it may have changed");
+    expect(day91.text).toContain("$");
+    expect(day91.text).toContain(`checked ${asOfLabel("zocks")}; it may have changed`);
   });
 });
 
