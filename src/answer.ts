@@ -239,7 +239,8 @@ async function reply(question: string, opts: Opts): Promise<Answer> {
   const sourceNoun = /pricing/i.test(extra.source) ? "pricing page" : /demo/i.test(extra.source) ? "demo page" : "website";
   const sourceName = extra.sourceLabel ?? `${tool.name}'s ${sourceNoun}`;
   // No plan price contains a number ("Contact vendor", "Contact sales", "Custom", or no plans):
-  // no price is published. Checked against every tool in the 2026-12-13 snapshot.
+  // no price is published. Rechecked against every tool in the 2026-12-16 snapshot: no tool has
+  // only "Free" plans, and no plan line holds a number that is not a price.
   const unpublished = !extra.plans.some((p) => /\d/.test(p.price));
   const plans = extra.plans
     .map((p) => `${p.name}: ${p.price}${p.note ? ` (${p.note})` : ""}`)
