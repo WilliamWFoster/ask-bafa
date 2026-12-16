@@ -65,7 +65,17 @@ const INVESTMENT_ADVICE = /\bstocks?\b/;
  * snapshot/data/categories.ts. A question with one of these reaches the model (L9).
  */
 const CATEGORY_WORDS: Record<string, string[]> = {
-  "meeting-notes": ["notetaker"],
+  "general-ai-assistants": ["ai assistant", "chatbot"],
+  "meeting-notes": ["meeting notes", "notetaker", "note-taker", "note taker"],
+  crm: ["crm"],
+  "financial-planning": ["financial planning", "planning software"],
+  "portfolio-analytics": ["portfolio analytics", "proposal", "portfolio software"],
+  compliance: ["compliance review", "marketing review"],
+  "client-communication": ["client communication"],
+  "content-marketing": ["social media", "content"],
+  prospecting: ["prospecting", "lead generation"],
+  "document-analysis": ["tax return", "document analysis"],
+  "advisor-websites": ["advisor website", "website builder"],
 };
 
 function namesCategory(q: string) {
