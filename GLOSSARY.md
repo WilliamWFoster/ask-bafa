@@ -8,7 +8,7 @@
 - **Path B**: hybrid. Code first, the model only when code has no confident match. Not built yet.
 - **Path C**: the model writes every answer from the retrieved records.
 - **Generate**: the one seam for model calls. Tests pass a fake; `npm run eval:live` passes the real adapter.
-- **Fallback**: when the model call fails, refuses or replies in the wrong shape, the answer comes from path A.
+- **Fallback**: two cases. When the model call fails, refuses or replies in the wrong shape, the answer comes from path A. When the verifier blocks a path C answer, the user gets the fallback links instead.
 - **Not found**: the answer when the records do not cover the question. Never a guess.
 - **Decline**: the fixed reply to investment, legal or compliance advice questions, checked before any tool lookup.
 - **Verifier**: the code check on path C answers. What it blocks and its known limits are in `docs/ENGINEERING.md` (Hard rule).
