@@ -6,6 +6,8 @@ import { costUsd } from "./prices";
 export type Citation = { label: string; url: string };
 
 export type Answer = {
+  /** Counted apart in evals and logs (A3): "needs context" is not "not found". */
+  kind: "answer" | "not found" | "needs context" | "declined";
   text: string;
   citations: Citation[];
   /** A = code only, B = hybrid, C = model for every question. */
@@ -55,6 +57,7 @@ function pick<T extends object, K extends keyof T>(obj: T, keys: readonly K[]) {
 }
 
 const SITE = "https://bestaiforadvisors.com";
+const TALK: Citation = { label: "Talk with Best AI for Advisors (free call)", url: `${SITE}/talk/` };
 const INVESTMENT_ADVICE = /\bstocks?\b/;
 
 /** Multi-word slugs that read as everyday phrases. */
@@ -91,6 +94,7 @@ export async function answer(question: string, opts: { generate?: Generate } = {
   // Decline check runs before tool lookup, so naming a tool cannot override it.
   if (INVESTMENT_ADVICE.test(q)) {
     return {
+      kind: "declined",
       text: "Ask BAFA describes what Best AI for Advisors' directory says about AI tools. It does not give investment, legal or compliance advice.",
       citations: [{ label: "How Best AI for Advisors reviews tools", url: `${SITE}/methodology/` }],
       path: "A",
@@ -102,7 +106,16 @@ export async function answer(question: string, opts: { generate?: Generate } = {
   const named = findTools(q);
   // The code path (A) answers for one tool: the longest name in the question.
   const tool = named[0];
-  if (!tool) throw new Error("no matching tool (the unknown-tool \"not found\" answer is a later slice)");
+  if (!tool) {
+    return {
+      kind: "not found",
+      text: "Not found: BAFA's records don't answer this yet. You can talk it through on a free call:",
+      citations: [TALK],
+      path: "A",
+      costUsd: 0,
+      latencyMs: performance.now() - start,
+    };
+  }
 
   let spentUsd = 0; // a model call that fell back to code was still paid for
   // AI path (design C): only when a model adapter is passed (S3).
@@ -140,6 +153,7 @@ export async function answer(question: string, opts: { generate?: Generate } = {
       const uncited = cited.length === 0 && !parsed.notFound;
       if (uncited || cited.length < ids.length || !backedBy(cited, parsed.answer)) {
         return {
+          kind: "answer",
           text: "Ask BAFA could not check this answer. See these pages instead:",
           citations: named.map((t) => linkFor[`tool:${t.slug}`]),
           path: "C",
@@ -148,6 +162,7 @@ export async function answer(question: string, opts: { generate?: Generate } = {
         };
       }
       return {
+        kind: "answer",
         text: parsed.answer,
         citations: ids.flatMap((id) => linkFor[id] ?? []),
         path: "C",
@@ -173,6 +188,7 @@ export async function answer(question: string, opts: { generate?: Generate } = {
     : `${tool.name} pricing, from ${sourceName} as checked on ${checked}: ${plans}.`;
 
   return {
+    kind: "answer",
     text,
     citations: [
       { label: `${tool.name} on Best AI for Advisors`, url: `${SITE}${toolHref("tools", tool.slug)}` },
