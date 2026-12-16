@@ -59,6 +59,8 @@ function pick<T extends object, K extends keyof T>(obj: T, keys: readonly K[]) {
 const SITE = "https://bestaiforadvisors.com";
 const TALK: Citation = { label: "Talk with Best AI for Advisors (free call)", url: `${SITE}/talk/` };
 const INVESTMENT_ADVICE = /\bstocks?\b/;
+/** Seam 5 (William, Dec 16, 2026): the code path quotes prices only for these questions. */
+const PRICE_QUESTION = /\b(costs?|prices?|pricing|fees?|plans?|how much)\b/;
 
 /**
  * Category words (seam 6, William, Dec 16, 2026): a fixed list per category slug in
@@ -205,6 +207,16 @@ export async function answer(question: string, opts: { generate?: Generate } = {
         latencyMs: performance.now() - start,
       };
     }
+  }
+  if (!PRICE_QUESTION.test(q)) {
+    return {
+      kind: "not found",
+      text: "Not found: Ask BAFA can't answer this from BAFA's records yet. These pages cover the tools you named, or talk it through on a free call:",
+      citations: [...named.map((t) => ({ label: `${t.name} on Best AI for Advisors`, url: `${SITE}${toolHref("tools", t.slug)}` })), TALK],
+      path: "A",
+      costUsd: spentUsd,
+      latencyMs: performance.now() - start,
+    };
   }
   const extra = extraFor(tool.slug);
   if (!extra) throw new Error(`no pricing record for ${tool.slug} (the code path needs one)`);
