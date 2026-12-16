@@ -3,8 +3,8 @@ import { answer, type Generate } from "../src/answer";
 
 // Every tool has a pricing record in the 2026-12-14 snapshot, so this file removes
 // Wealthbox's to check that a two-tool question still reaches the model (path C).
-vi.mock("../snapshot/pricing", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../snapshot/pricing")>();
+vi.mock("../snapshot/data/pricing", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../snapshot/data/pricing")>();
   return { ...actual, extraFor: (slug: string) => (slug === "wealthbox" ? undefined : actual.extraFor(slug)) };
 });
 

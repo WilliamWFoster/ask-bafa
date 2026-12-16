@@ -1,0 +1,161 @@
+// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/tax-planning.ts at origin/main 865f703, taken 2026-12-16.
+// Do not edit. Re-run `npm run snapshot` to refresh.
+
+import type { Roundup } from "./types";
+import { UPDATED, METHOD_SOURCES, METHOD_LIMITS } from "./shared";
+
+// Hosted on /best-ai-tools-for/tax-planners/. The first five picks are that page's own picks,
+// in the same order (src/data/segments.ts); Wealth.com and YourStake are added at the end.
+export const roundup: Roundup = {
+  slug: "tax-planning",
+  topic: "AI for tax planning",
+  host: { kind: "segment", slug: "tax-planners" },
+  title: "Best AI for tax planning for advisors",
+  description: "Seven tools compared on what they read, state tax coverage, output, estate and insurance extras, and how pricing is set.",
+  updated: UPDATED,
+  shortAnswer:
+    "Holistiplan is our top pick for reading client tax returns and spotting planning opportunities, with its Premium tier adding state tax scenarios. FP Alpha suits advisors who also want estate and insurance analysis and Roth conversion modeling, and Nitrogen's Tax Center fits firms already using Nitrogen for proposals. For estate and multi-state tax modeling together, look at Wealth.com.",
+  intro: [
+    "Tax-aware planning starts with the return. The tools here read it (or a transcript) for you, pull out the numbers that matter and flag opportunities such as Roth conversions, then turn the result into something you can walk a client through. Some go further into estate and insurance documents, and one reads tax documents to fill in account-opening paperwork.",
+    "None of them files returns or replaces a CPA, and tax advice still belongs with a qualified professional. What they change is how quickly you get from a client's documents to a better planning conversation. Compare them on your own (anonymized) sample returns before you buy; the [Holistiplan vs FP Alpha guide](/guides/ai-tax-return-analysis-for-advisors/) covers the two dedicated scanners in depth.",
+  ],
+  methodology: [
+    METHOD_SOURCES,
+    METHOD_LIMITS,
+    "How we ordered the picks: the first five are this page's existing picks, in the same order, led by the two dedicated tax-document tools (Holistiplan, then FP Alpha), then Nitrogen's Tax Center inside a proposal suite, RightCapital for planning, and ChatGPT for plain-language explanations within firm policy. We added Wealth.com, for estate planning with multi-year, multi-state tax modeling, and YourStake, which reads tax documents to build a client file and pre-fill forms. Both sit at the end because tax is one part of what they do.",
+  ],
+  criteria: [
+    { key: "reads", label: "What it reads", question: "Which documents does the vendor say it reads or imports?", why: "A tool that reads the return itself saves the most typing and the most errors." },
+    { key: "state", label: "State taxes", question: "Does it cover state taxes?", why: "Many planning opportunities, and many mistakes, are at the state level." },
+    { key: "output", label: "What you get", question: "What does it produce for you and the client?", why: "A clear report or visual is what turns analysis into a client conversation." },
+    { key: "beyond", label: "Beyond tax", question: "What else does it cover?", why: "Estate, insurance and proposal modules can replace a second tool, or duplicate one you have." },
+    { key: "basis", label: "Pricing basis", question: "Is pricing by household, credit, seat or module?", why: "The basis decides what you'll pay as your client count grows. Exact prices are in the snapshot below." },
+  ],
+  picks: [
+    {
+      tool: "holistiplan",
+      bestFor: "Spotting planning opportunities from a tax return",
+      why: "Holistiplan scans federal tax returns and transcripts automatically and produces summary reports for client meetings, alongside estate and insurance tools. Its Premium tier adds state tax scenarios and projections. It's the dedicated return scanner in our directory, which is why it leads this list.",
+      criteria: {
+        reads: "Federal tax returns and transcripts, scanned automatically",
+        state: "Premium adds state tax scenarios and projections",
+        output: "Summary reports for client meetings",
+        beyond: "Estate and insurance tools",
+        basis: "Annual, by household count",
+      },
+      watchOut: "Price is set by household count, so estimate how many households you'll load. Decide whether you need Premium's state scenarios, and remember tax advice still belongs with a qualified professional.",
+      sourceFields: ["tools.holistiplan.details", "pricing.holistiplan.highlights[0]", "pricing.holistiplan.highlights[1]", "pricing.holistiplan.highlights[2]", "pricing.holistiplan.plans[1].note", "pricing.holistiplan.considerations[0]", "pricing.holistiplan.considerations[1]", "pricing.holistiplan.considerations[2]", "segments.tax-planners.picks[0].why"],
+    },
+    {
+      tool: "fp-alpha",
+      bestFor: "Tax, estate and insurance analysis together",
+      why: "FP Alpha's AI reads uploaded tax, legal and insurance documents, summarizes key data and identifies planning insights, with Roth conversion modeling, missed-opportunity scans, visual reports and estate flowcharts for client meetings. You can buy the tax module alone or an all-in-one plan that adds estate and insurance planning.",
+      criteria: {
+        reads: "Tax, estate and insurance documents",
+        state: "Not stated in our listing",
+        output: "Visual reports and estate flowcharts; Roth conversion modeling",
+        beyond: "Estate and insurance planning modules",
+        basis: "Credits per module, or an all-in-one annual price",
+      },
+      watchOut: "Modules are priced by credits, so estimate your volume, and compare the all-in-one price with buying one module. Have legal documents reviewed by professionals. If you only need tax-return scanning, compare Holistiplan.",
+      sourceFields: ["tools.fp-alpha.details", "pricing.fp-alpha.highlights[0]", "pricing.fp-alpha.highlights[1]", "pricing.fp-alpha.highlights[2]", "pricing.fp-alpha.plans", "pricing.fp-alpha.considerations[0]", "pricing.fp-alpha.considerations[1]", "pricing.fp-alpha.considerations[2]", "pricing.fp-alpha.skipIf"],
+    },
+    {
+      tool: "nitrogen",
+      bestFor: "Tax visuals inside a proposal suite",
+      why: "Nitrogen's Tax Center gives a client tax snapshot with bracket analysis and capital gains and deduction breakdowns, turning a 1040 into client-ready visuals. It's one of several Centers (risk, research, income, legacy and insurance) on the same platform, so it fits best if you already use Nitrogen for risk tolerance and proposals.",
+      criteria: {
+        reads: "A client's 1040 (Tax Center)",
+        state: "Not stated in our listing",
+        output: "Tax snapshot, bracket analysis, capital gains and deduction breakdowns",
+        beyond: "Other Centers for risk, research, income, legacy and insurance",
+        basis: "Per Center, on an annual term",
+      },
+      watchOut: "All prices are on annual terms; buy only the Centers you'll use or compare the bundle. If you don't use Nitrogen for proposals, a dedicated tax tool may be a better fit.",
+      sourceFields: ["segments.tax-planners.picks[2].why", "segments.tax-planners.shortAnswer", "pricing.nitrogen.plans", "pricing.nitrogen.highlights[1]", "pricing.nitrogen.considerations[0]", "pricing.nitrogen.considerations[1]", "tools.nitrogen.details"],
+    },
+    {
+      tool: "rightcapital",
+      bestFor: "Bringing client data into a full plan",
+      why: "RightCapital is planning software with Smart Import and OCR to bring client data in faster, and an emphasis on communicating plans clearly to clients. It's on this list as the planning layer: once a tax tool has found an opportunity, the plan is where you show the client what it does over time.",
+      criteria: {
+        reads: "Client data via Smart Import and OCR",
+        state: "Not stated in our listing",
+        output: "Retirement planning that clients can follow",
+        beyond: "Full planning software; RightExpress prospecting on Premium and up",
+        basis: "Per advisor; first year on an annual commitment",
+      },
+      watchOut: "All plans require an annual commitment for the first year, and assistants cost extra. It isn't a dedicated tax-return scanner, so pair it with one if returns are central to your service.",
+      sourceFields: ["tools.rightcapital.details", "segments.tax-planners.picks[3].why", "pricing.rightcapital.highlights[0]", "pricing.rightcapital.highlights[1]", "pricing.rightcapital.notes[0]", "pricing.rightcapital.considerations[0]", "pricing.rightcapital.considerations[1]"],
+    },
+    {
+      tool: "chatgpt",
+      bestFor: "Explaining tax concepts in plain language",
+      why: "ChatGPT is useful for explaining tax concepts in plain language for client emails, within your firm's policy. It isn't a tax tool: use it to draft an explanation of a Roth conversion or a bracket change, then check every figure against the dedicated tool's report before anything reaches a client.",
+      criteria: {
+        reads: "What you paste or upload, within firm policy",
+        state: "Not a tax tool; verify any figures",
+        output: "Plain-language drafts for client emails",
+        beyond: "General drafting, summarizing and research",
+        basis: "Free plan; individual plans and per-user business plans",
+      },
+      watchOut: "Confirm with compliance which plan, if any, is approved for client information, and keep client tax documents out of any plan that isn't. Treat every number it produces as unverified.",
+      sourceFields: ["segments.tax-planners.picks[4].why", "tools.chatgpt.details", "pricing.chatgpt.free", "pricing.chatgpt.considerations[1]"],
+    },
+    {
+      tool: "wealth-com",
+      bestFor: "Estate planning with multi-state tax modeling",
+      why: "Wealth.com combines estate document creation with its Ester AI, which extracts and summarizes existing estate plans and tax documents, and multi-year, multi-state tax modeling integrated with estate planning. We added it because estate and tax decisions are often made together, and it lists integrations with Salesforce, eMoney, Orion, Wealthbox, Redtail, Addepar, Black Diamond and Schwab.",
+      criteria: {
+        reads: "Estate plans and tax documents (Ester AI)",
+        state: "Multi-year, multi-state tax modeling",
+        output: "Visual estate summaries, scenarios and estate documents",
+        beyond: "Estate document creation and a secure document vault",
+        basis: "Annual contract by advisor seat; no per-client or per-document fees",
+      },
+      watchOut: "It's an annual contract: ask about seat minimums and volume pricing, and confirm how the attorney-review workflow fits your firm's unauthorized-practice-of-law policy. If you only summarize the occasional estate document, a lighter tool may be enough.",
+      sourceFields: ["tools.wealth-com.details", "pricing.wealth-com.highlights[0]", "pricing.wealth-com.highlights[1]", "pricing.wealth-com.highlights[2]", "pricing.wealth-com.notes[0]", "pricing.wealth-com.notes[1]", "pricing.wealth-com.considerations[0]", "pricing.wealth-com.considerations[1]", "pricing.wealth-com.skipIf"],
+    },
+    {
+      tool: "yourstake",
+      bestFor: "Pulling tax-document data into client files and forms",
+      why: "YourStake's Document Assistant extracts data from tax documents, IDs and brokerage statements, builds a client Dossier and pre-fills PDF forms such as Altruist, Schwab and Apex account-opening applications. We added it for firms where tax documents feed onboarding paperwork as much as planning.",
+      criteria: {
+        reads: "Tax documents, IDs and brokerage statements",
+        state: "Not stated in our listing",
+        output: "Client Dossier and pre-filled account-opening forms",
+        beyond: "Meeting and Portfolio Assistants; ValuesCore reporting",
+        basis: "Per seat per year, tiered by usage credits",
+      },
+      watchOut: "Estimate credit use, since heavy users may need a higher tier, and check form templates for your custodian. If you don't open many new accounts, its main advantage won't apply.",
+      sourceFields: ["tools.yourstake.details", "pricing.yourstake.highlights[0]", "pricing.yourstake.notes[0]", "pricing.yourstake.plans[0].note", "pricing.yourstake.considerations[0]", "pricing.yourstake.considerations[1]", "pricing.yourstake.skipIf"],
+    },
+  ],
+  pickByNeed: [
+    { need: "Dedicated tax-return scanning", tool: "holistiplan", note: "Premium adds state scenarios." },
+    { need: "Roth conversion modeling plus estate and insurance", tool: "fp-alpha", note: "Buy one module or all-in-one." },
+    { need: "Tax visuals alongside risk and proposals", tool: "nitrogen", note: "Tax Center, one of several Centers." },
+    { need: "Estate and multi-state tax planning together", tool: "wealth-com", note: "Annual contract by seat." },
+    { need: "Tax-document data into account-opening forms", tool: "yourstake", note: "Document Assistant." },
+    { need: "An AI paraplanner that analyzes an uploaded 1040", tool: "income-lab", note: "Penny, on Income Lab's Pro plan." },
+    { need: "Plain-language explanations for client emails", tool: "chatgpt", note: "Within your firm's policy." },
+  ],
+  faq: [
+    { q: "Do these tools file returns or give tax advice?", a: "No. They read documents, surface planning opportunities and produce reports so you can have a better conversation. Tax advice still belongs with a qualified professional, and these tools don't file returns. If you share a summary with the client's CPA, do it with the client's permission and within firm policy." },
+    { q: "Which tax planning tools handle state taxes?", a: "Holistiplan's Premium tier adds state tax scenarios and projections, and Wealth.com lists multi-year, multi-state tax modeling as part of its estate planning platform. For the other tools here, our listings don't state state-tax coverage, so ask in the demo and test with a return from a state you work in." },
+    { q: "Household, credit or seat pricing: which works out cheaper?", a: "It depends on your volume. Holistiplan prices by household count, FP Alpha by credits per module, YourStake by seat with usage credits, Nitrogen per Center and Wealth.com by advisor seat. Estimate how many returns or households you'll process in a year, then compare using the pricing pages linked in the snapshot." },
+    { q: "Can I paste a client's tax return into ChatGPT?", a: "Only if your firm has approved the plan you use for client information, and many firms haven't. A dedicated tool built to read returns is usually the better choice for the analysis itself. ChatGPT is most useful afterwards, drafting a plain-language explanation that you check against the tool's figures." },
+    { q: "How do tax tools fit with estate planning tools?", a: "Some overlap. FP Alpha has estate and insurance modules, Holistiplan includes estate and insurance tools, and Wealth.com combines estate documents with tax modeling. If you already use an estate platform, check for duplicate features before adding another tool, and keep legal document review with professionals." },
+    { q: "Should I edit what a tax tool extracts before using it?", a: "Always review extracted figures before generating a report or showing a client. Ask each vendor whether you can correct extracted numbers inside the tool, and spot-check unusual items such as carryforwards or K-1 income against the original return." },
+  ],
+  related: [
+    { label: "AI tax return analysis: Holistiplan vs FP Alpha", href: "/guides/ai-tax-return-analysis-for-advisors/" },
+    { label: "Tax return and document analysis tools", href: "/best/document-analysis/" },
+    { label: "Document analysis pricing, plan by plan", href: "/pricing/category/document-analysis/" },
+    { label: "How to review a client's estate plan with AI", href: "/blog/how-to-review-client-estate-plan-with-ai/" },
+    { label: "Best AI for document review", href: "/best-for/document-review/" },
+    { label: "Best financial planning software with AI", href: "/best/financial-planning/" },
+    { label: "Best AI tools for CFPs", href: "/best-ai-tools-for/cfps/" },
+    { label: "AI vendor due diligence questions", href: "/guides/ai-vendor-due-diligence-for-advisors/" },
+  ],
+};

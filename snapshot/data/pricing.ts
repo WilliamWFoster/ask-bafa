@@ -1,4 +1,4 @@
-// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/pricing.ts at origin/main 7bf94b5, taken 2026-12-14.
+// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/pricing.ts at origin/main 865f703, taken 2026-12-16.
 // Do not edit. Re-run `npm run snapshot` to refresh.
 
 // Pricing and review notes per tool, captured from each vendor's own pricing page (source URL)
@@ -181,14 +181,15 @@ export const extras: Record<string, ToolExtra> = {
     skipIf: "You are a US firm that needs US CRM integrations and SEC or FINRA-oriented workflows.",
   },
   verlo: {
-    checked: { iso: "2026-11-20", label: "November 20, 2026" }, model: "contact", startingAt: C, plans: [],
+    checked: { iso: "2026-12-15", label: "December 15, 2026" }, model: "contact", startingAt: C, plans: [],
     source: "https://verlo.finance/book-a-demo",
-    notes: ["Verlo doesn't publish pricing; https://verlo.finance/pricing returned not found on November 20, 2026. Pricing is shared in a demo at https://verlo.finance/book-a-demo."],
+    notes: ["Verlo doesn't publish pricing; https://verlo.finance/pricing returned not found on December 15, 2026. Pricing is shared in a demo at https://verlo.finance/book-a-demo."],
     highlights: [
       "AI assistant connected to CRM, custodian, documents, calendar and email",
       "Meeting prep and follow-up, onboarding document chase, branded portfolio reviews, and client emails drafted in the advisor's voice for review before sending",
-      "Vendor says two-way sync with Wealthbox and Salesforce, Redtail import, and custodians Schwab, Fidelity and Pershing; also Microsoft 365 or Google Workspace",
-      "Vendor states it is SOC 2 Type II certified, uses zero data retention and U.S. data storage, and does not use client data to train AI models; Trust Center at https://trust.verlo.finance (report not opened in this check)",
+      "Vendor says it can be your CRM or run on top of Wealthbox, Salesforce or HubSpot, and that Redtail data is imported, not synced; it lists 13 custodian data sources including Schwab, Fidelity and Pershing",
+      "Vendor announced Automations (recurring and event-triggered tasks, November 12, 2026) and App Builder (custom calculators and dashboards built from chat, December 1, 2026)",
+      "Vendor states it is SOC 2 Type II certified, uses zero data retention and U.S. data storage, and does not use client data to train AI models; Trust Center at https://trust.verlo.finance (homepage and data page, checked November 20, 2026; report not opened)",
     ],
     considerations: [
       "Ask for pricing by firm size; none is published",

@@ -8,7 +8,19 @@
     "skipLibCheck": true,
     "isolatedModules": true,
     "esModuleInterop": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ],
+    "paths": {
+      "@/*": [
+        "./snapshot/*"
+      ]
+    }
   },
-  "include": ["src", "snapshot", "test", "scripts/**/*.ts"]
+  "include": [
+    "src",
+    "snapshot",
+    "test",
+    "scripts/**/*.ts"
+  ]
 }

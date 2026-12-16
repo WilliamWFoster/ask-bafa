@@ -1,5 +1,5 @@
-import { tools } from "../snapshot/tools";
-import { asOfLabel, extraFor } from "../snapshot/pricing";
+import { tools } from "../snapshot/data/tools";
+import { asOfLabel, extraFor } from "../snapshot/data/pricing";
 import { costUsd } from "./prices";
 
 export type Citation = { label: string; url: string };
