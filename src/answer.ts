@@ -127,7 +127,9 @@ export async function answer(question: string, opts: Opts = {}): Promise<Answer>
   // L13: past 30 days, every reply says when BAFA's data was copied. Never refuse because of age.
   if (daysOld(SNAPSHOT.date, opts.today ?? new Date()) <= 30) return result;
   const copied = new Date(`${SNAPSHOT.date}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
-  return { ...result, text: `${result.text} BAFA's data was copied on ${copied}. Check the vendor's own page before you decide.` };
+  const line = `BAFA's data was copied on ${copied}. Check the vendor's own page before you decide.`;
+  // A reply ending in a colon introduces its links, so the line goes first there.
+  return { ...result, text: result.text.trim().endsWith(":") ? `${line} ${result.text}` : `${result.text} ${line}` };
 }
 
 async function reply(question: string, opts: Opts): Promise<Answer> {

@@ -31,4 +31,13 @@ describe("answer: snapshot older than 30 days (L13)", () => {
     expect((await answer(question, { today: daysAfterSnapshot(30) })).text).not.toMatch(COPIED);
     expect((await answer(question, { today: daysAfterSnapshot(31) })).text).toMatch(COPIED);
   });
+
+  // Review fix 5 (William, Dec 16, 2026): the line never follows a sentence that ends in a colon
+  // (the colon introduces the links).
+  it("does not put the copied-on line after a colon", async () => {
+    const result = await answer("Which notetaker is best?", { today: daysAfterSnapshot(31) });
+
+    expect(result.text).not.toMatch(/:\s*BAFA's data was copied/);
+    expect(result.text.trim().endsWith(":")).toBe(true);
+  });
 });
