@@ -2,15 +2,15 @@
 
 A question-and-answer assistant for [Best AI for Advisors](https://bestaiforadvisors.com) that answers financial advisors' questions about AI tools using only BAFA's own directory data. Every answer links to the BAFA page it came from.
 
-Status: in development (started December 13, 2026). Target launch: December 31, 2026.
+Status: in development.
 
 ## What this repo will show
 
-- **Three designs on one frozen test set.** A: plain code (search plus answer templates). C: a model writes every answer from retrieved records. B: hybrid, code first and the model only when code finds no confident match. All three plug into the same `answer(question)` interface and are scored on the same 40 frozen questions. The winner ships, on accuracy, cost and latency.
-- **A citation verifier.** Any tool, price or claim that is not in the retrieved records is blocked, and the answer falls back to links.
-- **Privacy by default.** Questions are scrubbed of emails, phone numbers and account-like numbers before they are stored or sent to a model. No IPs or cookies are stored.
-- **A hard spend cap.** When the monthly budget is reached, the model path turns off and answers come from the code path.
-- **Evals as tests.** Plain Vitest. 40 frozen questions are scored only, never tuned on; a separate 20-question set is used for tuning. A model grader is checked against human labels.
+- **Code first, the model only where code cannot answer.** Code answers pricing, security and approval questions by quoting dated vendor records. The model only reads the question and combines several records. Everything goes through one `answer(question)` interface.
+- **A citation verifier.** Built: it blocks tool names, "$" prices and record IDs that no cited record backs, and the answer falls back to links. Its known limits are listed in [docs/ENGINEERING.md](docs/ENGINEERING.md) (Hard rule); capability claims are not checked by code yet.
+- **Privacy by default.** Planned: questions are scrubbed of emails, phone numbers and account-like numbers before they are stored or sent to a model. No IPs or cookies are stored.
+- **A hard spend cap.** Planned: when the monthly budget is reached, the model path turns off and answers come from the code path.
+- **Evals as tests.** Plain Vitest, plus test rounds where simulated advisor personas ask questions and a fresh grader agent checks each answer against the live vendor page. The owner grades every answer where a wrong one could cause compliance or client-data harm.
 
 Results will be published here and on bestaiforadvisors.com/ask/how-we-test/.
 
