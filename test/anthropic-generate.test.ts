@@ -92,6 +92,6 @@ describe("anthropicGenerate: the real adapter", () => {
 
     expect(result.path).toBe("C");
     expect(result.text).toBe("Zocks is best for firms that want deep CRM integrations.");
-    expect(result.citations).toEqual([expect.objectContaining({ url: "https://bestaiforadvisors.com/tools/zocks/" })]);
+    expect(result.citations).toEqual([expect.objectContaining({ url: "https://bestaiforadvisors.com/pricing/zocks/" })]);
   });
 });

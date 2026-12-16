@@ -13,7 +13,7 @@ describe("answer: tool with no published pricing", () => {
     expect(result.text).toContain("December 14, 2026");
     expect(result.text).not.toMatch(/pricing page/i);
     expect(result.citations).toEqual([
-      expect.objectContaining({ url: "https://bestaiforadvisors.com/tools/vise/" }),
+      expect.objectContaining({ url: "https://bestaiforadvisors.com/reviews/vise/" }),
       { label: "Vise's website", url: "https://vise.com/" },
     ]);
     expect(result.costUsd).toBe(0);

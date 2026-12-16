@@ -20,7 +20,7 @@ describe("answer: fact question on the code path", () => {
     expect(result.text).toContain("November 26, 2026");
     expect(result.citations).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ url: "https://bestaiforadvisors.com/tools/zocks/" }),
+        expect.objectContaining({ url: "https://bestaiforadvisors.com/pricing/zocks/" }),
         expect.objectContaining({ url: "https://www.zocks.io/pricing" }),
       ]),
     );

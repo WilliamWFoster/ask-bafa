@@ -16,7 +16,7 @@ describe("answer: AI path (design C)", () => {
     expect(result.path).toBe("C");
     expect(result.text).toContain("CRM integrations");
     expect(result.citations).toEqual(
-      expect.arrayContaining([expect.objectContaining({ url: "https://bestaiforadvisors.com/tools/zocks/" })]),
+      expect.arrayContaining([expect.objectContaining({ url: "https://bestaiforadvisors.com/pricing/zocks/" })]),
     );
     expect(result.costUsd).toBeGreaterThan(0);
     expect(Number.isFinite(result.latencyMs)).toBe(true);

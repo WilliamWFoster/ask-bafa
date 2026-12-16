@@ -1,5 +1,6 @@
 import { tools } from "../snapshot/data/tools";
 import { asOfLabel, extraFor } from "../snapshot/data/pricing";
+import { toolHref } from "../snapshot/data/consolidation";
 import { costUsd } from "./prices";
 
 export type Citation = { label: string; url: string };
@@ -130,7 +131,7 @@ export async function answer(question: string, opts: { generate?: Generate } = {
       const linkFor: Record<string, Citation> = {};
       for (const t of named) {
         const x = extraFor(t.slug);
-        linkFor[`tool:${t.slug}`] = { label: `${t.name} on Best AI for Advisors`, url: `${SITE}/tools/${t.slug}/` };
+        linkFor[`tool:${t.slug}`] = { label: `${t.name} on Best AI for Advisors`, url: `${SITE}${toolHref("tools", t.slug)}` };
         if (x) linkFor[`pricing:${t.slug}`] = { label: x.sourceLabel ?? `${t.name}'s pricing source`, url: x.source };
       }
       // Verifier (G3): anything the cited records cannot back sends the user to the tool pages instead.
@@ -174,7 +175,7 @@ export async function answer(question: string, opts: { generate?: Generate } = {
   return {
     text,
     citations: [
-      { label: `${tool.name} on Best AI for Advisors`, url: `${SITE}/tools/${tool.slug}/` },
+      { label: `${tool.name} on Best AI for Advisors`, url: `${SITE}${toolHref("tools", tool.slug)}` },
       { label: sourceName, url: extra.source },
     ],
     path: "A",
