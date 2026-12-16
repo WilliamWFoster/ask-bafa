@@ -36,3 +36,28 @@ describe("answer: needs context (A3, L9)", () => {
     expect(result.citations).toEqual([expect.objectContaining({ url: "https://bestaiforadvisors.com/talk/" })]);
   });
 });
+
+// Review fix 1 (William, Dec 16, 2026): on path C, a reply the model marks notFound, and the
+// verifier's "could not check" fallback, both count as "not found", not "answer".
+describe("answer: reply kinds on the AI path", () => {
+  const replying = (reply: object): Generate => async () => ({ text: JSON.stringify(reply), inputTokens: 1, outputTokens: 1 });
+
+  it("labels a model reply with notFound set as not found", async () => {
+    const generate = replying({ answer: "Not found in BAFA's records.", recordIds: [], notFound: true });
+
+    const result = await answer("Does Zocks support Spanish?", { generate });
+
+    expect(result.path).toBe("C");
+    expect(result.kind).toBe("not found");
+  });
+
+  it("labels the verifier's fallback as not found", async () => {
+    // "$1" is in no Zocks record, so the verifier blocks it.
+    const generate = replying({ answer: "Zocks costs $1.", recordIds: ["tool:zocks"], notFound: false });
+
+    const result = await answer("What does Zocks cost?", { generate });
+
+    expect(result.text).toMatch(/could not check/);
+    expect(result.kind).toBe("not found");
+  });
+});

@@ -204,7 +204,7 @@ async function reply(question: string, opts: Opts): Promise<Answer> {
       const uncited = cited.length === 0 && !parsed.notFound;
       if (uncited || cited.length < ids.length || !backedBy(cited, parsed.answer)) {
         return {
-          kind: "answer",
+          kind: "not found",
           text: "Ask BAFA could not check this answer. See these pages instead:",
           citations: named.map((t) => linkFor[`tool:${t.slug}`]),
           path: "C",
@@ -213,7 +213,7 @@ async function reply(question: string, opts: Opts): Promise<Answer> {
         };
       }
       return {
-        kind: "answer",
+        kind: parsed.notFound ? "not found" : "answer",
         text: parsed.answer,
         citations: ids.flatMap((id) => linkFor[id] ?? []),
         path: "C",
