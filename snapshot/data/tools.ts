@@ -1,4 +1,4 @@
-// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/tools.ts at origin/main 865f703, taken 2026-12-16.
+// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/tools.ts at origin/main a6e1d1e, taken 2026-12-16.
 // Do not edit. Re-run `npm run snapshot` to refresh.
 
 export type Tool = {
@@ -263,7 +263,7 @@ export const tools: Tool[] = [
     oneLine: "Investment research, model portfolios and branded client proposals for advisors, with published per-user pricing.",
     bestFor: "Research, model portfolios and current-vs-proposed proposals at a published price",
     details: "Koyfin combines market research (equities, ETFs, mutual funds, more than 11,000 US SMAs, fixed income and macro, with market data from S&P Capital IQ and SMA data from Morningstar) with model portfolios, household-level client portfolios and branded client reports and proposals. Advisors can sync client accounts from Schwab, Fidelity, Altruist, TradePMR, Interactive Brokers, Orion, Black Diamond or Addepar, or upload a PDF brokerage statement to build a portfolio, then compare current and proposed allocations, risk, performance and fees. Its AI is limited: an AI Summary explains model-portfolio attribution on Advisor Pro, and earnings-call transcripts have summaries. Koyfin says it is SOC 2 Type 2 compliant and is used by more than 50,000 financial advisors.",
-    freeTier: "Free plan; 7-day free trial of Advisor Pro; 30-day refund.",
+    freeTier: "Free plan; 30-day money-back guarantee.",
     alternatives: ["ycharts", "kwanti", "nitrogen", "stratifi"] },
   { slug: "kwanti", name: "Kwanti", category: "portfolio-analytics", website: "https://www.kwanti.com/",
     oneLine: "Portfolio analytics, stress testing and branded proposals for advisors.",

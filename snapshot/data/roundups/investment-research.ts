@@ -1,4 +1,4 @@
-// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/investment-research.ts at origin/main 865f703, taken 2026-12-16.
+// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/investment-research.ts at origin/main a6e1d1e, taken 2026-12-16.
 // Do not edit. Re-run `npm run snapshot` to refresh.
 
 import type { Roundup } from "./types";
@@ -48,7 +48,7 @@ export const roundup: Roundup = {
     {
       tool: "koyfin",
       bestFor: "Research plus model portfolios and branded proposals at a published price",
-      why: "Koyfin puts a research terminal and the proposal workflow in one tool. You can sync accounts from eight custodians and portfolio systems, or upload a prospect's PDF statement on Advisor Pro, then build a branded current-vs-proposed report covering allocation, risk, performance and fees. It publishes per-user prices ($209 or $299 a month billed annually, checked November 15, 2026), and advisors rated it 9.0 out of 10 for satisfaction and value in the 2025 Kitces AdvisorTech Study's investment data category. Its AI is narrow: a written AI Summary of model-portfolio attribution.",
+      why: "Koyfin puts a research terminal and the proposal workflow in one tool. You can sync accounts from eight custodians and portfolio systems, or upload a prospect's PDF statement on Advisor Pro, then build a branded current-vs-proposed report covering allocation, risk, performance and fees. It publishes per-user prices ($209 or $299 a month billed annually, checked December 16, 2026), and advisors rated it 9.0 out of 10 for satisfaction and value in the 2025 Kitces AdvisorTech Study's investment data category. Its AI is narrow: a written AI Summary of model-portfolio attribution.",
       criteria: {
         job: "Research, model portfolios, client portfolios and proposals",
         statements: "PDF statement upload on Advisor Pro (20 a month)",
@@ -161,7 +161,7 @@ export const roundup: Roundup = {
     { q: "Can I ask questions about my book in plain English?", a: "Some vendors now offer this. Addepar says eligible clients can ask portfolio questions through its MCP connector in Claude, grounded in their own Addepar data and limited to analysis and retrieval. Altruist describes an AI assistant that knows your book, and Orion has its Denali AI layer. Ask each to demo it on your data." },
     { q: "Do these tools take care of Reg BI or suitability for me?", a: "No tool does that for you. StratiFi says its compliance dashboard monitors accounts for Reg BI, share-class, concentration and suitability issues, which can support your process, but your firm's compliance team decides what review and documentation are required." },
     { q: "Is it worth moving custody to get better software?", a: "Only if the whole package fits. Altruist combines custody with trading, billing, reporting and an AI assistant, but moving custody is a big project, and some broker-dealers require their own custodian. Read the fee schedule and plan the transition before deciding." },
-    { q: "Which tool can a solo advisor try first?", a: "Kwanti offers a 14-day free trial with no credit card, and its Single plan is priced for one user. Koyfin publishes per-user prices and offers a 7-day Advisor Pro trial plus a free plan (without client portfolios). Nitrogen lets you buy individual Centers on annual terms. StratiFi's plans are annual subscriptions with unlimited licenses, which suit firms that run proposals regularly." },
+    { q: "Which tool can a solo advisor try first?", a: "Kwanti offers a 14-day free trial with no credit card, and its Single plan is priced for one user. Koyfin publishes per-user prices, a free plan (without client portfolios) and a 30-day money-back guarantee (checked December 16, 2026). Nitrogen lets you buy individual Centers on annual terms. StratiFi's plans are annual subscriptions with unlimited licenses, which suit firms that run proposals regularly." },
   ],
   related: [
     { label: "AI portfolio risk and proposal software compared", href: "/blog/ai-portfolio-risk-proposal-software-for-advisors/" },

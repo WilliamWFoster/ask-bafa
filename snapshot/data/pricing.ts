@@ -1,4 +1,4 @@
-// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/pricing.ts at origin/main 865f703, taken 2026-12-16.
+// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/pricing.ts at origin/main a6e1d1e, taken 2026-12-16.
 // Do not edit. Re-run `npm run snapshot` to refresh.
 
 // Pricing and review notes per tool, captured from each vendor's own pricing page (source URL)
@@ -34,18 +34,18 @@ const C = "Contact vendor";
 
 export const extras: Record<string, ToolExtra> = {
   chatgpt: {
-    checked: { iso: "2026-11-15", label: "November 15, 2026" },
+    checked: { iso: "2026-12-15", label: "December 15, 2026" },
     model: "published", startingAt: "Free; paid from $8/mo", fromMonthly: 8, free: "Free plan available to everyone.",
-    plans: [{ name: "Free", price: "$0/month" }, { name: "Go", price: "$8/month", note: "OpenAI notes this plan may include ads" }, { name: "Plus", price: "$20/month" }, { name: "Pro", price: "From $100/month", note: "three usage tiers" }, { name: "Business, Standard seat", price: "$20/user/month billed annually, or $25 monthly", note: "from 2 users; teams of 2–200" }, { name: "Business, Premium seat", price: "$100/user/month billed annually, or $125 monthly" }, { name: "Enterprise", price: C }],
-    notes: ["OpenAI says Business is available from 2 users and offers monthly and annual billing; Standard and Premium seats can be mixed. Enterprise is custom and annual.", "Business Standard and Premium seat prices checked November 15, 2026 on OpenAI's ChatGPT Business overview (help.openai.com/en/articles/8792828-chatgpt-business-overview)."],
+    plans: [{ name: "Free", price: "$0/month" }, { name: "Go", price: "$8/month", note: "OpenAI notes this plan may include ads" }, { name: "Plus", price: "$20/month" }, { name: "Pro", price: "From $100/month", note: "three usage tiers" }, { name: "Business, Standard seat", price: "$20/user/month billed annually, or $25 monthly", note: "from 1 seat; workspaces of 1–200 seats" }, { name: "Business, Premium seat", price: "$100/user/month billed annually, or $125 monthly" }, { name: "Enterprise", price: C }],
+    notes: ["OpenAI says a Business workspace can start with 1 paid seat (1 to 200 seats), with monthly or annual billing; Standard and Premium seats can be mixed. Enterprise is custom and annual.", "Business Standard and Premium seat prices checked December 15, 2026 on OpenAI's ChatGPT Business overview (help.openai.com/en/articles/8792828-chatgpt-business-overview)."],
     source: "https://chatgpt.com/pricing/",
     highlights: ["Drafting, summarizing and research in one chat interface", "Deep research, projects, scheduled tasks and custom GPTs on paid plans", "Business and Enterprise plans for team administration"],
     considerations: ["Free, Go, Plus and Pro are individual plans; firms usually need Business or Enterprise for admin controls", "Confirm with compliance which plan, if any, is approved for client information", "Decide how AI-drafted client communications are reviewed and archived"],
     skipIf: "Your firm prohibits general AI assistants, or you need a tool built specifically around advisor recordkeeping.",
   },
   claude: {
-    checked: { iso: "2026-11-15", label: "November 15, 2026" }, model: "published", startingAt: "Free; Pro from $17/mo", fromMonthly: 17, free: "Free plan available.",
-    plans: [{ name: "Free", price: "$0" }, { name: "Pro", price: "$17/month billed annually ($200 up front) or $20 billed monthly" }, { name: "Max", price: "$100/month" }, { name: "Ultra", price: "$200/month", note: "10x Pro weekly usage; no 5-hour limit for verified accounts" }, { name: "Team (standard seat)", price: "$20/seat/month billed annually or $25 monthly", note: "teams of 2 to 150" }, { name: "Team (premium seat)", price: "$100/seat/month billed annually or $125 monthly" }, { name: "Enterprise", price: "$20/seat/month billed annually + usage at API rates", note: "annual; self-serve or sales-assisted" }],
+    checked: { iso: "2026-12-15", label: "December 15, 2026" }, model: "published", startingAt: "Free; Pro from $17/mo", fromMonthly: 17, free: "Free plan available.",
+    plans: [{ name: "Free", price: "$0" }, { name: "Pro", price: "$17/month billed annually ($200 up front) or $20 billed monthly" }, { name: "Max", price: "$100/month" }, { name: "Ultra", price: "$200/month", note: "10x Pro weekly usage; no 5-hour limit for verified accounts" }, { name: "Team (standard seat)", price: "$20/seat/month billed annually or $25 monthly", note: "teams of 2 to 150" }, { name: "Team (premium seat)", price: "$100/seat/month billed annually or $125 monthly" }, { name: "Enterprise", price: "$20/seat/month billed annually + usage at API rates", note: "annual; 20 seat minimum" }],
     source: "https://claude.com/pricing",
     highlights: ["Strong at long documents and careful writing", "Team plan for 2 to 150 people with standard and premium seats", "Works in Chrome and Microsoft 365 on paid plans, per Anthropic"],
     considerations: ["Use Team or Enterprise if several people at the firm will use it", "Check firm policy before uploading client documents", "Usage limits differ by plan; heavy users may need Max or premium seats"],
@@ -70,12 +70,12 @@ export const extras: Record<string, ToolExtra> = {
     skipIf: "Your firm runs on Microsoft 365; Copilot will fit your apps better.",
   },
   "microsoft-copilot": {
-    checked: { iso: "2026-11-15", label: "November 15, 2026" }, model: "published", startingAt: "From $18/user/mo (annual, promo)", fromMonthly: 18,
-    plans: [{ name: "Microsoft 365 Copilot Business (add-on)", price: "$18/user/month paid yearly (promotional; normally $21) or $25.20 monthly", note: "for existing eligible Microsoft 365 Business customers" }, { name: "Microsoft 365 Business Standard with Copilot", price: "$23.50/user/month paid yearly or $28.20 monthly" }, { name: "Microsoft 365 Business Premium with Copilot", price: "$32.00/user/month paid yearly or $38.40 monthly" }],
-    notes: ["Microsoft says the add-on discount runs July 1 to December 31, 2026, applies to the first year only and requires an annual commitment.", "Some advanced AI features are billed by usage on top of the license."],
-    source: "https://www.microsoft.com/en-us/microsoft-365/copilot/business",
+    checked: { iso: "2026-12-15", label: "December 15, 2026" }, model: "published", startingAt: "From $18/user/mo (annual, promo)", fromMonthly: 18,
+    plans: [{ name: "Microsoft 365 Copilot Business (add-on)", price: "$18/user/month paid yearly (promotional; normally $21); monthly price not found", note: "for existing eligible Microsoft 365 Business customers" }, { name: "Microsoft 365 Business Standard with Copilot", price: "$23.50/user/month paid yearly; monthly price not found" }, { name: "Microsoft 365 Business Premium with Copilot", price: "$32.00/user/month paid yearly; monthly price not found" }],
+    notes: ["Microsoft shows the add-on as originally $21, now $18 per user per month paid yearly. On December 15, 2026 its page no longer showed monthly prices or an end date for the discount (not found). It also lists $10 in free Copilot Credit usage per license for new US and UK customers, December 1, 2026 to March 31, 2027.", "Some advanced AI features are billed by usage on top of the license."],
+    source: "https://www.microsoft.com/en-us/copilot/solutions/business",
     highlights: ["Copilot inside Word, Excel, PowerPoint, Outlook and Teams", "Grounded in your Microsoft 365 work data", "Enterprise data protection and admin controls, per Microsoft"],
-    considerations: ["Budget for usage-based billing on advanced features like Cowork and Autopilot", "Promotional pricing ends December 31, 2026 and applies to year one", "Check that your archiving covers Teams and Copilot content"],
+    considerations: ["Budget for usage-based billing on advanced features like Cowork and Autopilot", "The $18 add-on price is a discount from $21; ask Microsoft when it ends", "Check that your archiving covers Teams and Copilot content"],
     skipIf: "Your firm doesn't use Microsoft 365.",
   },
   jump: {
@@ -111,7 +111,7 @@ export const extras: Record<string, ToolExtra> = {
     skipIf: "You need enterprise SLAs out of the box; ask whether Finmate's custom Enterprise plan includes them.",
   },
   fathom: {
-    checked: { iso: "2026-11-15", label: "November 15, 2026" }, model: "published", startingAt: "Free; paid from $15/user/mo", fromMonthly: 15, free: "Free forever plan for individuals.",
+    checked: { iso: "2026-12-15", label: "December 15, 2026" }, model: "published", startingAt: "Free; paid from $15/user/mo", fromMonthly: 15, free: "Free forever plan for individuals.",
     plans: [{ name: "Free", price: "$0" }, { name: "Premium (individuals)", price: "$16/user/month billed annually or $20 monthly" }, { name: "Team", price: "$15/user/month billed annually or $19 monthly", note: "2-user minimum" }, { name: "Business", price: "$25/user/month billed annually or $34 monthly", note: "2-user minimum" }, { name: "Enterprise", price: "$35/user/month, annual only" }],
     source: "https://www.fathom.ai/pricing",
     highlights: ["Records, transcribes and summarizes Zoom, Meet and Teams calls", "AI action items and a conversational meeting assistant", "CRM field mapping on business tiers"],
@@ -129,7 +129,7 @@ export const extras: Record<string, ToolExtra> = {
     skipIf: "You need notes written straight into an advisor CRM like Redtail or Wealthbox.",
   },
   wealthbox: {
-    checked: { iso: "2026-11-15", label: "November 15, 2026" }, model: "published", startingAt: "From $65/user/mo", fromMonthly: 65, free: "Free trial offered.",
+    checked: { iso: "2026-12-15", label: "December 15, 2026" }, model: "published", startingAt: "From $65/user/mo", fromMonthly: 65, free: "Free trial offered.",
     plans: [{ name: "Basic", price: "$65/user/month", note: "contacts and households, tasks, 1 opportunity pipeline, calendar and meetings, 2 GB storage" }, { name: "Pro", price: "$85/user/month", note: "adds workflows and automations, two-way email sync, broadcast email, 3 pipelines" }, { name: "Premier", price: "$119/user/month", note: "adds customizable dashboards, workflow template sharing, 5 workspaces" }, { name: "AI Notetaker add-on", price: "$49/user/month" }, { name: "Vault add-on (documents)", price: "$29/user/month" }, { name: "Enterprise", price: "Custom" }],
     notes: ["Prices raised since our October 26, 2026 check (Basic was $59, Pro $75, Premier $99). Wealthbox's AI Notetaker page and blog say AI Agents (24 pre-built, or build your own) are included on every plan (checked November 9, 2026)."],
     source: "https://www.wealthbox.com/pricing/",
@@ -138,7 +138,7 @@ export const extras: Record<string, ToolExtra> = {
     skipIf: "You need a heavily customizable enterprise platform with dedicated implementation.",
   },
   redtail: {
-    checked: { iso: "2026-11-15", label: "November 15, 2026" }, model: "published", startingAt: "From $39/user/mo (annual)", fromMonthly: 39, free: "Free trial of the full Growth plan for new users.",
+    checked: { iso: "2026-12-15", label: "December 15, 2026" }, model: "published", startingAt: "From $39/user/mo (annual)", fromMonthly: 39, free: "Free trial of the full Growth plan for new users.",
     plans: [{ name: "Launch", price: "$39/user/month billed yearly or $45 monthly", note: "maximum 5 users" }, { name: "Growth", price: "$59/user/month billed yearly or $65 monthly", note: "unlimited users; adds Imaging and Speak" }, { name: "Enterprise", price: "Let's talk" }],
     source: "https://redtailtechnology.com/pricing",
     notes: ["Redtail announced five AI features powered by Orion's Denali on September 9, 2026 (Review Prep, Workflow Builder, Smart Search, Redtail Assistant, Contact Import). They are included on Growth only, not Launch, are subject to broker-dealer approval, and work only on data inside Redtail CRM (checked November 15, 2026)."],
@@ -147,7 +147,7 @@ export const extras: Record<string, ToolExtra> = {
     skipIf: "You want an all-in-one platform with portfolio reporting built in.",
   },
   "salesforce-financial-services-cloud": {
-    checked: { iso: "2026-11-15", label: "November 15, 2026" }, model: "published", startingAt: "From $325/user/mo (annual)", fromMonthly: 325,
+    checked: { iso: "2026-12-15", label: "December 15, 2026" }, model: "published", startingAt: "From $325/user/mo (annual)", fromMonthly: 325,
     plans: [{ name: "Sales Core", price: "$325/user/month billed annually" }, { name: "Sales Advanced", price: "$500/user/month billed annually" }, { name: "Sales Max", price: "$700/user/month billed annually" }, { name: "Service Core", price: "$325/user/month billed annually" }],
     source: "https://www.salesforce.com/financial-services/pricing/",
     highlights: ["Financial services CRM with AI and Slack", "Financial goals and plans, segmentation and outreach tools", "Advanced editions add automation and security"],
@@ -219,7 +219,7 @@ export const extras: Record<string, ToolExtra> = {
     skipIf: "You need full cash-flow planning for complex businesses and estates in one enterprise platform.",
   },
   practifi: {
-    checked: { iso: "2026-11-15", label: "November 15, 2026" }, model: "published", startingAt: "From $135/user/mo", fromMonthly: 135,
+    checked: { iso: "2026-12-15", label: "December 15, 2026" }, model: "published", startingAt: "From $135/user/mo", fromMonthly: 135,
     plans: [{ name: "Practifi Naya", price: "From $135/user/month", note: "tiered by firm size and configuration" }, { name: "Practifi Sentir (AI-native CRM)", price: "$195/user/month", note: "launch pricing until December 31, 2026" }],
     source: "https://www.practifi.com/pricing/",
     highlights: ["Two CRMs: configurable Naya and AI-native Sentir", "Pre-built workflows for account openings and annual reviews (Naya)", "Native AI notetaker and AI agents included in Sentir"],
@@ -227,8 +227,8 @@ export const extras: Record<string, ToolExtra> = {
     skipIf: "You're a solo advisor who wants the lowest-cost CRM.",
   },
   advyzon: {
-    checked: { iso: "2026-11-15", label: "November 15, 2026" }, model: "contact", startingAt: C, plans: [], source: "https://www.advyzon.com/",
-    notes: ["Advyzon doesn't publish a pricing page; its /pricing URL returned not found when we checked (November 15, 2026)."],
+    checked: { iso: "2026-12-16", label: "December 16, 2026" }, model: "contact", startingAt: C, plans: [], source: "https://www.advyzon.com/",
+    notes: ["Advyzon doesn't publish a pricing page; its /pricing URL returned not found when we checked (December 16, 2026)."],
     highlights: ["One platform, one code base and one data model", "CRM, reporting and more in a single system, with Advyzon AI built in", "Aims to replace several separate tools"],
     considerations: ["Ask which modules are included in a base quote", "Compare against your current combined software spend", "Ask about data conversion help"],
     skipIf: "You're happy with your current CRM and only want to add one feature.",
@@ -288,17 +288,16 @@ export const extras: Record<string, ToolExtra> = {
     skipIf: "You need risk-tolerance scoring more than research data.",
   },
   koyfin: {
-    checked: { iso: "2026-11-15", label: "November 15, 2026" }, model: "published", startingAt: "From $209/user/mo (annual)", fromMonthly: 209,
-    free: "Free plan; 7-day free trial of Advisor Pro; 30-day refund.",
+    checked: { iso: "2026-12-16", label: "December 16, 2026" }, model: "published", startingAt: "From $209/user/mo (annual)", fromMonthly: 209,
+    free: "Free plan; 30-day money-back guarantee.",
     plans: [
       { name: "Advisor Core", price: "$209/user/month billed annually, or $239 monthly", note: "10 client reports a month, 1 custodian integration, mutual fund data" },
       { name: "Advisor Pro", price: "$299/user/month billed annually, or $349 monthly", note: "200 reports a month, unlimited integrations, PDF statement upload (20 a month), attribution, SMAs, custom report pages, priority support" },
-      { name: "Teams", price: "By quote" },
     ],
     notes: [
-      "Investor plans (Plus $39, Premium $79 billed annually) lack client portfolios and reports. Firms under $100M AUM can get 50% off Advisor Pro for the first year.",
+      "Investor plans (Plus $39, Premium $79 billed annually) lack client portfolios and reports. Koyfin's pricing page offers 50% off Advisor Pro for the first year to firms managing under $100M in AUM (checked December 16, 2026).",
       "Koyfin has offered an affiliate program, which we have not joined. See the disclosure above.",
-      "Prices and features checked on Koyfin's site on November 15, 2026. We haven't tested Koyfin hands-on; see our methodology.",
+      "Prices checked on Koyfin's pricing page on December 16, 2026. That page no longer showed the 7-day Advisor Pro trial or the Teams plan by quote from our November 15, 2026 check (not found). Features checked on Koyfin's site on November 15, 2026. We haven't tested Koyfin hands-on; see our methodology.",
     ],
     source: "https://www.koyfin.com/pricing/",
     highlights: [
@@ -315,7 +314,7 @@ export const extras: Record<string, ToolExtra> = {
   },
   kwanti: {
     model: "published", startingAt: "From $195/user/mo", fromMonthly: 195, free: "14-day free trial; no credit card required.",
-    checked: { iso: "2026-11-15", label: "November 15, 2026" }, plans: [{ name: "Single", price: "$224/user/month" }, { name: "Multi", price: "$195/user/month", note: "5–20 users" }, { name: "Firm-Wide", price: "Volume pricing", note: "20+ users, one contract" }, { name: "Home Office", price: "By volume", note: "priced on advisors served and proposal volume" }, { name: "Add-ons", price: "SMA data feed and PDF statement extraction, $810/year each" }],
+    checked: { iso: "2026-12-15", label: "December 15, 2026" }, plans: [{ name: "Single", price: "$224/user/month" }, { name: "Multi", price: "$195/user/month", note: "5–20 users" }, { name: "Firm-Wide", price: "Volume pricing", note: "20+ users, one contract" }, { name: "Distributor", price: "Get a quote", note: "for a home office or central team; priced per advisor served" }, { name: "Add-ons", price: "SMA data feed and PDF statement extraction, $810/year each" }],
     notes: ["Kwanti says annual billing saves 10%."],
     source: "https://www.kwanti.com/pricing",
     highlights: ["Portfolio analysis, stress testing and model management", "White-labeled proposals and risk profiling", "PDF statement extraction for prospect portfolios (add-on)"],
@@ -581,7 +580,7 @@ export const extras: Record<string, ToolExtra> = {
     skipIf: "Most of your clients have simple wills and basic trusts.",
   },
   "trust-and-will": {
-    checked: { iso: "2026-11-15", label: "November 15, 2026" }, model: "published", startingAt: "Free; paid from $208/mo billed annually", fromMonthly: 208, free: "Free advisor plan; clients pay for their own estate plan at a 10% discount.",
+    checked: { iso: "2026-12-15", label: "December 15, 2026" }, model: "published", startingAt: "Free; paid from $208/mo billed annually", fromMonthly: 208, free: "Free advisor plan; clients pay for their own estate plan at a 10% discount.",
     plans: [{ name: "Basic", price: "Free", note: "clients pay for their own plan; AI Estate Assistant and AI document summaries" }, { name: "Growth", price: "$208/mo billed annually", note: "up to 25 estate plans and a dedicated advisor solutions team" }, { name: "Premium", price: "$404/mo billed annually", note: "per-seat annual pricing with complimentary client estate plans" }],
     notes: ["Trust & Will lists optional attorney support for clients in certain states at $300 for 12 months."],
     source: "https://trustandwill.com/advisors",
@@ -606,23 +605,23 @@ export const extras: Record<string, ToolExtra> = {
     skipIf: "You want published per-seat pricing today.",
   },
   finturk: {
-    checked: { iso: "2026-11-15", label: "November 15, 2026" }, model: "published", startingAt: "From $90/user/mo (annual)", fromMonthly: 90,
+    checked: { iso: "2026-12-15", label: "December 15, 2026" }, model: "published", startingAt: "From $90/user/mo (annual)", fromMonthly: 90,
     plans: [{ name: "Pro", price: "$90/user/month billed annually, or $99 quarterly", note: "$10 AI credits per user per month" }, { name: "Max", price: "$135/user/month billed annually, or $149 quarterly", note: "unlimited AI usage (fair-use terms)" }, { name: "Enterprise", price: "Custom" }],
-    notes: ["FinTurk says every feature is on every plan; tiers change AI credits and service level.", "On October 21, 2026 FinTurk announced unlimited AI usage for Max plan users, replacing the monthly AI credit; its pricing page now says Max and Enterprise include unlimited AI usage under fair-use terms (checked November 9, 2026).", "FinTurk offers no free trial; it starts with a demo tailored to your firm, and every plan includes onboarding and migration by its team (checked November 15, 2026).", "FinTurk has no direct custodian integrations: portfolio and account data arrives through Orion, and it produces trade files formatted for your custodian."],
+    notes: ["FinTurk says every feature is on every plan; tiers change AI credits and service level.", "On October 21, 2026 FinTurk announced unlimited AI usage for Max plan users, replacing the monthly AI credit; its pricing page now says Max and Enterprise include unlimited AI usage under fair-use terms (checked November 9, 2026).", "FinTurk offers no free trial; it starts with a demo tailored to your firm, and every plan includes onboarding and migration by its team (checked December 15, 2026).", "FinTurk has no direct custodian integrations: portfolio and account data arrives through Orion, and it produces trade files formatted for your custodian."],
     source: "https://www.finturk.com/pricing",
     highlights: ["Finn, a native AI assistant that drafts tasks and automations for your approval", "FinBox AI inbox for Microsoft 365 or Gmail (early access)", "Model portfolios, drift monitoring and CashSweep inside the CRM"],
     considerations: ["FinBox is in early access; confirm availability for your firm", "Check how AI-drafted emails are archived for recordkeeping", "Estimate AI credit use on Pro, or compare with Max"],
     skipIf: "You're happy with your current CRM and don't want to migrate.",
   },
   slant: {
-    checked: { iso: "2026-11-15", label: "November 15, 2026" }, model: "published", startingAt: "From $150/user/mo (annual)", fromMonthly: 150,
+    checked: { iso: "2026-12-15", label: "December 15, 2026" }, model: "published", startingAt: "From $150/user/mo (annual)", fromMonthly: 150,
     plans: [
       { name: "Slant", price: "$150/user/month billed annually, or $180/user/month paid monthly on an annual agreement", note: "Notetaker, AI chat, agents, workflows and intake forms included; no add-ons" },
     ],
     notes: [
       "Annual contract either way. Direct imports from Redtail and Wealthbox, plus CSV.",
       "Slant contacted us in November 2026 asking to be included. We have no paid or affiliate relationship with Slant.",
-      "Prices and features checked on Slant's site and docs on November 15, 2026. We haven't tested Slant hands-on; see our methodology.",
+      "Prices checked on Slant's pricing page on December 15, 2026; features checked on its site and docs on November 15, 2026. We haven't tested Slant hands-on; see our methodology.",
     ],
     source: "https://www.slant.app/pricing",
     highlights: [
@@ -706,7 +705,7 @@ export const extras: Record<string, ToolExtra> = {
     skipIf: "Your clients are US residents holding accounts at one or two US custodians that your portfolio reporting tool already aggregates.",
   },
   onpointe: {
-    checked: { iso: "2026-11-15", label: "November 15, 2026" }, model: "published", startingAt: "From $50/user/mo", fromMonthly: 50, free: "Free 7-day trial on per-user plans; 10-day free trial of the AI optimizer.",
+    checked: { iso: "2026-12-15", label: "December 15, 2026" }, model: "published", startingAt: "From $50/user/mo", fromMonthly: 50, free: "Free 7-day trial on per-user plans; 10-day free trial of the AI optimizer.",
     plans: [{ name: "OnPointe \"Light\"", price: "$50/user/month", note: "risk questionnaires, lead generation, Investment Quick Score, compare FIAs to AGG" }, { name: "Recommended", price: "$100/user/month", note: "adds model portfolios, portfolio comparison, client reports, custom assets, Proxy Finder, Monte Carlo and stress testing, FIAs in portfolios" }, { name: "Company Plan", price: C, note: "custom pricing for multiple users: group admin, audit logging, external integrations, SSO/SAML add-on" }],
     notes: ["OnPointe's pricing page now lists Light $50/user/month, Recommended $100/user/month, and a custom Company Plan. The earlier Minimalist $99 and Recommended (with Retirement Planner) $129 rows are no longer on the page (checked November 15, 2026).", "Otto tier pricing is not published."],
     source: "https://onpointeriskanalyzer.com/pricing/",

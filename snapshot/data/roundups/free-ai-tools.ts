@@ -1,4 +1,4 @@
-// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/free-ai-tools.ts at origin/main 865f703, taken 2026-12-16.
+// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/free-ai-tools.ts at origin/main a6e1d1e, taken 2026-12-16.
 // Do not edit. Re-run `npm run snapshot` to refresh.
 
 import type { Roundup } from "./types";
@@ -36,12 +36,12 @@ export const roundup: Roundup = {
     {
       tool: "chatgpt",
       bestFor: "Free drafting, summarizing and research",
-      why: "ChatGPT can draft client emails, summarize articles, explain financial concepts in plain language and help outline content, and OpenAI offers a free plan to everyone. It's the most versatile free starting point, and when the firm is ready, the Business plan (from 2 users) adds team administration.",
+      why: "ChatGPT can draft client emails, summarize articles, explain financial concepts in plain language and help outline content, and OpenAI offers a free plan to everyone. It's the most versatile free starting point, and when the firm is ready, the Business plan (from 1 paid seat) adds team administration.",
       criteria: {
         job: "Drafting, summarizing, research and outlines",
         free: "Free plan available to everyone",
         limits: "Not stated in our listing",
-        upgrade: "Business (from 2 users) or Enterprise for admin controls",
+        upgrade: "Business (from 1 paid seat) or Enterprise for admin controls",
         check: "Confirm which plan, if any, is approved for client information",
       },
       watchOut: "Free is an individual plan; firms usually need Business or Enterprise for admin controls. Confirm with compliance which plan, if any, is approved for client information.",

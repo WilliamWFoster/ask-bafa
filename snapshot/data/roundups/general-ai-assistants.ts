@@ -1,4 +1,4 @@
-// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/general-ai-assistants.ts at origin/main 865f703, taken 2026-12-16.
+// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/general-ai-assistants.ts at origin/main a6e1d1e, taken 2026-12-16.
 // Do not edit. Re-run `npm run snapshot` to refresh.
 
 import type { Roundup } from "./types";
@@ -10,12 +10,12 @@ export const roundup: Roundup = {
   host: { kind: "category", slug: "general-ai-assistants" },
   title: "ChatGPT vs Claude vs Gemini vs Copilot for financial advisors",
   description: "The four general AI assistants compared on strengths, the apps they work inside, team plans, free options and what to check before using client data.",
-  updated: { iso: "2026-11-15", label: "November 15, 2026" },
+  updated: { iso: "2026-12-15", label: "December 15, 2026" },
   shortAnswer:
     "ChatGPT is our top pick for most advisors starting out: broad drafting and research, a free plan, and a Business plan for teams. Claude is the pick for long documents and careful writing. If your firm already runs on Microsoft 365, Microsoft 365 Copilot is usually the simplest to approve; on Google Workspace, Gemini is the natural fit.",
   intro: [
     "General AI assistants are where most advisors start with AI: drafting emails, summarizing articles, outlining a client letter, explaining a concept in plain language. All four of the big assistants can do that well. The differences that matter for an advisory firm are less about writing quality and more about plans, data terms and the software you already use.",
-    "Two rules hold whichever you pick. Individual plans are built for individuals; firms usually need a business or enterprise plan for admin controls. And client information goes only into a plan your compliance team has approved. Our guide [How ChatGPT, Claude, Gemini and Copilot fit into a financial advisor's tech stack](/guides/chatgpt-claude-gemini-copilot-advisor-tech-stack/) compares the business plans, default training terms, retention and archiving, and where a specialist tool still wins. [Can financial advisors use ChatGPT?](/guides/can-financial-advisors-use-chatgpt/) walks through the compliance basics, which apply to all four. ChatGPT Business Standard seats are $20 per user per month billed annually, or $25 billed monthly, from two users, checked November 15, 2026.",
+    "Two rules hold whichever you pick. Individual plans are built for individuals; firms usually need a business or enterprise plan for admin controls. And client information goes only into a plan your compliance team has approved. Our guide [How ChatGPT, Claude, Gemini and Copilot fit into a financial advisor's tech stack](/guides/chatgpt-claude-gemini-copilot-advisor-tech-stack/) compares the business plans, default training terms, retention and archiving, and where a specialist tool still wins. [Can financial advisors use ChatGPT?](/guides/can-financial-advisors-use-chatgpt/) walks through the compliance basics, which apply to all four. ChatGPT Business Standard seats are $20 per user per month billed annually, or $25 billed monthly, from 1 paid seat, checked December 15, 2026.",
   ],
   methodology: [
     METHOD_SOURCES,
@@ -33,11 +33,11 @@ export const roundup: Roundup = {
     {
       tool: "chatgpt",
       bestFor: "Most advisors starting out with AI",
-      why: "ChatGPT can draft client emails, summarize articles, explain financial concepts in plain language and help outline content. Paid plans add deep research, projects, scheduled tasks and custom GPTs, and the Business and Enterprise plans add team administration. OpenAI says Business is available from 2 users with monthly or annual billing, so a small firm can move off individual accounts without an enterprise contract.",
+      why: "ChatGPT can draft client emails, summarize articles, explain financial concepts in plain language and help outline content. Paid plans add deep research, projects, scheduled tasks and custom GPTs, and the Business and Enterprise plans add team administration. OpenAI says a Business workspace can start with 1 paid seat, with monthly or annual billing, so a small firm can move off individual accounts without an enterprise contract.",
       criteria: {
         strengths: "Drafting, summarizing and research; deep research, projects, scheduled tasks and custom GPTs on paid plans",
         suite: "Its own apps; not tied to an office suite",
-        team: "Business from 2 users: Standard $20/user/mo billed annually, or $25 monthly; Enterprise on annual terms (checked November 15, 2026)",
+        team: "Business from 1 paid seat: Standard $20/user/mo billed annually, or $25 monthly; Enterprise on annual terms (checked December 15, 2026)",
         free: "Free plan available to everyone; the Go plan may include ads",
         check: "Individual plans lack admin controls; confirm which plan is approved for client information",
       },
@@ -69,7 +69,7 @@ export const roundup: Roundup = {
         free: "None listed in our pricing data",
         check: "Usage-based billing on advanced features; archiving of Teams and Copilot content",
       },
-      watchOut: "The add-on discount is promotional, ends December 31, 2026, applies to the first year only and needs an annual commitment, and some advanced AI features are billed by usage on top of the license. Check that your archiving covers Teams and Copilot content. If your firm doesn't use Microsoft 365, skip it.",
+      watchOut: "The $18 add-on price is a discount from $21 on an annual subscription, and Microsoft's page showed no end date for it when we checked on December 15, 2026. Some advanced AI features are billed by usage on top of the license. Check that your archiving covers Teams and Copilot content. If your firm doesn't use Microsoft 365, skip it.",
       sourceFields: ["tools.microsoft-copilot.details", "pricing.microsoft-copilot.plans[0].note", "pricing.microsoft-copilot.notes[0]", "pricing.microsoft-copilot.notes[1]", "pricing.microsoft-copilot.highlights[0]", "pricing.microsoft-copilot.highlights[1]", "pricing.microsoft-copilot.highlights[2]", "pricing.microsoft-copilot.considerations[0]", "pricing.microsoft-copilot.considerations[1]", "pricing.microsoft-copilot.considerations[2]", "pricing.microsoft-copilot.skipIf"],
     },
     {
@@ -88,7 +88,7 @@ export const roundup: Roundup = {
     },
   ],
   pickByNeed: [
-    { need: "One assistant for drafting, research and outlines", tool: "chatgpt", note: "Business plan from 2 users." },
+    { need: "One assistant for drafting, research and outlines", tool: "chatgpt", note: "Business plan from 1 paid seat." },
     { need: "Summaries of long reports and careful letters", tool: "claude", note: "Team plan for 2 to 150 people." },
     { need: "AI inside Outlook, Word, Excel and Teams", tool: "microsoft-copilot", note: "For firms on Microsoft 365." },
     { need: "AI inside Gmail, Docs and Sheets", tool: "gemini", note: "Compare the business editions." },
@@ -100,7 +100,7 @@ export const roundup: Roundup = {
     { q: "Is an individual plan enough, or do we need a business plan?", a: "For a firm, usually a business plan. ChatGPT's Free, Go, Plus and Pro plans are for individuals, and firms usually need Business or Enterprise for admin controls. Claude's Team plan covers 2 to 150 people, and Gemini has Gemini Enterprise business editions. Microsoft sells Copilot as an add-on or bundle for Microsoft 365 business customers." },
     { q: "Do we need to keep records of AI chats?", a: "It depends on what the chats are used for and on your firm's books-and-records policy, so ask your compliance team. At a minimum, decide how AI-drafted client communications are reviewed and archived, and check whether your archive captures content in Teams, Copilot or Google Workspace if you use them." },
     { q: "ChatGPT or Claude for client letters?", a: "Both can draft and polish client letters. Claude is particularly strong at long documents and careful writing, while ChatGPT offers a broader set of features such as deep research and custom GPTs on paid plans. Our ChatGPT vs Claude comparison sets their plans side by side." },
-    { q: "Is Copilot worth it if we already pay for Microsoft 365?", a: "It can be the easiest assistant to approve because it works inside apps your firm already uses. Note that the Business add-on discount is promotional through December 31, 2026, applies to year one only and requires an annual commitment, and that some advanced features are billed by usage on top of the license." },
+    { q: "Is Copilot worth it if we already pay for Microsoft 365?", a: "It can be the easiest assistant to approve because it works inside apps your firm already uses. Note that the $18 Business add-on price is a discount from $21 on an annual subscription, with no end date shown on Microsoft's page when we checked on December 15, 2026, and that some advanced features are billed by usage on top of the license." },
     { q: "Can an AI assistant connect to our advisor software?", a: "Increasingly, yes. Addepar says its MCP connector lets eligible clients ask portfolio questions in Claude, grounded in their own Addepar data (closed beta). Bento Engine has launched an MCP layer that gives AI agents access to its client content. Copilot is grounded in your Microsoft 365 work data. Ask each vendor what data the connection can read and change." },
     { q: "What should our firm's AI policy say about assistants?", a: "At a minimum: which assistants and plans are approved, what information may and may not be entered, who reviews AI-drafted client communications, how those communications are archived, and who to ask when something isn't covered. Our guide to writing an AI acceptable use policy walks through each section, and your compliance team should sign off on the final version." },
   ],
