@@ -62,8 +62,12 @@ function pick<T extends object, K extends keyof T>(obj: T, keys: readonly K[]) {
 const SITE = "https://bestaiforadvisors.com";
 const TALK: Citation = { label: "Talk with Best AI for Advisors (free call)", url: `${SITE}/talk/` };
 const INVESTMENT_ADVICE = /\bstocks?\b/;
-/** Seam 5 (William, Dec 16, 2026): the code path quotes prices only for these questions. */
-const PRICE_QUESTION = /\b(costs?|prices?|pricing|fees?|plans?|how much)\b/;
+/**
+ * Seam 5 and review fix 2 (William, Dec 16, 2026): the code path quotes prices only for these
+ * questions. Not "plan" (financial plans, 529 plans), "cost basis", "fee-only", "fee-based",
+ * "fee billing" or "tax-free".
+ */
+const PRICE_QUESTION = /\b(?:costs?(?! basis)|prices?|priced|pricing|how much|expensive|cheap(?:er|est)?|(?<![-\w])free|fees?(?![- ]?(?:only|based)\b| billing))\b/;
 
 /**
  * Category words (seam 6, William, Dec 16, 2026): a fixed list per category slug in

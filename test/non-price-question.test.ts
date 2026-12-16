@@ -19,3 +19,29 @@ describe("answer: a question that is not about price, code path", () => {
     ]);
   });
 });
+
+// Review fix 2 (William, Dec 16, 2026): price words must not match advisor wording that is not
+// about price, and must catch common price wording.
+describe("answer: which questions are price questions, code path", () => {
+  it.each([
+    "Does Wealthbox work for fee-only advisors?",
+    "Does Altruist track cost basis?",
+    "Does RightCapital handle 529 plans?",
+    "Does Altruist do fee billing?",
+  ])("does not quote prices for %s", async (question) => {
+    const result = await answer(question);
+
+    expect(result.kind).toBe("not found");
+    expect(result.text).not.toContain("$");
+  });
+
+  it.each(["How expensive is Zocks?", "Is Zocks free?", "What fees does Zocks charge?", "How much is Zocks?"])(
+    "quotes Zocks's plans for %s",
+    async (question) => {
+      const result = await answer(question);
+
+      expect(result.kind).toBe("answer");
+      expect(result.text).toContain("Essentials: $67/user/month");
+    },
+  );
+});
