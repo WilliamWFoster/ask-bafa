@@ -1,13 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { answer } from "../src/answer";
+import { answer, CATEGORY_WORDS } from "../src/answer";
 import { categories } from "../snapshot/data/categories";
 
-// Seam 6 (William, Dec 16, 2026): category words are a fixed list in code, checked against the
-// site's categories. A category added on the site fails this test until it has words.
+// Seam 6 and review fix 4 (William, Dec 16, 2026): category words are a fixed list in code, one
+// entry per site category. A category added or renamed on the site fails here until it has words.
 describe("answer: category words", () => {
+  it("has a word list for exactly the site's categories", () => {
+    expect(Object.keys(CATEGORY_WORDS).sort()).toEqual(categories.map((c) => c.slug).sort());
+    for (const words of Object.values(CATEGORY_WORDS)) expect(words.length).toBeGreaterThan(0);
+  });
+
   it.each(categories.map((c) => [c.slug, c.short]))("treats the %s label '%s' as a category word", async (_slug, short) => {
     const result = await answer(`Which ${short} tool is best?`);
 
     expect(result.kind).not.toBe("needs context");
+  });
+
+  // Review fix 3: phrasings the first list missed.
+  it.each([
+    "Best compliance software?",
+    "Any lead gen tools?",
+    "Is there an AI notetaking app?",
+    "A tool to write client emails?",
+    "What tax software reads returns?",
+  ])("recognizes '%s' as a category question", async (question) => {
+    expect((await answer(question)).kind).toBe("not found");
+  });
+
+  it("does not treat the everyday word 'content' as a category", async () => {
+    expect((await answer("Can you summarize this content for me?")).kind).toBe("needs context");
   });
 });

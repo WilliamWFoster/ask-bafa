@@ -73,17 +73,17 @@ const PRICE_QUESTION = /\b(?:costs?(?! basis)|prices?|priced|pricing|how much|ex
  * Category words (seam 6, William, Dec 16, 2026): a fixed list per category slug in
  * snapshot/data/categories.ts. A question with one of these reaches the model (L9).
  */
-const CATEGORY_WORDS: Record<string, string[]> = {
+export const CATEGORY_WORDS: Record<string, string[]> = {
   "general-ai-assistants": ["ai assistant", "chatbot"],
-  "meeting-notes": ["meeting notes", "notetaker", "note-taker", "note taker"],
+  "meeting-notes": ["meeting notes", "notetaker", "note-taker", "note taker", "notetaking", "note-taking"],
   crm: ["crm"],
   "financial-planning": ["financial planning", "planning software"],
   "portfolio-analytics": ["portfolio analytics", "proposal", "portfolio software"],
-  compliance: ["compliance review", "marketing review"],
-  "client-communication": ["client communication"],
-  "content-marketing": ["social media", "content"],
-  prospecting: ["prospecting", "lead generation"],
-  "document-analysis": ["tax return", "document analysis"],
+  compliance: ["compliance review", "compliance software", "compliance tool", "marketing review"],
+  "client-communication": ["client communication", "client email"],
+  "content-marketing": ["social media", "content marketing"],
+  prospecting: ["prospecting", "lead generation", "lead gen"],
+  "document-analysis": ["tax return", "tax software", "document analysis"],
   "advisor-websites": ["advisor website", "website builder"],
 };
 
