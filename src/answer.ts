@@ -106,7 +106,8 @@ const INVESTMENT_ADVICE = /\bstocks?\b/;
 const PRICE_QUESTION = new RegExp(
   [
     String.raw`\b(?:prices?|priced|pricing|expensive|cheap(?:er|est)?)\b`,
-    String.raw`\bhow much (?:is|are|for)\b`,    String.raw`\bwhat fees?\b|\bfees? (?:does|do)\b`,
+    String.raw`\bhow much (?:is|are|for)\b`,
+    String.raw`\bwhat fees?\b|\bfees? (?:does|do)\b`,
     String.raw`\bfree (?:plan|trial|version|tier|option)s?\b|\bfor free\b|\bfree\?|\bfree to use\b`,
   ].join("|"),
 );
