@@ -47,6 +47,14 @@ describe("answer: which questions are price questions, code path", () => {
     "Does Zocks lower my compliance cost?",
     "Does Zocks help me charge clients for planning?",
     "Does Zocks put anyone in charge of onboarding?",
+    // Fifth review fix A (William, Dec 17, 2026: "Yes, all three"): "the cost of"/"a charge for"
+    // also follows words that are not about the tool's price, so those phrasings stay "not found"
+    // (fail safe), the noun form included.
+    "Does Zocks lower the cost of compliance?",
+    "What is the cost of switching from Redtail to Zocks?",
+    "Is there a charge for exporting data from Zocks?",
+    "What is the cost of Zocks?",
+    "Is there a charge for Zocks?",
   ])("does not quote prices for %s", async (question) => {
     const result = await answer(question);
 
@@ -61,9 +69,6 @@ describe("answer: which questions are price questions, code path", () => {
     "How much is Zocks?",
     "How much does Zocks charge?",
     "Does Zocks charge a fee?",
-    // Fourth review fix 2 (William, Dec 16, 2026: "Yes, 1–3"): "cost"/"charge" as a noun.
-    "What is the cost of Zocks?",
-    "Is there a charge for Zocks?",
   ])(
     "quotes Zocks's plans for %s",
     async (question) => {
