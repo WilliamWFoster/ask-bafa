@@ -302,6 +302,10 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
     };
   }
 
+  // L18/L19: Tier 1 questions are answered by code alone, even when a model is passed.
+  const topic = TIER1.find((t) => t.question.test(q));
+  if (topic) return quoteSearch(tool, topic, start);
+
   let spentUsd = 0; // a model call that fell back to code was still paid for
   // AI path (design C): only when a model adapter is passed (S3).
   if (opts.generate) {
@@ -452,6 +456,57 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
     path: "A",
     costUsd: spentUsd,
     latencyMs: performance.now() - start,
+  };
+}
+
+/**
+ * L18/L19 quote search (William, Dec 17, 2026: "Yes, all 12", items 3-6, 9). Fixed word lists;
+ * security comes first (item 9). `notAbout` strips "approv*" phrases that say nothing about the tool
+ * waiting for a person before a sentence is tested (item 6).
+ */
+const TIER1 = [
+  {
+    about: "security certifications or data handling",
+    question: /\b(?:soc ?2|iso ?27001|secur(?:e|ity)|encrypt\w*|privacy|pipeda|gdpr|data residency|certifi\w*)\b|\btrain\w* on\b/,
+    sentence: /SOC ?2|ISO ?27001|encrypt|PIPEDA|GDPR|data residency|\btrain(?:s|ed|ing)?\b[^.]*\bon\b/i,
+    notAbout: /$^/,
+  },
+  {
+    about: "a person approving its work before it acts",
+    // Not "approved": that is an L2 compliance word.
+    question: /\b(?:approve|approval|approves|review before|human[- ]in[- ]the[- ]loop|confirmation|sign[- ]off)\b/,
+    sentence: /approv|review before|confirmation|human[- ]in[- ]the[- ]loop/i,
+    notAbout: /firm approves|simplify approval|broker-dealer approval|approved knowledge base|approved once|approved version|consent confirmation/gi,
+  },
+];
+
+const sentencesOf = (s: string | undefined) => (s ?? "").split(/(?<=[.!?])\s+(?=[A-Z"])/).filter(Boolean);
+
+function quoteSearch(tool: (typeof tools)[number], topic: (typeof TIER1)[number], start: number): Omit<Answer, "links"> {
+  const x = extraFor(tool.slug);
+  const copied = new Date(`${SNAPSHOT.date}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+  const page: Citation = { label: `${tool.name} on Best AI for Advisors`, url: `${SITE}${toolHref("tools", tool.slug)}` };
+  // Item 3: the tool's own sentences and each pricing highlight, never BAFA's considerations or notes.
+  const units: Proof[] = [
+    ...[tool.oneLine, tool.details].flatMap(sentencesOf).map((quote) => ({ quote, recordId: `tool:${tool.slug}`, checked: copied, url: page.url })),
+    ...(x?.highlights ?? []).map((quote) => ({ quote, recordId: `pricing:${tool.slug}`, checked: asOfLabel(tool.slug), url: x!.source })),
+  ];
+  const proof = units.filter((u) => topic.sentence.test(u.quote.replace(topic.notAbout, ""))).slice(0, 3);
+  const next = [ask(`What is ${tool.name} best for?`), ask(`What does ${tool.name} cost?`)];
+  const base = { warnings: [], next, path: "A" as const, costUsd: 0, latencyMs: performance.now() - start };
+  if (proof.length === 0) {
+    const lead = `BAFA's record of ${tool.name} doesn't mention ${topic.about}. Ask ${tool.name} directly.`;
+    return { ...base, kind: "not found", lead, text: `${lead} You can also talk it through on a free call:`, proof, citations: [page, TALK] };
+  }
+  const sources = proof.some((p) => p.recordId.startsWith("pricing:")) && x ? [{ label: x.sourceLabel ?? `${tool.name}'s website`, url: x.source }] : [];
+  return {
+    ...base,
+    kind: "answer",
+    // A1 part 1 template: Claude's draft. Never "yes" in Ask BAFA's own words (L18).
+    lead: `Here's what BAFA's record of ${tool.name} says about ${topic.about}, quoted as written.`,
+    text: `From BAFA's record of ${tool.name}, copied on ${copied}: ${proof.map((p) => `"${p.quote}"`).join(" ")}`,
+    proof,
+    citations: [page, ...sources],
   };
 }
 
