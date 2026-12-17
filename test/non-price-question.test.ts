@@ -64,6 +64,8 @@ describe("answer: which questions are price questions, code path", () => {
     "Will our plan cost more if we add Zocks?",
     "Does the retirement plan charge clients more with RightCapital?",
     "What does Zocks's Pro plan cost?",
+    // Sixth review fix 2 (William, Dec 17, 2026: "Yes, all three").
+    "Can Zocks help small firms do it cost-effectively?",
   ])("does not quote prices for %s", async (question) => {
     const result = await answer(question);
 
