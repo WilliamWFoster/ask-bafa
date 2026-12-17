@@ -20,7 +20,7 @@ describe("answer: part 1, the straight answer (A1)", () => {
 });
 
 // A1 part 2 and L13: the vendor's words quoted, each with its record and its own check date.
-// Expected values come from Zocks's pricing record as BAFA copied it (checked November 26, 2026).
+// Expected values come from Zocks's pricing record as BAFA copied it (checked December 17, 2026).
 describe("answer: part 2, the proof (A1, L13)", () => {
   it("quotes each published plan with its record, check date and source", async () => {
     const result = await answer("What does Zocks cost?");
@@ -29,7 +29,7 @@ describe("answer: part 2, the proof (A1, L13)", () => {
     expect(result.proof[0]).toEqual({
       quote: "Essentials: $67/user/month billed annually or $80 monthly",
       recordId: "pricing:zocks",
-      checked: "November 26, 2026",
+      checked: "December 17, 2026",
       url: "https://www.zocks.io/pricing",
     });
   });
@@ -59,7 +59,7 @@ describe("answer: part 2, the proof (A1, L13)", () => {
       {
         quote: "Essentials: $67/user/month billed annually or $80 monthly",
         recordId: "pricing:zocks",
-        checked: "November 26, 2026",
+        checked: "December 17, 2026",
         url: "https://www.zocks.io/pricing",
       },
     ]);

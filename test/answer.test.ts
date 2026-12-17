@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { answer } from "../src/answer";
 
 // Expected values come from Zocks's pricing page as BAFA recorded it
-// (zocks.io/pricing, checked November 26, 2026), not from the code under test.
+// (zocks.io/pricing, checked December 17, 2026), not from the code under test.
 describe("answer: fact question on the code path", () => {
   it("answers 'What does Zocks cost?' with Zocks's published plans, dated and cited", async () => {
     const result = await answer("What does Zocks cost?");
@@ -17,7 +17,7 @@ describe("answer: fact question on the code path", () => {
     ]) {
       expect(result.text).toContain(planAndPrice);
     }
-    expect(result.text).toContain("November 26, 2026");
+    expect(result.text).toContain("December 17, 2026");
     expect(result.citations).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ url: "https://bestaiforadvisors.com/pricing/zocks/" }),

@@ -1,4 +1,4 @@
-// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/client-onboarding.ts at origin/main a6e1d1e, taken 2026-12-16.
+// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/client-onboarding.ts at origin/main c8b6117, taken 2026-12-17.
 // Do not edit. Re-run `npm run snapshot` to refresh.
 
 import type { Roundup } from "./types";
@@ -10,12 +10,12 @@ export const roundup: Roundup = {
   host: { kind: "standalone", path: "/best/client-onboarding/" },
   title: "Best AI client onboarding tools for wealth managers",
   description: "AI client onboarding for wealth managers: Jump Onboard, Zocks, Zeplyn, PreciseFP, Mili, JIFFYAI and Finmate compared on intake, account opening, NIGO and price.",
-  updated: { iso: "2026-12-07", label: "December 7, 2026" },
+  updated: { iso: "2026-12-17", label: "December 17, 2026" },
   shortAnswer:
-    "For AI client onboarding, wealth managers already using a notetaker should start with its onboarding module: Jump Onboard ($50 per advisor per month on top of the $100 Meet plan) or Zocks (form fill from $117 per user per month, billed annually). PreciseFP ($89 a month) suits form-first intake; Zeplyn and JIFFYAI suit larger firms. Prices checked November 26, 2026.",
+    "For AI client onboarding, wealth managers already using a notetaker should start with its onboarding module: Jump Onboard ($50 per advisor per month on top of the $100 Meet plan) or Zocks (form fill from $117 per user per month, billed annually). PreciseFP ($89 a month) suits form-first intake; Zeplyn and JIFFYAI suit larger firms. Prices checked December 17, 2026.",
   takeaways: [
     "A signed PDF and an open account are two different things. Follow the paperwork all the way: intake, pre-fill, review, signature, custodian submission, and status back in the CRM.",
-    "Published prices (checked on each vendor's own page November 26, 2026): Jump Onboard $50/advisor/mo add-on; Zocks Professional $117/user/mo billed annually; PreciseFP Standard $89/mo for one user and 100 account profiles; Mili from $60/mo; Finmate $39/mo billed annually. Zeplyn and JIFFYAI quote on request.",
+    "Published prices (checked on each vendor's own page December 17, 2026): Jump Onboard $50/advisor/mo add-on; Zocks Professional $117/user/mo billed annually; PreciseFP Standard $89/mo for one user and 100 account profiles; Mili Agents Seat, which includes its Onboarding Agent, $70/mo billed annually alongside a Meeting Seat, or Full Seat $170/mo; Finmate $39/mo billed annually. Zeplyn and JIFFYAI quote on request.",
     "Onboarding tools handle Social Security and account numbers, so amended Regulation S-P service-provider oversight applies when you vet them.",
     "Test with a messy fake household: one missing field and one detail that conflicts with the CRM. Wrong fields matter more than missing ones.",
   ],
@@ -73,8 +73,8 @@ export const roundup: Roundup = {
     },
     {
       tool: "mili", bestFor: "Small teams that want to start today",
-      why: "Mili builds AI agents for advice firms, including an Onboarding Agent for paperwork and a Meeting Agent that takes notes without creating or storing recordings. It lists 30+ integrations, including Redtail, Wealthbox, Salesforce and Advyzon, and publishes a starting price.",
-      criteria: { intake: "Meeting Agent and data updates across systems", prefill: "Onboarding Agent fills paperwork", custodian: "Not stated", review: "SOC 2 Type II and ISO 27001, per Mili", pricing: "Published; from $60/month" },
+      why: "Mili builds AI agents for advice firms, including an Onboarding Agent for paperwork and a Meeting Agent that takes notes without creating or storing recordings. It lists 30+ integrations, including Redtail, Wealthbox, Salesforce and Advyzon, and publishes per-seat prices.",
+      criteria: { intake: "Meeting Agent and data updates across systems", prefill: "Onboarding Agent fills paperwork", custodian: "Not stated", review: "SOC 2 Type II and ISO 27001, per Mili", pricing: "Published; Onboarding Agent on the Agents Seat ($70/month billed annually, alongside a Meeting Seat) or Full Seat ($170/month)" },
       watchOut: "Mili doesn't say which custodians it submits to, so test it on your custodian's real forms during a trial.",
       sourceFields: ["tools.mili.details", "pricing.mili.highlights[0]", "pricing.mili.highlights[1]"],
     },
@@ -90,7 +90,7 @@ export const roundup: Roundup = {
     {
       id: "enterprise-onboarding", h2: "Enterprise onboarding: digital account opening, KYC and AML intake, custodian connections",
       blocks: [
-        { type: "p", text: "For a multi-advisor RIA, a broker-dealer or a bank and trust team, \"AI client onboarding\" usually means three jobs: digital account opening that reaches the custodian, KYC and AML intake that leaves a record, and custodian and CRM connections that hold across many advisors. On the vendor pages we read December 7, 2026, JIFFYAI, Zeplyn, Zocks, Jump and PreciseFP each describe part of that. Only JIFFYAI and PreciseFP mention KYC, and only JIFFYAI mentions AML. Everything below is the vendor's own statement, not something we tested. Mili and Finmate prices were checked November 26, 2026; Jump, Zocks and PreciseFP prices were re-checked December 7, 2026." },
+        { type: "p", text: "For a multi-advisor RIA, a broker-dealer or a bank and trust team, \"AI client onboarding\" usually means three jobs: digital account opening that reaches the custodian, KYC and AML intake that leaves a record, and custodian and CRM connections that hold across many advisors. On the vendor pages we read December 7, 2026, JIFFYAI, Zeplyn, Zocks, Jump and PreciseFP each describe part of that. Only JIFFYAI and PreciseFP mention KYC, and only JIFFYAI mentions AML. Everything below is the vendor's own statement, not something we tested. Jump, Zocks, PreciseFP, Mili and Finmate prices were checked December 17, 2026." },
         { type: "table", caption: "Enterprise onboarding facts as each vendor states them on its own page, read December 7, 2026. \"Not stated\" means we did not find it on the page we read; it is a demo question, not a missing feature.", head: ["Vendor", "Digital account opening", "KYC and AML", "Custodian and system connections", "Review and oversight"], rows: [
           ["[[jiffyai]]", "Unified Onboarding, described as digital, end-to-end client onboarding that speeds time to a funded account", "Says it can \"automate KYC, AML, and regulatory workflows\" (compliance use case)", "Data warehouse that aggregates custodian, CRM, statement and email data; serves RIAs, broker-dealers, family offices and banks and trusts", "Not stated on the home page"],
           ["[[zeplyn]]", "Lists intake, account opening and data entry among the workflows it automates", "Not stated", "30+ integrations across CRM, planning, portfolio and custodial systems; open APIs, MCP-ready, deployable in your VPC", "Advisor-in-the-loop review, automatic PII redaction, traceable record of actions; SOC 2 Type II and zero data retention, per Zeplyn"],
@@ -142,15 +142,15 @@ export const roundup: Roundup = {
     { need: "Better client intake forms", tool: "precisefp", note: "$89/month Standard plan." },
     { need: "An enterprise rollout with account-opening drafts", tool: "zeplyn", note: "Quote by demo." },
     { need: "Multi-custodian, many registration types", tool: "jiffyai", note: "Operations platform." },
-    { need: "A low-cost trial for a small team", tool: "mili", note: "From $60/month." },
+    { need: "A low-cost trial for a small team", tool: "mili", note: "30-day free trial, no credit card." },
   ],
   faq: [
     { q: "What should an enterprise firm look for in AI client onboarding software?", a: "Look for digital account opening that reaches your custodians, a documented KYC and AML intake step, and a review point before anything is submitted. On vendor pages read December 7, 2026, JIFFYAI and Zeplyn are aimed at larger firms, Zocks submits directly to Schwab Advisor Services on its Ultimate plan, and Jump Onboard builds in a review step before submission. Ask each vendor which custodians it submits to and which checks your firm still owns." },
     { q: "Does AI onboarding software handle KYC and AML checks?", a: "Vendor claims differ. JIFFYAI says it can automate KYC, AML and regulatory workflows, and PreciseFP says it helps meet KYC requirements and authenticates clients before they open forms (both pages read December 7, 2026). The Zocks, Zeplyn and Jump pages we read did not describe KYC or AML checks. Ask what the tool checks and what your firm and custodian still do." },
-    { q: "What is the best AI client onboarding software for wealth managers?", a: "It depends on custodian and size. Schwab-custodied RIAs should look first at Zocks, which says Schwab accepts applications directly from it. Firms already on Jump can add its $50 per advisor per month Onboard module. PreciseFP ($89 a month) fixes the intake-form step. Larger and multi-custodian firms should demo Zeplyn and JIFFYAI, and small teams can try Mili from $60 a month." },
+    { q: "What is the best AI client onboarding software for wealth managers?", a: "It depends on custodian and size. Schwab-custodied RIAs should look first at Zocks, which says Schwab accepts applications directly from it. Firms already on Jump can add its $50 per advisor per month Onboard module. PreciseFP ($89 a month) fixes the intake-form step. Larger and multi-custodian firms should demo Zeplyn and JIFFYAI, and small teams can try Mili free for 30 days." },
     { q: "Can AI fill out custodian account applications?", a: "Yes. Jump, Zocks, Zeplyn and Mili all say they pre-fill account applications from meeting, CRM and document data. Jump names Schwab and Fidelity, Zocks submits directly through Schwab Advisor Center, and Zeplyn returns a filled custodian form for advisor review." },
     { q: "How do AI onboarding tools reduce NIGO?", a: "They flag missing or conflicting fields and check the application against custodian requirements before the client signs. Any NIGO-reduction numbers you see are the vendors' own, so ask for data from a firm like yours." },
-    { q: "How much does AI client onboarding cost?", a: "From vendor pricing pages (Jump, Zocks and PreciseFP checked December 7, 2026; Mili and Finmate checked November 26, 2026): Jump Onboard is $50 per advisor per month on top of the $100 Meet plan (jump.ai/pricing); Zocks form fill starts on Professional at $117 per user per month billed annually; PreciseFP Standard is $89 a month; Mili starts at $60 a month; Finmate is $39 a month billed annually. Zeplyn and JIFFYAI quote on request." },
+    { q: "How much does AI client onboarding cost?", a: "From vendor pricing pages (all checked December 17, 2026): Jump Onboard is $50 per advisor per month on top of the $100 Meet plan (jump.ai/pricing); Zocks form fill starts on Professional at $117 per user per month billed annually; PreciseFP Standard is $89 a month; Mili's Onboarding Agent comes with its Agents Seat ($70 a month billed annually, alongside a Meeting Seat) or Full Seat ($170); Finmate is $39 a month billed annually. Zeplyn and JIFFYAI quote on request." },
     { q: "Does Regulation S-P apply to AI onboarding vendors?", a: "Your firm's obligations do. Amended Regulation S-P requires covered firms to oversee service providers that handle customer information, including notice within 72 hours of a breach affecting a system the provider maintains, and to notify affected customers within 30 days when sensitive information was likely accessed." },
   ],
   related: [
@@ -164,15 +164,15 @@ export const roundup: Roundup = {
     { label: "AI vendor due diligence questions", href: "/guides/ai-vendor-due-diligence-for-advisors/" },
   ],
   externalSources: [
-    { label: "Jump pricing (checked December 7, 2026)", url: "https://jump.ai/pricing" },
+    { label: "Jump pricing (checked December 17, 2026)", url: "https://jump.ai/pricing" },
     { label: "Jump Onboard (checked December 7, 2026)", url: "https://jump.ai/products/onboard" },
-    { label: "Zocks pricing (checked December 7, 2026)", url: "https://www.zocks.io/pricing" },
+    { label: "Zocks pricing (checked December 17, 2026)", url: "https://www.zocks.io/pricing" },
     { label: "Zocks account opening (checked December 7, 2026)", url: "https://www.zocks.io/product/account-opening" },
     { label: "JIFFYAI (checked December 7, 2026)", url: "https://jiffy.ai/" },
     { label: "Zeplyn (checked December 7, 2026)", url: "https://www.zeplyn.ai/" },
     { label: "PreciseFP (checked December 7, 2026)", url: "https://precisefp.com/" },
     { label: "FinCEN: final rule postponing the investment adviser AML rule to 2028 (checked December 7, 2026)", url: "https://www.fincen.gov/news/news-releases/fincen-issues-final-rule-postpone-effective-date-investment-adviser-rule-2028/" },
-    { label: "PreciseFP pricing (checked December 7, 2026)", url: "https://precisefp.com/pricing/" },
+    { label: "PreciseFP pricing (checked December 17, 2026)", url: "https://precisefp.com/pricing/" },
     { label: "SEC Regulation S-P small entity compliance guide", url: "https://www.sec.gov/files/rules/final/2024/regulation-s-p-small-entity-compliance-guide.pdf" },
   ],
 };

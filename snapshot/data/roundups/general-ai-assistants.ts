@@ -1,4 +1,4 @@
-// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/general-ai-assistants.ts at origin/main a6e1d1e, taken 2026-12-16.
+// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/general-ai-assistants.ts at origin/main c8b6117, taken 2026-12-17.
 // Do not edit. Re-run `npm run snapshot` to refresh.
 
 import type { Roundup } from "./types";
@@ -10,7 +10,7 @@ export const roundup: Roundup = {
   host: { kind: "category", slug: "general-ai-assistants" },
   title: "ChatGPT vs Claude vs Gemini vs Copilot for financial advisors",
   description: "The four general AI assistants compared on strengths, the apps they work inside, team plans, free options and what to check before using client data.",
-  updated: { iso: "2026-12-15", label: "December 15, 2026" },
+  updated: { iso: "2026-12-17", label: "December 17, 2026" },
   shortAnswer:
     "ChatGPT is our top pick for most advisors starting out: broad drafting and research, a free plan, and a Business plan for teams. Claude is the pick for long documents and careful writing. If your firm already runs on Microsoft 365, Microsoft 365 Copilot is usually the simplest to approve; on Google Workspace, Gemini is the natural fit.",
   intro: [
@@ -75,15 +75,15 @@ export const roundup: Roundup = {
     {
       tool: "gemini",
       bestFor: "Firms that run on Google Workspace",
-      why: "Gemini helps with writing, planning and brainstorming and is Google's assistant across its products, including Gmail, Docs and Sheets. It's free with a Google Account, consumer plans bundle extra Google storage, and Gemini Enterprise business editions cover teams, which is where a firm on Google Workspace should look.",
+      why: "Gemini helps with writing, planning and brainstorming and is Google's assistant across its products, including Gmail, Docs and Sheets. It's free with a Google Account, consumer plans bundle extra Google storage, and Google's Team and Enterprise plans cover businesses, which is where a firm on Google Workspace should look.",
       criteria: {
         strengths: "Writing, planning and brainstorming across Google products",
         suite: "Gmail, Docs and Sheets",
-        team: "Gemini Enterprise business editions",
+        team: "Team and Enterprise plans",
         free: "Free with a Google Account",
-        check: "Compare business editions, not consumer plans; confirm data terms; check archiving",
+        check: "Compare business plans, not consumer plans; confirm data terms; check archiving",
       },
-      watchOut: "Firms on Google Workspace should compare the business editions, not consumer plans, and confirm the data-handling terms for the edition they buy. Check whether your archiving vendor captures Workspace content. If your firm runs on Microsoft 365, Copilot will fit your apps better.",
+      watchOut: "Firms on Google Workspace should compare the business plans, not consumer plans, and confirm the data-handling terms for the plan they buy. Check whether your archiving vendor captures Workspace content. If your firm runs on Microsoft 365, Copilot will fit your apps better.",
       sourceFields: ["tools.gemini.details", "pricing.gemini.free", "pricing.gemini.highlights[0]", "pricing.gemini.highlights[1]", "pricing.gemini.highlights[2]", "pricing.gemini.considerations[0]", "pricing.gemini.considerations[1]", "pricing.gemini.considerations[2]", "pricing.gemini.skipIf"],
     },
   ],
@@ -91,13 +91,13 @@ export const roundup: Roundup = {
     { need: "One assistant for drafting, research and outlines", tool: "chatgpt", note: "Business plan from 1 paid seat." },
     { need: "Summaries of long reports and careful letters", tool: "claude", note: "Team plan for 2 to 150 people." },
     { need: "AI inside Outlook, Word, Excel and Teams", tool: "microsoft-copilot", note: "For firms on Microsoft 365." },
-    { need: "AI inside Gmail, Docs and Sheets", tool: "gemini", note: "Compare the business editions." },
+    { need: "AI inside Gmail, Docs and Sheets", tool: "gemini", note: "Compare the business plans." },
     { need: "Polishing emails you've already written", tool: "grammarly", note: "Works inside the apps you use." },
     { need: "Notes from client meetings", tool: "jump", note: "An advisor-built notetaker fits better than a general assistant." },
   ],
   faq: [
     { q: "Which AI assistant is best for a financial advisor?", a: "Start with the software your firm already uses. On Microsoft 365, Copilot is usually the simplest to approve; on Google Workspace, Gemini. With no suite to match, ChatGPT is the broadest all-rounder and Claude is strongest for long documents and careful writing. Whichever you choose, use a plan your compliance team has approved." },
-    { q: "Is an individual plan enough, or do we need a business plan?", a: "For a firm, usually a business plan. ChatGPT's Free, Go, Plus and Pro plans are for individuals, and firms usually need Business or Enterprise for admin controls. Claude's Team plan covers 2 to 150 people, and Gemini has Gemini Enterprise business editions. Microsoft sells Copilot as an add-on or bundle for Microsoft 365 business customers." },
+    { q: "Is an individual plan enough, or do we need a business plan?", a: "For a firm, usually a business plan. ChatGPT's Free, Go, Plus and Pro plans are for individuals, and firms usually need Business or Enterprise for admin controls. Claude's Team plan covers 2 to 150 people, and Google sells Gemini Team and Enterprise plans. Microsoft sells Copilot as an add-on or bundle for Microsoft 365 business customers." },
     { q: "Do we need to keep records of AI chats?", a: "It depends on what the chats are used for and on your firm's books-and-records policy, so ask your compliance team. At a minimum, decide how AI-drafted client communications are reviewed and archived, and check whether your archive captures content in Teams, Copilot or Google Workspace if you use them." },
     { q: "ChatGPT or Claude for client letters?", a: "Both can draft and polish client letters. Claude is particularly strong at long documents and careful writing, while ChatGPT offers a broader set of features such as deep research and custom GPTs on paid plans. Our ChatGPT vs Claude comparison sets their plans side by side." },
     { q: "Is Copilot worth it if we already pay for Microsoft 365?", a: "It can be the easiest assistant to approve because it works inside apps your firm already uses. Note that the $18 Business add-on price is a discount from $21 on an annual subscription, with no end date shown on Microsoft's page when we checked on December 15, 2026, and that some advanced features are billed by usage on top of the license." },

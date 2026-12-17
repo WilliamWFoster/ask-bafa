@@ -1,4 +1,4 @@
-// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/crm-with-ai.ts at origin/main a6e1d1e, taken 2026-12-16.
+// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/crm-with-ai.ts at origin/main c8b6117, taken 2026-12-17.
 // Do not edit. Re-run `npm run snapshot` to refresh.
 
 import type { Roundup } from "./types";
@@ -38,7 +38,7 @@ export const roundup: Roundup = {
   host: { kind: "category", slug: "crm" },
   title: "Best CRMs with AI for financial advisors",
   description: "Best AI CRMs for RIAs: Wealthbox, FinTurk, Slant, Practifi Sentir, Redtail, Salesforce and Advyzon compared on built-in AI, notetakers, approvals and Nov 2026 prices.",
-  updated: { iso: "2026-11-25", label: "November 25, 2026" },
+  updated: { iso: "2026-12-17", label: "December 17, 2026" },
   shortAnswer: CRM_SHORT_ANSWER[CRM_RUBRIC],
   takeaways: [
     "Prices checked on vendor pricing pages on November 25, 2026: Wealthbox $65, $85 or $119 per user/mo (up from $59, $75 and $99 in October); FinTurk Pro $90 or Max $135 per user/mo billed annually ($99 or $149 quarterly); Slant $150 per user/mo billed annually (or $180 paid monthly on an annual agreement, as of November 15); Practifi Naya from $135 and Sentir $195 per user/mo; Redtail from $39 per user/mo billed yearly (AI features on the $59 Growth plan). Salesforce Financial Services Cloud from $325 per user/mo billed annually (checked November 25, 2026).",
@@ -67,7 +67,7 @@ export const roundup: Roundup = {
     {
       tool: "wealthbox",
       bestFor: "Most independent advisors who want an easy CRM with AI",
-      why: "Wealthbox is a CRM built for advisors with a single view of each client, task and workflow tracking, integrations with common advisor tools and built-in AI features; Wealthbox says AI Agents (24 pre-built, or build your own) are included on every plan. It also sells a native [[wealthbox-ai-notetaker]] add-on, so meeting notes and tasks are captured in the same system. Plans are published per user, which makes it easy to price before a demo.",
+      why: "Wealthbox is a CRM built for advisors with a single view of each client, task and workflow tracking, integrations with common advisor tools and built-in AI features; Wealthbox's pricing page lists AI Agents (ready-made, or describe your own) on every plan. It also sells a native [[wealthbox-ai-notetaker]] add-on, so meeting notes and tasks are captured in the same system. Plans are published per user, which makes it easy to price before a demo.",
       criteria: {
         ai: "Built-in AI features; AI Agents on every plan",
         notes: "Native AI Notetaker add-on, $49/user/month",

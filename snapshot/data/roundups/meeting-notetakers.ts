@@ -1,4 +1,4 @@
-// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/meeting-notetakers.ts at origin/main a6e1d1e, taken 2026-12-16.
+// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/meeting-notetakers.ts at origin/main c8b6117, taken 2026-12-17.
 // Do not edit. Re-run `npm run snapshot` to refresh.
 
 import type { Roundup } from "./types";
@@ -17,7 +17,7 @@ export const roundup: Roundup = {
     "What advisor AI notetakers cost, from each vendor's pricing page checked November 17, 2026: Finmate AI $39/month billed annually; Wealthbox AI Notetaker $49/user/month on top of a Wealthbox plan; Zocks $67–$184/user/month billed annually ($80–$220 monthly); GRworks from $69/month; Jump Meet $100/advisor/month billed annually ($120 monthly). Entry plans run $39 to $100 a month per advisor.",
     "\"Syncs to your CRM\" can mean three different things: a note filed on the client record, a task created with an owner and due date, or a field on the record changed. Ask every vendor to show all three in your own CRM.",
     "No notetaker is compliant on its own. Decide which outputs (transcript, summary, CRM note, follow-up email) your firm keeps as records under SEC Rule 204-2 or FINRA rules, and how clients consent or opt out.",
-    "Recording-free options exist: Zocks Essentials takes notes without storing recordings, and Zeplyn and Mili say they process audio without keeping it. Jump says recording is optional and your firm decides (jump.ai/compliance, checked December 9, 2026).",
+    "Recording-free options exist: Zocks takes notes without recording on every plan, and Zeplyn and Mili say they process audio without keeping it. Jump says recording is optional and your firm decides (jump.ai/compliance, checked December 9, 2026).",
   ],
   intro: [
     "An AI notetaker listens to a meeting and hands back a summary, action items and, in the advisor-built tools, notes written straight into your CRM. The time saved is real, but the choice matters more than it looks: the tool sits in your most sensitive conversations, and what it records, where it stores the result and who can see it are compliance questions before they're productivity questions.",
@@ -53,10 +53,10 @@ export const roundup: Roundup = {
     {
       tool: "zocks",
       bestFor: "Notes without keeping recordings",
-      why: "Zocks automates meeting prep, notes, onboarding and financial-plan data entry, and highlights two-way integrations with advisor tools and its approach to client privacy. Its Essentials plan produces meeting notes without storing recordings, which is the cleanest answer we found for firms that don't want audio sitting anywhere. Workflow automation sits in the Professional and Ultimate plans.",
+      why: "Zocks automates meeting prep, notes, onboarding and financial-plan data entry, and highlights two-way integrations with advisor tools and its approach to client privacy. It produces meeting notes without recording on every plan, which is the cleanest answer we found for firms that don't want audio sitting anywhere. Workflow automation sits in the Professional and Ultimate plans.",
       criteria: {
         crm: "Two-way integrations with advisor tools",
-        recording: "Essentials plan takes notes without storing recordings",
+        recording: "Takes notes without storing recordings, on every plan",
         compliance: "Highlights its approach to client privacy",
         workflow: "Meeting prep, onboarding and planning data entry",
         pricing: "Published; per user, annual or monthly; admin seats extra",
@@ -222,7 +222,7 @@ export const roundup: Roundup = {
       blocks: [
         { type: "p", text: "A meeting can leave behind several artifacts: audio, a transcript, a summary, a CRM note and a follow-up email draft. Each can have its own setting and storage location. Ask every vendor what is captured, what is kept, for how long, who can see it and what happens when a client says no." },
         { type: "ul", items: [
-          "**Recording-free options:** [[zocks]] says its Essentials plan takes notes without storing recordings; [[zeplyn]] says audio is processed in real time and discarded, with an off-the-record mode; [[mili]] says it streams audio without creating or storing recordings; [[jump]] says recording is optional and your firm decides (jump.ai/compliance, checked December 9, 2026).",
+          "**Recording-free options:** [[zocks]] says it takes notes without recording on every plan; [[zeplyn]] says audio is processed in real time and discarded, with an off-the-record mode; [[mili]] says it streams audio without creating or storing recordings; [[jump]] says recording is optional and your firm decides (jump.ai/compliance, checked December 9, 2026).",
           "**Per-meeting control:** Wealthbox says its notetaker is started and stopped per meeting and marks restarts in the record, so the transcript shows what was actually captured.",
           "**Consent:** recording-consent laws vary by state, and some require every party's consent. Many firms ask for and document consent at the start of each meeting. Write down what the advisor does when a client opts out, and make sure that manual note still goes through the same review and filing.",
           "**Client data:** the SEC's amended Regulation S-P requires covered firms to keep written incident-response programs and oversee service providers that handle customer information. Add your notetaker vendor to that oversight list.",
@@ -259,7 +259,7 @@ export const roundup: Roundup = {
   ],
   pickByNeed: [
     { need: "Notes plus follow-up workflows, built for advisors", tool: "jump", note: "Lists unlimited meetings, prep and follow-up emails." },
-    { need: "Notes without storing recordings", tool: "zocks", note: "Its Essentials plan, per Zocks. Jump also offers a no-recording option (jump.ai/compliance, checked December 9, 2026)." },
+    { need: "Notes without storing recordings", tool: "zocks", note: "Every plan, per Zocks. Jump also offers a no-recording option (jump.ai/compliance, checked December 9, 2026)." },
     { need: "Notes and tasks that never leave Wealthbox", tool: "wealthbox-ai-notetaker", note: "$49/user/month add-on on top of the CRM." },
     { need: "UK suitability reports and provider forms from the meeting", tool: "takenote", note: "Firm licence for up to 10 users." },
     { need: "UK suitability reports with FCA-aligned templates", tool: "sofi", note: "Pricing by demo." },
@@ -276,12 +276,12 @@ export const roundup: Roundup = {
     { q: "Wealthbox AI Notetaker or Jump or Zocks: which should a Wealthbox firm pick?", a: "If you want notes and tasks to stay inside Wealthbox with no separate app, demo Wealthbox AI Notetaker first. If you also want onboarding or account-opening automation, or you might change CRMs later, compare Jump and Zocks, which both connect to Wealthbox. Run the same fake meeting through each and see which leaves less cleanup." },
     { q: "Are TakeNote and SOFI built for US advisors?", a: "Both describe themselves as built for UK financial advisers: TakeNote for FCA-regulated advice firms, with pricing in pounds plus VAT, and SOFI with FCA-aligned templates and UK data centres. A US firm can still ask for a demo, but confirm US CRM connectors and how the records fit SEC or FINRA rules first." },
     { q: "How long do advisors have to keep AI meeting notes?", a: "It depends on whether a given note is a required record. For SEC-registered advisers, Rule 204-2 generally requires required books and records to be kept for five years, the first two in an appropriate office of the adviser. Broker-dealers follow SEC Rule 17a-4 and FINRA rules. Your compliance team decides which notetaker outputs are records; then confirm the tool's retention settings and archive integration match." },
-    { q: "Should an AI notetaker record my client meetings?", a: "That's a firm policy decision first. Recording-consent laws vary by state, and some firms prefer not to keep recordings at all. If that's you, look for a tool that takes notes without storing recordings, such as Zocks's Essentials plan. Jump also offers a no-recording option (jump.ai/compliance, checked December 9, 2026). Document client consent the way your compliance team requires." },
+    { q: "Should an AI notetaker record my client meetings?", a: "That's a firm policy decision first. Recording-consent laws vary by state, and some firms prefer not to keep recordings at all. If that's you, look for a tool that takes notes without storing recordings, such as Zocks, which takes notes without recording on every plan. Jump also offers a no-recording option (jump.ai/compliance, checked December 9, 2026). Document client consent the way your compliance team requires." },
     { q: "Where do AI meeting notes end up after the meeting?", a: "Advisor-built notetakers such as Jump, Zocks and GRworks sync notes and tasks into advisor CRMs. General tools such as Fathom and Otter keep notes in their own apps, with CRM integrations on some plans. Either way, ask the vendor how long notes, transcripts and any recordings are kept and how they can be exported or archived." },
     { q: "Can I save AI meeting notes to the CRM without reading them?", a: "We wouldn't. Treat every AI summary as a draft: read it, correct names, numbers and action items, then save it. We haven't tested the accuracy of any tool on this page; vendors describe their features, not their error rates." },
     { q: "Is a free notetaker good enough for client meetings?", a: "Free plans such as Fathom's (for individuals) and Otter's Basic plan are a good way to learn on internal calls. For client meetings, use only a tool and plan your firm has approved, because free consumer plans can have different data terms from business plans." },
     { q: "What should I ask in a notetaker demo?", a: "Ask which CRM fields it writes to, whether it can work without storing recordings, how long transcripts are kept, how notes reach your archive, whether it works for in-person meetings, and what each add-on costs. Bring a real (non-client) recording so you can see the output on your own kind of meeting." },
-    { q: "Jump or Zocks: which should I pick?", a: "Both are built for advisors and sync to CRMs. Jump leans toward follow-up workflows, with add-ons for onboarding and revenue opportunities; Zocks offers notes without storing recordings on its Essentials plan and puts workflow automation in its higher plans. Jump also offers a no-recording option (jump.ai/compliance, checked December 9, 2026). Our Jump vs Zocks comparison goes through them side by side." },
+    { q: "Jump or Zocks: which should I pick?", a: "Both are built for advisors and sync to CRMs. Jump leans toward follow-up workflows, with add-ons for onboarding and revenue opportunities; Zocks takes notes without recording on every plan and puts workflow automation in its higher plans. Jump also offers a no-recording option (jump.ai/compliance, checked December 9, 2026). Our Jump vs Zocks comparison goes through them side by side." },
   ],
   related: [
     { label: "Blog: best AI notetakers for financial advisors", href: "/blog/best-ai-notetakers-for-financial-advisors/" },

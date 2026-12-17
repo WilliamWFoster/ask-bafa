@@ -1,8 +1,8 @@
-// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/free-ai-tools.ts at origin/main a6e1d1e, taken 2026-12-16.
+// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/free-ai-tools.ts at origin/main c8b6117, taken 2026-12-17.
 // Do not edit. Re-run `npm run snapshot` to refresh.
 
 import type { Roundup } from "./types";
-import { UPDATED, METHOD_SOURCES, METHOD_LIMITS } from "./shared";
+import { METHOD_SOURCES, METHOD_LIMITS } from "./shared";
 
 // Standalone page: /best/free-ai-tools/. "Free" = a free PLAN stated in pricing.ts `free` or
 // tools.ts `freeTier`. Free trials alone don't qualify.
@@ -12,7 +12,7 @@ export const roundup: Roundup = {
   host: { kind: "standalone", path: "/best/free-ai-tools/" },
   title: "Best Free AI Tools for Financial Advisors",
   description: "AI tools with genuinely free plans, ranked by job: drafting, notes, writing, design, video, scheduling and client estate plans, with each plan's limits.",
-  updated: UPDATED,
+  updated: { iso: "2026-12-17", label: "December 17, 2026" },
   shortAnswer:
     "ChatGPT is our top free pick for drafting, summarizing and research, and Claude's free plan is the pick for long documents and careful writing. For everything else, use the free plan built for the job: Grammarly for polishing emails, Fathom for notes on internal calls, Canva for graphics, Descript for video, Buffer for scheduling and Trust & Will's free advisor plan for client wills and trusts.",
   intro: [
@@ -69,10 +69,10 @@ export const roundup: Roundup = {
         job: "Writing, planning and brainstorming across Google's apps",
         free: "Free with a Google Account",
         limits: "Not stated on vendor site",
-        upgrade: "Gemini Enterprise business editions for teams",
-        check: "Confirm data-handling terms for the edition you use",
+        upgrade: "Team and Enterprise plans for businesses",
+        check: "Confirm data-handling terms for the plan you use",
       },
-      watchOut: "Firms on Google Workspace should compare the business editions, not consumer plans, and check whether your archiving vendor captures Workspace content.",
+      watchOut: "Firms on Google Workspace should compare the business plans, not consumer plans, and check whether your archiving vendor captures Workspace content.",
       sourceFields: ["tools.gemini.details", "tools.gemini.bestFor", "pricing.gemini.free", "pricing.gemini.highlights[2]", "pricing.gemini.considerations[0]", "pricing.gemini.considerations[1]", "pricing.gemini.considerations[2]", "pricing.gemini.skipIf"],
     },
     {

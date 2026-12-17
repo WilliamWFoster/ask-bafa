@@ -1,8 +1,8 @@
-// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/client-communication.ts at origin/main a6e1d1e, taken 2026-12-16.
+// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/client-communication.ts at origin/main c8b6117, taken 2026-12-17.
 // Do not edit. Re-run `npm run snapshot` to refresh.
 
 import type { Roundup } from "./types";
-import { UPDATED, METHOD_SOURCES, METHOD_LIMITS } from "./shared";
+import { METHOD_SOURCES, METHOD_LIMITS } from "./shared";
 
 export const roundup: Roundup = {
   slug: "client-communication",
@@ -10,7 +10,7 @@ export const roundup: Roundup = {
   host: { kind: "category", slug: "client-communication" },
   title: "Best AI for client email and communication",
   description: "Four client-communication tools compared on what they do, where content comes from, what triggers outreach, review and pricing.",
-  updated: UPDATED,
+  updated: { iso: "2026-12-17", label: "December 17, 2026" },
   shortAnswer:
     "Grammarly is our top pick for everyday client emails: it polishes what you write inside the apps you already use and has a free plan. Levitate suits advisors who want help staying in touch personally at scale, Bento Engine sends timely outreach for client life events and age-based milestones from your CRM, and Snappy Kraken runs automated email campaigns with ready-made advisor content.",
   intro: [
@@ -67,7 +67,7 @@ export const roundup: Roundup = {
         content: "Client-ready visuals, talking points and email templates; updated centrally",
         trigger: "Scans your CRM for upcoming events and milestones",
         review: "Content approved once and reused; confirm your compliance team's approval process",
-        pricing: "Not published (contact vendor)",
+        pricing: "Published; per lead advisor, monthly or yearly, by number of programs",
       },
       watchOut: "Alerts depend on your CRM data: if clients' ages and life events are thin there, it has little to work with. Confirm it integrates with your CRM (its product tours cover Salesforce and Wealthbox) and ask how your compliance team approves content.",
       sourceFields: ["tools.bento-engine.details", "pricing.bento-engine.notes[0]", "pricing.bento-engine.highlights[0]", "pricing.bento-engine.highlights[1]", "pricing.bento-engine.highlights[2]", "pricing.bento-engine.considerations[0]", "pricing.bento-engine.considerations[1]", "pricing.bento-engine.considerations[2]", "pricing.bento-engine.skipIf"],

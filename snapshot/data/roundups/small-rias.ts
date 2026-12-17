@@ -1,4 +1,4 @@
-// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/small-rias.ts at origin/main a6e1d1e, taken 2026-12-16.
+// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/small-rias.ts at origin/main c8b6117, taken 2026-12-17.
 // Do not edit. Re-run `npm run snapshot` to refresh.
 
 import type { Roundup } from "./types";
@@ -55,12 +55,12 @@ export const roundup: Roundup = {
     {
       tool: "zocks",
       bestFor: "Notes without storing recordings",
-      why: "Zocks automates meeting prep, notes, onboarding and planning data entry, with two-way integrations with advisor tools. Its Essentials plan produces notes without storing recordings, which can simplify the retention question for a firm without compliance staff. Workflow automation is in the higher plans, so a small firm can start on Essentials and move up later.",
+      why: "Zocks automates meeting prep, notes, onboarding and planning data entry, with two-way integrations with advisor tools. It produces notes without recording on every plan, which can simplify the retention question for a firm without compliance staff. Workflow automation is in the higher plans, so a small firm can start on Essentials and move up later.",
       criteria: {
         job: "Meeting notes, prep, onboarding and planning data entry",
         start: "Published pricing",
         size: "Per user; admin assistants need their own seats",
-        compliance: "Essentials keeps notes without storing recordings",
+        compliance: "Keeps notes without recording, on every plan",
         pricing: "Per user, annual or monthly",
       },
       watchOut: "Admin assistants need their own seats, and workflow automation sits in Professional and Ultimate. Map which CRM fields Zocks will write to before rollout.",
@@ -156,7 +156,7 @@ export const roundup: Roundup = {
     { need: "Free AI notes for internal calls", tool: "fathom", note: "Free plan for individuals." },
     { need: "Meeting notes and form-filling on a small budget", tool: "finmate", note: "Unlimited hours on Standard." },
     { need: "An advisor CRM with a plan capped at 5 users", tool: "redtail", note: "Launch plan; texting and imaging on Growth." },
-    { need: "Meeting notes without stored recordings", tool: "zocks", note: "Essentials plan." },
+    { need: "Meeting notes without stored recordings", tool: "zocks", note: "Every plan, per Zocks." },
     { need: "Marketing review as you publish more", tool: "red-oak", note: "Ask how pricing scales." },
     { need: "Branded proposals with a no-card trial", tool: "kwanti", note: "14-day free trial." },
   ],

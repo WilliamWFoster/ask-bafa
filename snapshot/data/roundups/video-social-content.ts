@@ -1,8 +1,8 @@
-// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/video-social-content.ts at origin/main a6e1d1e, taken 2026-12-16.
+// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/video-social-content.ts at origin/main c8b6117, taken 2026-12-17.
 // Do not edit. Re-run `npm run snapshot` to refresh.
 
 import type { Roundup } from "./types";
-import { UPDATED, METHOD_SOURCES, METHOD_LIMITS } from "./shared";
+import { METHOD_SOURCES, METHOD_LIMITS } from "./shared";
 
 export const roundup: Roundup = {
   slug: "video-social-content",
@@ -10,7 +10,7 @@ export const roundup: Roundup = {
   host: { kind: "category", slug: "content-marketing" },
   title: "Best AI for advisor video and social media content",
   description: "Six design, video, clipping, scheduling and writing tools compared on AI features, content types, review and archiving, and pricing.",
-  updated: UPDATED,
+  updated: { iso: "2026-12-17", label: "December 17, 2026" },
   shortAnswer:
     "Canva is our top pick for social graphics and presentations, with built-in AI design features and a free plan. Descript is the pick for editing market-update videos and podcasts, OpusClip for turning webinars into short clips, and Buffer for simple scheduling. Hootsuite suits firms managing several accounts with approval workflows, and Jasper suits firms with a marketing team producing a lot of copy.",
   intro: [
@@ -95,9 +95,9 @@ export const roundup: Roundup = {
         ai: "Not described in our listing",
         format: "Social posts across several accounts",
         review: "Approval workflows on higher tiers; check archiving integration",
-        pricing: "Published; per seat",
+        pricing: "Published; Essentials is one user, higher plans per seat",
       },
-      watchOut: "Plans are per seat, so cost grows with your team. Check archiving integration for compliance, and compare against Buffer if you only need scheduling for one or two accounts.",
+      watchOut: "Standard and higher plans are per seat, so cost grows with your team; Essentials covers one user. Check archiving integration for compliance, and compare against Buffer if you only need scheduling for one or two accounts.",
       sourceFields: ["tools.hootsuite.details", "pricing.hootsuite.notes[0]", "pricing.hootsuite.highlights[0]", "pricing.hootsuite.highlights[1]", "pricing.hootsuite.highlights[2]", "pricing.hootsuite.considerations[0]", "pricing.hootsuite.considerations[1]", "pricing.hootsuite.considerations[2]", "pricing.hootsuite.skipIf"],
     },
     {

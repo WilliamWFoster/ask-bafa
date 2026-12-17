@@ -1,4 +1,4 @@
-// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/segments.ts at origin/main a6e1d1e, taken 2026-12-16.
+// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/segments.ts at origin/main c8b6117, taken 2026-12-17.
 // Do not edit. Re-run `npm run snapshot` to refresh.
 
 // "Best AI tools for [segment]" pages (/best-ai-tools-for/<slug>/).
@@ -25,7 +25,7 @@ export const segments: Segment[] = [
     intro: "An RIA's stack usually covers four jobs: capturing client meetings, tracking households in a CRM, keeping marketing and communications compliant, and running portfolios. Because RIAs pick their own vendors (no broker-dealer approval list), they can mix tools freely, so integrations matter more than any single feature.",
     picks: [
       { tool: "jump", why: "Built for financial services: meeting notes, follow-ups and CRM sync, from $100 per advisor/month on annual billing." },
-      { tool: "zocks", why: "Notes without storing recordings on its Essentials plan, plus meeting prep and planning data entry; from $67/user/month billed annually." },
+      { tool: "zocks", why: "Notes without recording on every plan, plus meeting prep and planning data entry; from $67/user/month billed annually." },
       { tool: "wealthbox", why: "Advisor CRM with published plans from $65/user/month and an AI Notetaker add-on." },
       { tool: "practifi", why: "CRMs for RIAs: configurable Naya from $135/user/month, or AI-native Sentir." },
       { tool: "red-oak", why: "Advertising review and communications surveillance for RIAs and broker-dealers." },
