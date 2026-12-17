@@ -67,6 +67,24 @@ describe("answer: reply kinds on the AI path", () => {
   });
 });
 
+// Third review fix 2 (William, Dec 16, 2026: "Yes, 1 and 2"): a blocked answer covers no tool,
+// so it says nothing about how a name was read and offers no sibling button.
+describe("answer: verifier fallback with a family name", () => {
+  it("adds no reading sentence and no sibling button", async () => {
+    // "$1" is in no Orion record, so the verifier blocks it.
+    const generate: Generate = async () => ({
+      text: JSON.stringify({ answer: "Orion costs $1.", recordIds: ["tool:orion"], notFound: false }),
+      inputTokens: 1,
+      outputTokens: 1,
+    });
+
+    const result = await answer("What does Orion cost?", { generate });
+
+    expect(result.lead).toBe("Ask BAFA could not check this answer.");
+    expect(result.next.some((n) => n.label.startsWith("Did you mean"))).toBe(false);
+  });
+});
+
 // A3 (William, Dec 15, 2026) and second review fix 6 (Dec 16, 2026: "Yes, 1-7"): when the model
 // raises the needs-context flag, the code template replies and the model's own text is thrown away.
 describe("answer: needs context raised by the model (A3)", () => {

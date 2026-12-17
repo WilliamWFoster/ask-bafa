@@ -80,6 +80,8 @@ const TALK: Citation = { label: "Talk with Best AI for Advisors (free call)", ur
 const ask = (question: string): FollowUp => ({ label: question, question });
 /** A3: buttons that ask for context use category words only, never a tool name. */
 const CONTEXT_NEXT: FollowUp[] = [ask("Which meeting notetaker works with my CRM?"), ask("What does a CRM for advisors cost?")];
+/** Part 1 of the verifier's fallback (G3). */
+const COULD_NOT_CHECK = "Ask BAFA could not check this answer.";
 /** A3: the needs-context reply, written only by this code template. It cites no record. */
 const NEEDS_CONTEXT = {
   kind: "needs context",
@@ -164,7 +166,8 @@ function typedName(question: string, t: (typeof tools)[number]) {
 
 /** L8: part 1 says which tool a family name or common word was read as; a sibling becomes a button. */
 function readNames(question: string, result: Answer): Answer {
-  if (result.kind === "declined" || result.kind === "needs context") return result;
+  // The verifier's fallback covers no tool, though it links the tools typed.
+  if (result.kind === "declined" || result.kind === "needs context" || result.lead === COULD_NOT_CHECK) return result;
   const named = findTools(question.toLowerCase());
   const lines: string[] = [];
   const buttons: FollowUp[] = [];
@@ -313,7 +316,7 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
         return {
           kind: "not found",
           text: "Ask BAFA could not check this answer. See these pages instead:",
-          lead: "Ask BAFA could not check this answer.",
+          lead: COULD_NOT_CHECK,
           proof: [],
           warnings: [],
           // Nothing is cited, so the buttons name no tool (A1 part 4).
