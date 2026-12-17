@@ -66,3 +66,30 @@ describe("answer: reply kinds on the AI path", () => {
     expect(result.next).toEqual((await answer("What should I focus on this year?")).next);
   });
 });
+
+// A3 (William, Dec 15, 2026) and second review fix 6 (Dec 16, 2026: "Yes, 1-7"): when the model
+// raises the needs-context flag, the code template replies and the model's own text is thrown away.
+describe("answer: needs context raised by the model (A3)", () => {
+  it("replaces the model's text with the needs-context template, citing no record", async () => {
+    let system = "";
+    const generate: Generate = async (prompt) => {
+      system = prompt.system;
+      return {
+        text: JSON.stringify({ answer: "Zocks is perfect for you.", recordIds: ["tool:zocks"], notFound: false, needsContext: true }),
+        inputTokens: 10,
+        outputTokens: 5,
+      };
+    };
+
+    const result = await answer("Is Zocks right for me?", { generate });
+    const template = await answer("What should I focus on this year?");
+
+    expect(system).toMatch(/needsContext/);
+    expect(result.kind).toBe("needs context");
+    expect(result.path).toBe("C");
+    expect(result.text).toBe(template.text);
+    expect(result.citations).toEqual(template.citations);
+    expect(result.next).toEqual(template.next);
+    expect(result.costUsd).toBeGreaterThan(0);
+  });
+});

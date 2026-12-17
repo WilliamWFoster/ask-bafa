@@ -68,7 +68,8 @@ describe("anthropicGenerate: the real adapter", () => {
     expect(params.output_config?.effort).toBe("low");
     expect(params.output_config?.format).toMatchObject({
       type: "json_schema",
-      schema: { required: ["answer", "recordIds", "notFound"] },
+      // A3 (second review fix 6, William, Dec 16, 2026): the model can raise the needs-context flag.
+      schema: { required: ["answer", "recordIds", "notFound", "needsContext"] },
     });
   });
 
