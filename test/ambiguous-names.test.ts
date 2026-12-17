@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { answer } from "../src/answer";
+import { answer, CATEGORY_WORDS, COMMON_WORDS, FAMILIES } from "../src/answer";
+import { tools } from "../snapshot/data/tools";
 
 // L8 (William, Dec 15, 2026): when a family name or a common word is matched, part 1 says which
 // tool it read, and a family's sibling becomes a follow-up button that asks the full question again.
@@ -27,5 +28,29 @@ describe("answer: common-word names (L8)", () => {
 
     expect(result.lead.startsWith(reading)).toBe(true);
     expect(result.next.some((n) => n.label.startsWith("Did you mean"))).toBe(false);
+  });
+});
+
+// L8: the lists are fixed in code, and this test, built from the records, fails when a new clash
+// appears (a tool added or renamed on the site).
+describe("answer: name clashes in the records (L8)", () => {
+  const wholeWord = (term: string, text: string) =>
+    new RegExp(`(?<![a-z0-9])${term.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z0-9])`).test(text.toLowerCase());
+
+  it("lists every tool whose name starts another tool's name as a family", () => {
+    const families = Object.fromEntries(
+      tools.flatMap((a) => tools.filter((b) => a !== b && wholeWord(a.name, b.name)).map((b) => [a.slug, b.slug])),
+    );
+
+    expect(families).toEqual(FAMILIES);
+  });
+
+  // The whole name must be the category word: "Wealthbox AI Notetaker" only contains one.
+  it("lists every tool whose whole name is a category word as a common word", () => {
+    const words = Object.values(CATEGORY_WORDS).flat().flatMap((w) => [w, `${w}s`]);
+    const clashes = tools.filter((t) => words.includes(t.name.toLowerCase()));
+
+    expect(clashes.map((t) => t.slug)).toEqual(["advisor-websites"]);
+    for (const t of clashes) expect(COMMON_WORDS.has(t.slug), t.slug).toBe(true);
   });
 });
