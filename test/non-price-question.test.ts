@@ -38,6 +38,10 @@ describe("answer: which questions are price questions, code path", () => {
     "Does Altruist handle fee schedules?",
     "Does Altruist track cost-basis?",
     "Does Zocks free up time?",
+    // Third review fix 1 (William, Dec 16, 2026: "Yes, 1 and 2").
+    "Can Altruist calculate advisory fees for households?",
+    "Can Jump cut my compliance costs?",
+    "Who is in charge of onboarding at Zocks?",
   ])("does not quote prices for %s", async (question) => {
     const result = await answer(question);
 

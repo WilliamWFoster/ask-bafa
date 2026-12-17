@@ -96,15 +96,16 @@ const INVESTMENT_ADVICE = /\bstocks?\b/;
  * Seam 5 (William, Dec 16, 2026): the code path quotes prices only for price questions. Second
  * review fix 2: a list of phrasings that count, not a list of phrases that don't, so a missed
  * phrasing fails safe (a "not found" reply with the tool's page, never a wrong price).
- * Not "cost basis"/"cost-basis", "fee-only", "advisory fees", "how much time", "free up" or "529 plans".
+ * Not "cost basis"/"cost-basis", "fee-only", "advisory fees (for ...)", "compliance costs",
+ * "in charge of", "how much time", "free up" or "529 plans".
  */
 const PRICE_QUESTION = new RegExp(
   [
-    String.raw`\bcosts?\b(?![- ]basis)`,
+    // "cost" and "charge" only as a verb asked about: "what does X cost", "does X charge a fee".
+    String.raw`\b(?:does|do|did|will|would)\b[^?]*?\b(?:cost|charge)\b(?![- ]basis)`,
     String.raw`\b(?:prices?|priced|pricing|expensive|cheap(?:er|est)?)\b`,
     String.raw`\bhow much (?:is|are|for)\b`,
-    String.raw`\b(?:charges?|charged)\b`,
-    String.raw`\bwhat fees?\b|\bfees? (?:does|do|for)\b`,
+    String.raw`\bwhat fees?\b|\bfees? (?:does|do)\b`,
     String.raw`\bfree (?:plan|trial|version|tier|option)s?\b|\bfor free\b|\bfree\?|\bfree to use\b`,
   ].join("|"),
 );
