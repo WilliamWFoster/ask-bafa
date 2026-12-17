@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm test",
     "snapshot": "node scripts/snapshot.mjs",
-    "eval:live": "tsx scripts/eval-live.ts"
+    "eval:live": "tsx scripts/eval-live.ts",
+    "ask": "tsx scripts/ask.ts"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
