@@ -23,6 +23,8 @@ export type Answer = {
   links: Citation[];
   /** A1 part 4: two or three follow-up questions. Any tool named comes from a cited record. */
   next: FollowUp[];
+  /** L13 age lines, also kept in `text`: shown with the four parts so a parts-only page keeps them. */
+  warnings: string[];
   citations: Citation[];
   /** A = code only, B = hybrid, C = model for every question. */
   path: "A" | "B" | "C";
@@ -197,7 +199,11 @@ export async function answer(question: string, opts: Opts = {}): Promise<Answer>
   const copied = new Date(`${SNAPSHOT.date}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
   const line = `BAFA's data was copied on ${copied}. Check the vendor's own page before you decide.`;
   // A reply ending in a colon introduces its links, so the line goes first there.
-  return { ...result, text: result.text.trim().endsWith(":") ? `${line} ${result.text}` : `${result.text} ${line}` };
+  return {
+    ...result,
+    text: result.text.trim().endsWith(":") ? `${line} ${result.text}` : `${result.text} ${line}`,
+    warnings: [...result.warnings, line],
+  };
 }
 
 async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links">> {
@@ -211,6 +217,7 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
       text: "Ask BAFA describes what Best AI for Advisors' directory says about AI tools. It does not give investment, legal or compliance advice.",
       lead: "Ask BAFA describes what Best AI for Advisors' directory says about AI tools.",
       proof: [],
+      warnings: [],
       next: CONTEXT_NEXT,
       citations: [{ label: "How Best AI for Advisors reviews tools", url: `${SITE}/methodology/` }],
       path: "A",
@@ -227,6 +234,7 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
       text: "Tell me a bit more: which tool, or what kind of tool (for example a CRM or a meeting notetaker)? You can also talk it through on a free call:",
       lead: "Tell me a bit more: which tool, or what kind of tool (for example a CRM or a meeting notetaker)?",
       proof: [],
+      warnings: [],
       next: CONTEXT_NEXT,
       citations: [TALK],
       path: "A",
@@ -242,6 +250,7 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
       text: "Not found: BAFA's records don't answer this yet. You can talk it through on a free call:",
       lead: "Not found: BAFA's records don't answer this yet.",
       proof: [],
+      warnings: [],
       next: CONTEXT_NEXT,
       citations: [TALK],
       path: "A",
@@ -291,6 +300,7 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
           text: "Ask BAFA could not check this answer. See these pages instead:",
           lead: "Ask BAFA could not check this answer.",
           proof: [],
+          warnings: [],
           next: costNext(named),
           citations: [...named.map((t) => linkFor[`tool:${t.slug}`]), TALK],
           path: "C",
@@ -305,12 +315,13 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
         .map((r) => r.id.slice("pricing:".length))
         .filter((slug) => daysOld(asOfIso(slug), opts.today ?? new Date()) > 90)
         .filter((slug) => (JSON.stringify(extraFor(slug)).match(PRICE) ?? []).some((p) => quoted.has(p)))
-        .map((slug) => ` Price checked ${asOfLabel(slug)}; it may have changed.`);
+        .map((slug) => `Price checked ${asOfLabel(slug)}; it may have changed.`);
       return {
         kind: parsed.notFound ? "not found" : "answer",
-        text: parsed.answer + stale.join(""),
+        text: [parsed.answer, ...stale].join(" "),
         lead: parsed.answer,
         proof: [],
+        warnings: stale,
         // Only tools whose records were cited, in the order cited.
         next: ids.length > 0 ? costNext([...new Set(ids.map((id) => id.split(":")[1]))].flatMap((slug) => tools.filter((t) => t.slug === slug))) : CONTEXT_NEXT,
         // A3: a not-found reply offers /talk/.
@@ -327,6 +338,7 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
       text: "Not found: Ask BAFA can't answer this from BAFA's records yet. These pages cover the tools you named, or talk it through on a free call:",
       lead: "Not found: Ask BAFA can't answer this from BAFA's records yet.",
       proof: [],
+      warnings: [],
       next: costNext(named),
       citations: [...named.map((t) => ({ label: `${t.name} on Best AI for Advisors`, url: `${SITE}${toolHref("tools", t.slug)}` })), TALK],
       path: "A",
@@ -347,11 +359,11 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
   const plans = extra.plans
     .map((p) => `${p.name}: ${p.price}${p.note ? ` (${p.note})` : ""}`)
     .join("; ");
+  // L13: a price checked more than 90 days ago may have changed. Never refuse because of age.
+  const stale = !unpublished && daysOld(asOfIso(tool.slug), opts.today ?? new Date()) > 90 ? [`Price checked ${checked}; it may have changed.`] : [];
   const text = unpublished
     ? `${tool.name} pricing: not found. ${tool.name} does not publish a price on its site, as checked on ${checked}. Contact ${tool.name} for a quote.`
-    : `${tool.name} pricing, from ${sourceName} as checked on ${checked}: ${plans}.` +
-      // L13: a price checked more than 90 days ago may have changed. Never refuse because of age.
-      (daysOld(asOfIso(tool.slug), opts.today ?? new Date()) > 90 ? ` Price checked ${checked}; it may have changed.` : "");
+    : [`${tool.name} pricing, from ${sourceName} as checked on ${checked}: ${plans}.`, ...stale].join(" ");
 
   // A1 part 1 templates: Claude's drafts until William writes his own.
   const lead = unpublished
@@ -362,6 +374,7 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
     kind: "answer",
     text,
     lead,
+    warnings: stale,
     // Only the vendor's own plan lines; pricing notes stay out until William folds them in (Dec 16, 2026).
     proof: extra.plans
       .filter(() => !unpublished)
