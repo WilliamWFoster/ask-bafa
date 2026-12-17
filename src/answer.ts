@@ -120,6 +120,12 @@ export const FAMILIES: Record<string, string> = {
   wealthbox: "wealthbox-ai-notetaker",
 };
 
+/**
+ * L8: tool names that are everyday words or phrases (ENGINEERING.md lists the verifier's false
+ * blocks for the same words). "advisor-websites" is also a category word.
+ */
+export const COMMON_WORDS = new Set(["jump", "vise", "buffer", "fathom", "otter", "warrant", "advisor-websites"]);
+
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** The words the asker typed for this tool, in their own casing. */
 function typedName(question: string, t: (typeof tools)[number]) {
@@ -130,7 +136,7 @@ function typedName(question: string, t: (typeof tools)[number]) {
   return undefined;
 }
 
-/** L8: part 1 says which tool a family name was read as; the sibling becomes a button. */
+/** L8: part 1 says which tool a family name or common word was read as; a sibling becomes a button. */
 function readNames(question: string, result: Answer): Answer {
   if (result.kind === "declined" || result.kind === "needs context") return result;
   const named = findTools(question.toLowerCase());
@@ -139,10 +145,10 @@ function readNames(question: string, result: Answer): Answer {
   for (const t of named) {
     const sibling = tools.find((s) => s.slug === FAMILIES[t.slug]);
     const said = typedName(question, t);
-    if (!sibling || !said || named.includes(sibling)) continue;
+    if (!said || (sibling ? named.includes(sibling) : !COMMON_WORDS.has(t.slug))) continue;
     const short = categories.find((c) => c.slug === t.category)?.short ?? t.category;
     lines.push(`Reading "${said}" as ${t.name}, from BAFA's ${short} list.`);
-    buttons.push({ label: `Did you mean ${sibling.name}?`, question: question.replace(said, sibling.name) });
+    if (sibling) buttons.push({ label: `Did you mean ${sibling.name}?`, question: question.replace(said, sibling.name) });
   }
   if (lines.length === 0) return result;
   const reading = lines.join(" ");
