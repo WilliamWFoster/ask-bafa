@@ -11,6 +11,8 @@ export type Answer = {
   /** Counted apart in evals and logs (A3): "needs context" is not "not found". */
   kind: "answer" | "not found" | "needs context" | "declined";
   text: string;
+  /** A1 part 1: the straight answer in one friendly sentence. On path C the model writes it. */
+  lead: string;
   citations: Citation[];
   /** A = code only, B = hybrid, C = model for every question. */
   path: "A" | "B" | "C";
@@ -142,6 +144,7 @@ async function reply(question: string, opts: Opts): Promise<Answer> {
     return {
       kind: "declined",
       text: "Ask BAFA describes what Best AI for Advisors' directory says about AI tools. It does not give investment, legal or compliance advice.",
+      lead: "Ask BAFA describes what Best AI for Advisors' directory says about AI tools.",
       citations: [{ label: "How Best AI for Advisors reviews tools", url: `${SITE}/methodology/` }],
       path: "A",
       costUsd: 0,
@@ -155,6 +158,7 @@ async function reply(question: string, opts: Opts): Promise<Answer> {
     return {
       kind: "needs context",
       text: "Tell me a bit more: which tool, or what kind of tool (for example a CRM or a meeting notetaker)? You can also talk it through on a free call:",
+      lead: "Tell me a bit more: which tool, or what kind of tool (for example a CRM or a meeting notetaker)?",
       citations: [TALK],
       path: "A",
       costUsd: 0,
@@ -167,6 +171,7 @@ async function reply(question: string, opts: Opts): Promise<Answer> {
     return {
       kind: "not found",
       text: "Not found: BAFA's records don't answer this yet. You can talk it through on a free call:",
+      lead: "Not found: BAFA's records don't answer this yet.",
       citations: [TALK],
       path: "A",
       costUsd: 0,
@@ -213,6 +218,7 @@ async function reply(question: string, opts: Opts): Promise<Answer> {
         return {
           kind: "not found",
           text: "Ask BAFA could not check this answer. See these pages instead:",
+          lead: "Ask BAFA could not check this answer.",
           citations: named.map((t) => linkFor[`tool:${t.slug}`]),
           path: "C",
           costUsd: spentUsd,
@@ -222,6 +228,7 @@ async function reply(question: string, opts: Opts): Promise<Answer> {
       return {
         kind: parsed.notFound ? "not found" : "answer",
         text: parsed.answer,
+        lead: parsed.answer,
         citations: ids.flatMap((id) => linkFor[id] ?? []),
         path: "C",
         costUsd: spentUsd,
@@ -233,6 +240,7 @@ async function reply(question: string, opts: Opts): Promise<Answer> {
     return {
       kind: "not found",
       text: "Not found: Ask BAFA can't answer this from BAFA's records yet. These pages cover the tools you named, or talk it through on a free call:",
+      lead: "Not found: Ask BAFA can't answer this from BAFA's records yet.",
       citations: [...named.map((t) => ({ label: `${t.name} on Best AI for Advisors`, url: `${SITE}${toolHref("tools", t.slug)}` })), TALK],
       path: "A",
       costUsd: spentUsd,
@@ -258,9 +266,15 @@ async function reply(question: string, opts: Opts): Promise<Answer> {
       // L13: a price checked more than 90 days ago may have changed. Never refuse because of age.
       (daysOld(asOfIso(tool.slug), opts.today ?? new Date()) > 90 ? ` Price checked ${checked}; it may have changed.` : "");
 
+  // A1 part 1 templates: Claude's drafts until William writes his own.
+  const lead = unpublished
+    ? `${tool.name} doesn't publish its prices, so you'll need to ask ${tool.name} for a quote.`
+    : `Yes, ${tool.name} publishes its prices. Here they are as BAFA last checked them.`;
+
   return {
     kind: "answer",
     text,
+    lead,
     citations: [
       { label: `${tool.name} on Best AI for Advisors`, url: `${SITE}${toolHref("tools", tool.slug)}` },
       { label: sourceName, url: extra.source },
