@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answer } from "../src/answer";
+import { answer, type Generate } from "../src/answer";
 import { SNAPSHOT } from "../snapshot/meta";
 import { asOfIso, asOfLabel } from "../snapshot/data/pricing";
 
@@ -15,6 +15,27 @@ describe("answer: age warnings (L13)", () => {
     expect(day90.text).not.toContain("may have changed");
     expect(day91.kind).toBe("answer");
     expect(day91.text).toContain("$");
+    expect(day91.text).toContain(`checked ${asOfLabel("zocks")}; it may have changed`);
+  });
+});
+
+// L13 on path C (William, Dec 16, 2026: "Yes, in piece 2"): when the model quotes a "$" price
+// from a cited pricing record checked more than 90 days ago, code adds the same line.
+describe("answer: age warnings on the AI path (L13)", () => {
+  const generate: Generate = async () => ({
+    text: JSON.stringify({ answer: "Zocks Essentials is $67/user/month billed annually.", recordIds: ["pricing:zocks"], notFound: false }),
+    inputTokens: 1,
+    outputTokens: 1,
+  });
+
+  it("warns that a quoted price checked more than 90 days ago may have changed", async () => {
+    const [y, m, d] = asOfIso("zocks").split("-").map(Number);
+    const day90 = await answer("What does Zocks cost?", { generate, today: new Date(y, m - 1, d + 90) });
+    const day91 = await answer("What does Zocks cost?", { generate, today: new Date(y, m - 1, d + 91) });
+
+    expect(day90.path).toBe("C");
+    expect(day90.text).not.toContain("may have changed");
+    expect(day91.path).toBe("C");
     expect(day91.text).toContain(`checked ${asOfLabel("zocks")}; it may have changed`);
   });
 });

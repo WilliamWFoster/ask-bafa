@@ -250,9 +250,17 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
           latencyMs: performance.now() - start,
         };
       }
+      // L13: a "$" price quoted from a cited pricing record checked more than 90 days ago may have changed.
+      const quoted = new Set(parsed.answer.match(PRICE) ?? []);
+      const stale = cited
+        .filter((r) => r.id.startsWith("pricing:"))
+        .map((r) => r.id.slice("pricing:".length))
+        .filter((slug) => daysOld(asOfIso(slug), opts.today ?? new Date()) > 90)
+        .filter((slug) => (JSON.stringify(extraFor(slug)).match(PRICE) ?? []).some((p) => quoted.has(p)))
+        .map((slug) => ` Price checked ${asOfLabel(slug)}; it may have changed.`);
       return {
         kind: parsed.notFound ? "not found" : "answer",
-        text: parsed.answer,
+        text: parsed.answer + stale.join(""),
         lead: parsed.answer,
         proof: [],
         // Only tools whose records were cited, in the order cited.
