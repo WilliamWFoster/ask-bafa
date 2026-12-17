@@ -44,6 +44,27 @@ describe("answer: part 2, the proof (A1, L13)", () => {
     }));
   });
 
+  // Second review fix 5 (William, Dec 16, 2026): on path C, each "$" price the model quotes is
+  // shown as the plan line it came from, with that record's check date (L13).
+  it("quotes the plan behind each price the model uses on the AI path", async () => {
+    const generate: Generate = async () => ({
+      text: JSON.stringify({ answer: "Zocks Essentials is $67/user/month billed annually.", recordIds: ["tool:zocks", "pricing:zocks"], notFound: false }),
+      inputTokens: 1,
+      outputTokens: 1,
+    });
+
+    const result = await answer("What does Zocks cost?", { generate });
+
+    expect(result.proof).toEqual([
+      {
+        quote: "Essentials: $67/user/month billed annually or $80 monthly",
+        recordId: "pricing:zocks",
+        checked: "November 26, 2026",
+        url: "https://www.zocks.io/pricing",
+      },
+    ]);
+  });
+
   it("quotes nothing when the vendor publishes no price", async () => {
     expect((await answer("How much is Addepar?")).proof).toEqual([]);
   });
