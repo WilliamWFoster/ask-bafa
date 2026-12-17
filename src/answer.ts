@@ -303,8 +303,10 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
   }
 
   // L18/L19: Tier 1 questions are answered by code alone, even when a model is passed.
+  // L2 first: security, then approval (item 9).
+  if (COMPLIANCE.test(q)) return quoteSearch(tool, TIER1, start, true);
   const topic = TIER1.find((t) => t.question.test(q));
-  if (topic) return quoteSearch(tool, topic, start);
+  if (topic) return quoteSearch(tool, [topic], start);
 
   let spentUsd = 0; // a model call that fell back to code was still paid for
   // AI path (design C): only when a model adapter is passed (S3).
@@ -482,7 +484,13 @@ const TIER1 = [
 
 const sentencesOf = (s: string | undefined) => (s ?? "").split(/(?<=[.!?])\s+(?=[A-Z"])/).filter(Boolean);
 
-function quoteSearch(tool: (typeof tools)[number], topic: (typeof TIER1)[number], start: number): Omit<Answer, "links"> {
+/** L2 (William, Dec 15, 2026): compliance words take the code path only, even when a model is passed. */
+const COMPLIANCE = /\b(?:compliant|compliance|sec|finra|reg s-p|approved|allowed|audit)\b/;
+const COMPLIANCE_LEAD = "Whether a tool is compliant for your firm is your compliance officer's call. BAFA can't make it, but here's what the vendor says.";
+const CHECKLIST: Citation = { label: "BAFA's AI tool due-diligence checklist", url: `${SITE}/ai-tool-checklist/` };
+
+/** Quotes for each topic in order, up to three; `compliance` adds the L2 template and checklist link. */
+function quoteSearch(tool: (typeof tools)[number], topics: (typeof TIER1)[number][], start: number, compliance = false): Omit<Answer, "links"> {
   const x = extraFor(tool.slug);
   const copied = new Date(`${SNAPSHOT.date}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
   const page: Citation = { label: `${tool.name} on Best AI for Advisors`, url: `${SITE}${toolHref("tools", tool.slug)}` };
@@ -491,22 +499,27 @@ function quoteSearch(tool: (typeof tools)[number], topic: (typeof TIER1)[number]
     ...[tool.oneLine, tool.details].flatMap(sentencesOf).map((quote) => ({ quote, recordId: `tool:${tool.slug}`, checked: copied, url: page.url })),
     ...(x?.highlights ?? []).map((quote) => ({ quote, recordId: `pricing:${tool.slug}`, checked: asOfLabel(tool.slug), url: x!.source })),
   ];
-  const proof = units.filter((u) => topic.sentence.test(u.quote.replace(topic.notAbout, ""))).slice(0, 3);
+  const proof = [...new Set(topics.flatMap((t) => units.filter((u) => t.sentence.test(u.quote.replace(t.notAbout, "")))))].slice(0, 3);
+  const about = topics.map((t) => t.about).join(" or ");
   const next = [ask(`What is ${tool.name} best for?`), ask(`What does ${tool.name} cost?`)];
+  const extraLinks = compliance ? [CHECKLIST] : [];
   const base = { warnings: [], next, path: "A" as const, costUsd: 0, latencyMs: performance.now() - start };
   if (proof.length === 0) {
-    const lead = `BAFA's record of ${tool.name} doesn't mention ${topic.about}. Ask ${tool.name} directly.`;
-    return { ...base, kind: "not found", lead, text: `${lead} You can also talk it through on a free call:`, proof, citations: [page, TALK] };
+    const missing = `BAFA's record of ${tool.name} doesn't mention ${about}. Ask ${tool.name} directly.`;
+    const lead = compliance ? COMPLIANCE_LEAD : missing;
+    const text = `${compliance ? `${COMPLIANCE_LEAD} ${missing}` : missing} You can also talk it through on a free call:`;
+    return { ...base, kind: "not found", lead, text, proof, citations: [page, ...extraLinks, TALK] };
   }
   const sources = proof.some((p) => p.recordId.startsWith("pricing:")) && x ? [{ label: x.sourceLabel ?? `${tool.name}'s website`, url: x.source }] : [];
+  const quoted = `From BAFA's record of ${tool.name}, copied on ${copied}: ${proof.map((p) => `"${p.quote}"`).join(" ")}`;
   return {
     ...base,
     kind: "answer",
     // A1 part 1 template: Claude's draft. Never "yes" in Ask BAFA's own words (L18).
-    lead: `Here's what BAFA's record of ${tool.name} says about ${topic.about}, quoted as written.`,
-    text: `From BAFA's record of ${tool.name}, copied on ${copied}: ${proof.map((p) => `"${p.quote}"`).join(" ")}`,
+    lead: compliance ? COMPLIANCE_LEAD : `Here's what BAFA's record of ${tool.name} says about ${about}, quoted as written.`,
+    text: compliance ? `${COMPLIANCE_LEAD} ${quoted}` : quoted,
     proof,
-    citations: [page, ...sources],
+    citations: [page, ...extraLinks, ...sources],
   };
 }
 
@@ -522,6 +535,8 @@ function backedBy(cited: { id: string }[], answerText: string) {
   const allowed = new Set([...cited.map((r) => r.id.split(":")[1]), ...findTools(citedText).map((t) => t.slug)]);
   const citedPrices = new Set(citedText.match(PRICE) ?? []);
   return (
+    // L2 item 8: these words only inside a quoted sentence, never in Ask BAFA's own words.
+    !/\bcompliant\b|\b(?:sec|finra)-approved\b/i.test(answerText.replace(/"[^"]*"|“[^”]*”/g, "")) &&
     findTools(answerText.toLowerCase(), false).every((t) => allowed.has(t.slug)) &&
     (answerText.match(PRICE) ?? []).every((p) => citedPrices.has(p))
   );
