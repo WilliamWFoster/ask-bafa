@@ -32,6 +32,12 @@ describe("answer: which questions are price questions, code path", () => {
     "How much time does Zocks save?",
     "How does Altruist calculate advisory fees?",
     "Can Altruist bill management fees?",
+    // Second review fix 2 (William, Dec 16, 2026: "Yes, 1-7"): phrasings the blocklist missed.
+    "How much does Zocks save?",
+    "Can Altruist bill my fees?",
+    "Does Altruist handle fee schedules?",
+    "Does Altruist track cost-basis?",
+    "Does Zocks free up time?",
   ])("does not quote prices for %s", async (question) => {
     const result = await answer(question);
 

@@ -81,13 +81,21 @@ const CONTEXT_NEXT: FollowUp[] = [ask("Which meeting notetaker works with my CRM
 const costNext = (ts: { name: string }[]) => ts.slice(0, 2).map((t) => ask(`What does ${t.name} cost?`));
 const INVESTMENT_ADVICE = /\bstocks?\b/;
 /**
- * Seam 5 and review fix 2 (William, Dec 16, 2026): the code path quotes prices only for these
- * questions. Not "plan" (financial plans, 529 plans), "cost basis", "fee-only", "fee-based",
- * "fee billing" or "tax-free". Review fix 4: not "how much time" (only "how much is/does/for..."),
- * and not the advisor's own fees ("advisory fees", "management fees").
+ * Seam 5 (William, Dec 16, 2026): the code path quotes prices only for price questions. Second
+ * review fix 2: a list of phrasings that count, not a list of phrases that don't, so a missed
+ * phrasing fails safe (a "not found" reply with the tool's page, never a wrong price).
+ * Not "cost basis"/"cost-basis", "fee-only", "advisory fees", "how much time", "free up" or "529 plans".
  */
-const PRICE_QUESTION =
-  /\b(?:costs?(?! basis)|prices?|priced|pricing|how much(?= (?:is|are|does|do|will|would|for|per|to)\b)|expensive|cheap(?:er|est)?|(?<![-\w])free|(?<!(?:advisory|management|aum|client|planning) )fees?(?![- ]?(?:only|based)\b| billing))\b/;
+const PRICE_QUESTION = new RegExp(
+  [
+    String.raw`\bcosts?\b(?![- ]basis)`,
+    String.raw`\b(?:prices?|priced|pricing|expensive|cheap(?:er|est)?)\b`,
+    String.raw`\bhow much (?:is|are|for)\b`,
+    String.raw`\b(?:charges?|charged)\b`,
+    String.raw`\bwhat fees?\b|\bfees? (?:does|do|for)\b`,
+    String.raw`\bfree (?:plan|trial|version|tier|option)s?\b|\bfor free\b|\bfree\?|\bfree to use\b`,
+  ].join("|"),
+);
 
 /**
  * Category words (seam 6, William, Dec 16, 2026): a fixed list per category slug in
