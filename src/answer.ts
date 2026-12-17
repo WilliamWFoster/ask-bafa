@@ -124,7 +124,7 @@ export const FAMILIES: Record<string, string> = {
  * L8: tool names that are everyday words or phrases (ENGINEERING.md lists the verifier's false
  * blocks for the same words). "advisor-websites" is also a category word.
  */
-export const COMMON_WORDS = new Set(["jump", "vise", "buffer", "fathom", "otter", "warrant", "advisor-websites"]);
+export const COMMON_WORDS = new Set(["jump", "vise", "buffer", "fathom", "otter", "warrant", "trust-and-will", "advisor-websites"]);
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** The words the asker typed for this tool, in their own casing. */

@@ -22,6 +22,8 @@ describe("answer: common-word names (L8)", () => {
     ["How much is Jump?", 'Reading "Jump" as Jump, from BAFA\'s meeting notes list. '],
     ["What does Vise cost?", 'Reading "Vise" as Vise, from BAFA\'s portfolio analytics and proposals list. '],
     // "Advisor websites" is both a category word and the tool Advisor Websites (handoff, Dec 16).
+    // Review fix 2 (William, Dec 16, 2026): "trust and will" is an everyday phrase (ENGINEERING.md).
+    ["How much does a trust and will cost?", 'Reading "trust and will" as Trust & Will, from BAFA\'s tax return and document analysis list. '],
     ["What do advisor websites cost?", 'Reading "advisor websites" as Advisor Websites, from BAFA\'s advisor websites list. '],
   ])("says which tool '%s' was read as, with no sibling button", async (question, reading) => {
     const result = await answer(question);
