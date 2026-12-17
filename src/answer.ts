@@ -7,6 +7,8 @@ import { SNAPSHOT } from "../snapshot/meta";
 
 export type Citation = { label: string; url: string };
 export type Proof = { quote: string; recordId: string; checked: string; url: string };
+/** A follow-up button: its label, and the complete question it asks (single-turn, A2/L15). */
+export type FollowUp = { label: string; question: string };
 
 export type Answer = {
   /** Counted apart in evals and logs (A3): "needs context" is not "not found". */
@@ -18,6 +20,8 @@ export type Answer = {
   proof: Proof[];
   /** A1 part 3: one or two BAFA pages that cover it; /talk/ stays when the reply offers it (A3). */
   links: Citation[];
+  /** A1 part 4: two or three follow-up questions. Any tool named comes from a cited record. */
+  next: FollowUp[];
   citations: Citation[];
   /** A = code only, B = hybrid, C = model for every question. */
   path: "A" | "B" | "C";
@@ -68,6 +72,10 @@ function pick<T extends object, K extends keyof T>(obj: T, keys: readonly K[]) {
 
 const SITE = "https://bestaiforadvisors.com";
 const TALK: Citation = { label: "Talk with Best AI for Advisors (free call)", url: `${SITE}/talk/` };
+const ask = (question: string): FollowUp => ({ label: question, question });
+/** A3: buttons that ask for context use category words only, never a tool name. */
+const CONTEXT_NEXT: FollowUp[] = [ask("Which meeting notetaker works with my CRM?"), ask("What does a CRM for advisors cost?")];
+const costNext = (ts: { name: string }[]) => ts.slice(0, 2).map((t) => ask(`What does ${t.name} cost?`));
 const INVESTMENT_ADVICE = /\bstocks?\b/;
 /**
  * Seam 5 and review fix 2 (William, Dec 16, 2026): the code path quotes prices only for these
@@ -155,6 +163,7 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
       text: "Ask BAFA describes what Best AI for Advisors' directory says about AI tools. It does not give investment, legal or compliance advice.",
       lead: "Ask BAFA describes what Best AI for Advisors' directory says about AI tools.",
       proof: [],
+      next: CONTEXT_NEXT,
       citations: [{ label: "How Best AI for Advisors reviews tools", url: `${SITE}/methodology/` }],
       path: "A",
       costUsd: 0,
@@ -170,6 +179,7 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
       text: "Tell me a bit more: which tool, or what kind of tool (for example a CRM or a meeting notetaker)? You can also talk it through on a free call:",
       lead: "Tell me a bit more: which tool, or what kind of tool (for example a CRM or a meeting notetaker)?",
       proof: [],
+      next: CONTEXT_NEXT,
       citations: [TALK],
       path: "A",
       costUsd: 0,
@@ -184,6 +194,7 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
       text: "Not found: BAFA's records don't answer this yet. You can talk it through on a free call:",
       lead: "Not found: BAFA's records don't answer this yet.",
       proof: [],
+      next: CONTEXT_NEXT,
       citations: [TALK],
       path: "A",
       costUsd: 0,
@@ -232,6 +243,7 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
           text: "Ask BAFA could not check this answer. See these pages instead:",
           lead: "Ask BAFA could not check this answer.",
           proof: [],
+          next: costNext(named),
           citations: named.map((t) => linkFor[`tool:${t.slug}`]),
           path: "C",
           costUsd: spentUsd,
@@ -243,6 +255,8 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
         text: parsed.answer,
         lead: parsed.answer,
         proof: [],
+        // Only tools whose records were cited, in the order cited.
+        next: ids.length > 0 ? costNext([...new Set(ids.map((id) => id.split(":")[1]))].flatMap((slug) => tools.filter((t) => t.slug === slug))) : CONTEXT_NEXT,
         citations: ids.flatMap((id) => linkFor[id] ?? []),
         path: "C",
         costUsd: spentUsd,
@@ -256,6 +270,7 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
       text: "Not found: Ask BAFA can't answer this from BAFA's records yet. These pages cover the tools you named, or talk it through on a free call:",
       lead: "Not found: Ask BAFA can't answer this from BAFA's records yet.",
       proof: [],
+      next: costNext(named),
       citations: [...named.map((t) => ({ label: `${t.name} on Best AI for Advisors`, url: `${SITE}${toolHref("tools", t.slug)}` })), TALK],
       path: "A",
       costUsd: spentUsd,
@@ -294,6 +309,8 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
     proof: extra.plans
       .filter(() => !unpublished)
       .map((p) => ({ quote: `${p.name}: ${p.price}`, recordId: `pricing:${tool.slug}`, checked, url: p.source ?? extra.source })),
+    // The first alternative comes from the cited tool record.
+    next: [ask(`What is ${tool.name} best for?`), ...costNext(tools.filter((t) => t.slug === tool.alternatives[0]))],
     citations: [
       { label: `${tool.name} on Best AI for Advisors`, url: `${SITE}${toolHref("tools", tool.slug)}` },
       { label: sourceName, url: extra.source },

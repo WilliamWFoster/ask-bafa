@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { answer } from "../src/answer";
+import { answer, type Generate } from "../src/answer";
+import { tools } from "../snapshot/data/tools";
 
 // A1 (William, Dec 15, 2026): every answer has four parts, added one field at a time (seam 2).
 // Part 1 sentences are Claude's drafts until William writes his own (handoff 2026-12-16 16:22).
@@ -66,5 +67,39 @@ describe("answer: part 3, where to go on BAFA (A1)", () => {
     const result = await answer("Does Wealthbox work with GRworks?");
 
     expect(result.links.map((l) => l.url)).toEqual(["https://bestaiforadvisors.com/tools/wealthbox/", TALK]);
+  });
+});
+
+// A1 part 4: two or three follow-up questions as buttons, each a complete new question (A2, L15).
+// Context prompts are always safe; any tool they name must come from a cited record. A3: the
+// needs-context buttons use category words only.
+describe("answer: part 4, what to ask next (A1)", () => {
+  const toolsNamedIn = (text: string) =>
+    tools.filter((t) => new RegExp(`(?<![a-z0-9])${t.name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z0-9])`).test(text.toLowerCase())).map((t) => t.slug);
+
+  it("suggests the tool's best use and its first listed alternative after a price answer", async () => {
+    // Zocks's record lists alternatives ["jump", "zeplyn", "finmate"].
+    const result = await answer("What does Zocks cost?");
+
+    expect(result.next.map((n) => n.question)).toEqual(["What is Zocks best for?", "What does Jump cost?"]);
+  });
+
+  it("suggests category questions that name no tool after a needs-context reply", async () => {
+    const result = await answer("What should I focus on this year?");
+
+    expect(result.next.length).toBeGreaterThanOrEqual(2);
+    for (const n of result.next) expect(toolsNamedIn(n.question)).toEqual([]);
+  });
+
+  it("names only cited tools on the AI path", async () => {
+    const generate: Generate = async () => ({
+      text: JSON.stringify({ answer: "GRworks says it launches workflows in Wealthbox.", recordIds: ["tool:greminders", "tool:wealthbox"], notFound: false }),
+      inputTokens: 1,
+      outputTokens: 1,
+    });
+
+    const result = await answer("Can Wealthbox and GRworks assign tasks for us?", { generate });
+
+    expect(result.next.map((n) => n.question)).toEqual(["What does GRworks cost?", "What does Wealthbox cost?"]);
   });
 });
