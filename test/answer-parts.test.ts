@@ -93,13 +93,14 @@ describe("answer: part 4, what to ask next (A1)", () => {
 
   it("names only cited tools on the AI path", async () => {
     const generate: Generate = async () => ({
-      text: JSON.stringify({ answer: "GRworks says it launches workflows in Wealthbox.", recordIds: ["tool:greminders", "tool:wealthbox"], notFound: false }),
+      text: JSON.stringify({ answer: "Zocks and Finmate AI both write meeting summaries.", recordIds: ["tool:zocks", "tool:finmate"], notFound: false }),
       inputTokens: 1,
       outputTokens: 1,
     });
 
-    const result = await answer("Can Wealthbox and GRworks assign tasks for us?", { generate });
+    // Neither name is a family name or a common word, so L8 adds no button here.
+    const result = await answer("Do Finmate and Zocks both write meeting summaries?", { generate });
 
-    expect(result.next.map((n) => n.question)).toEqual(["What does GRworks cost?", "What does Wealthbox cost?"]);
+    expect(result.next.map((n) => n.question)).toEqual(["What does Zocks cost?", "What does Finmate AI cost?"]);
   });
 });

@@ -1,4 +1,5 @@
 import { tools } from "../snapshot/data/tools";
+import { categories } from "../snapshot/data/categories";
 import { asOfIso, asOfLabel, extraFor } from "../snapshot/data/pricing";
 import { toolHref } from "../snapshot/data/consolidation";
 import { costUsd } from "./prices";
@@ -109,6 +110,45 @@ function namesCategory(q: string) {
   );
 }
 
+/**
+ * L8 (William, Dec 15, 2026): a short name that is also the start of a sibling tool's name.
+ * Fixed in code; a test built from the records fails when a new clash appears.
+ */
+export const FAMILIES: Record<string, string> = {
+  claude: "claude-for-financial-advisors",
+  orion: "orion-risk-intelligence",
+  wealthbox: "wealthbox-ai-notetaker",
+};
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** The words the asker typed for this tool, in their own casing. */
+function typedName(question: string, t: (typeof tools)[number]) {
+  for (const term of [t.name, t.slug, t.slug.replace(/-/g, " ")]) {
+    const m = new RegExp(`(?<![a-z0-9])${escapeRe(term)}(?![a-z0-9])`, "i").exec(question);
+    if (m) return m[0];
+  }
+  return undefined;
+}
+
+/** L8: part 1 says which tool a family name was read as; the sibling becomes a button. */
+function readNames(question: string, result: Answer): Answer {
+  if (result.kind === "declined" || result.kind === "needs context") return result;
+  const named = findTools(question.toLowerCase());
+  const lines: string[] = [];
+  const buttons: FollowUp[] = [];
+  for (const t of named) {
+    const sibling = tools.find((s) => s.slug === FAMILIES[t.slug]);
+    const said = typedName(question, t);
+    if (!sibling || !said || named.includes(sibling)) continue;
+    const short = categories.find((c) => c.slug === t.category)?.short ?? t.category;
+    lines.push(`Reading "${said}" as ${t.name}, from BAFA's ${short} list.`);
+    buttons.push({ label: `Did you mean ${sibling.name}?`, question: question.replace(said, sibling.name) });
+  }
+  if (lines.length === 0) return result;
+  const reading = lines.join(" ");
+  return { ...result, lead: `${reading} ${result.lead}`, next: [...buttons, ...result.next].slice(0, 3) };
+}
+
 /** Multi-word slugs that read as everyday phrases. */
 const PHRASE_SLUGS = new Set(["trust-and-will"]);
 
@@ -139,7 +179,7 @@ function findTools(q: string, phraseRule = true) {
 type Opts = { generate?: Generate; today?: Date };
 
 export async function answer(question: string, opts: Opts = {}): Promise<Answer> {
-  const result = { ...(await reply(question, opts)), links: [] as Citation[] };
+  const result = readNames(question, { ...(await reply(question, opts)), links: [] as Citation[] });
   const site = result.citations.filter((c) => c.url.startsWith(`${SITE}/`));
   const talk = site.find((c) => c.url === TALK.url);
   const pages = site.filter((c) => c !== talk);
