@@ -69,6 +69,13 @@ describe("answer: which questions are price questions, code path", () => {
     "How much is Zocks?",
     "How much does Zocks charge?",
     "Does Zocks charge a fee?",
+    // Fifth review fix B (William, Dec 17, 2026: "Yes, all three"): a few more words may sit
+    // between "does" and the verb, and a later "does ... cost" in the question counts too.
+    "What does a Zocks subscription cost?",
+    "What does Zocks's Pro plan cost?",
+    "Does Zocks also charge a setup fee?",
+    "How much does Zocks currently cost?",
+    "Does Zocks work for small firms, and what does it cost?",
   ])(
     "quotes Zocks's plans for %s",
     async (question) => {

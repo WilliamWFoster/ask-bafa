@@ -115,8 +115,12 @@ const PRICE_QUESTION = new RegExp(
  * "does X charge a fee" (fourth review fix 1). The words between "does" and the verb must be
  * the named tools' names and a few fillers, so "does X lower my compliance cost" is not price.
  */
-const ASKED_VERB = /\b(?:does|do|did|will|would)\s+(.{1,80}?)\s+(?:cost|charge)\b(?![- ]basis)/;
-const SUBJECT_FILLER = /^(?:\s|\b(?:and|or|it|they|the|a|an|each|both|plans?)\b)*$/;
+const AUX = String.raw`\b(?:does|do|did|will|would)\b`;
+// Fifth review fix B: the subject never runs past a second "does", so a later "what does it cost" counts.
+const ASKED_VERB = new RegExp(String.raw`${AUX}\s+((?:(?!${AUX}).){1,80}?)\s+(?:cost|charge)\b(?![- ]basis)`);
+const SUBJECT_FILLER = new RegExp(
+  String.raw`^(?:\s|['’]s\b|\b\w+ (?:plan|tier)s?\b|\b(?:and|or|it|they|the|a|an|each|both|plans?|tiers?|also|still|currently|now|subscriptions?|licen[cs]es?|seats?|users?)\b)*$`,
+);
 function isPriceQuestion(q: string, named: { name: string; slug: string }[]): boolean {
   if (PRICE_QUESTION.test(q)) return true;
   const m = q.match(ASKED_VERB);
