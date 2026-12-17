@@ -126,7 +126,7 @@ function isPriceQuestion(q: string, named: { name: string; slug: string }[]): bo
   const m = q.match(ASKED_VERB);
   if (!m) return false;
   let subject = m[1];
-  for (const t of named) for (const term of [t.name, t.slug, t.slug.replace(/-/g, " ")]) subject = subject.split(term.toLowerCase()).join(" ");
+  for (const t of named) for (const term of [t.name, t.slug, t.slug.replace(/-/g, " ")]) subject = subject.replace(wholeWord(term.toLowerCase(), "g"), " ");
   return SUBJECT_FILLER.test(subject);
 }
 

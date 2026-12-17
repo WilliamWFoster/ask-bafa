@@ -55,6 +55,9 @@ describe("answer: which questions are price questions, code path", () => {
     "Is there a charge for exporting data from Zocks?",
     "What is the cost of Zocks?",
     "Is there a charge for Zocks?",
+    // Fifth review fix C (William, Dec 17, 2026: "Yes, all three"): a tool's name is removed only
+    // as a whole word, so "Sofia" is not read as "SOFI" plus "a". Contrived; no real phrasing found.
+    "What does SOFI Sofia cost?",
   ])("does not quote prices for %s", async (question) => {
     const result = await answer(question);
 
