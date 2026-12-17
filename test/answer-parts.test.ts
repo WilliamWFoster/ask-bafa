@@ -46,3 +46,25 @@ describe("answer: part 2, the proof (A1, L13)", () => {
     expect((await answer("How much is Addepar?")).proof).toEqual([]);
   });
 });
+
+// A1 part 3: one or two links to the BAFA pages that cover it. A3: not-found and needs-context
+// replies keep the /talk/ link (free calls).
+describe("answer: part 3, where to go on BAFA (A1)", () => {
+  const TALK = "https://bestaiforadvisors.com/talk/";
+
+  it("links a price answer to the tool's BAFA page only", async () => {
+    const result = await answer("What does Zocks cost?");
+
+    expect(result.links).toEqual([{ label: "Zocks on Best AI for Advisors", url: "https://bestaiforadvisors.com/pricing/zocks/" }]);
+  });
+
+  it("links a needs-context reply to /talk/", async () => {
+    expect((await answer("What should I focus on this year?")).links.map((l) => l.url)).toEqual([TALK]);
+  });
+
+  it("keeps /talk/ within two links when a not-found reply names two tools", async () => {
+    const result = await answer("Does Wealthbox work with GRworks?");
+
+    expect(result.links.map((l) => l.url)).toEqual(["https://bestaiforadvisors.com/tools/wealthbox/", TALK]);
+  });
+});

@@ -16,6 +16,8 @@ export type Answer = {
   lead: string;
   /** A1 part 2: the vendor's words quoted, each with its record ID and its own check date (L13). */
   proof: Proof[];
+  /** A1 part 3: one or two BAFA pages that cover it; /talk/ stays when the reply offers it (A3). */
+  links: Citation[];
   citations: Citation[];
   /** A = code only, B = hybrid, C = model for every question. */
   path: "A" | "B" | "C";
@@ -129,7 +131,11 @@ function findTools(q: string, phraseRule = true) {
 type Opts = { generate?: Generate; today?: Date };
 
 export async function answer(question: string, opts: Opts = {}): Promise<Answer> {
-  const result = await reply(question, opts);
+  const result = { ...(await reply(question, opts)), links: [] as Citation[] };
+  const site = result.citations.filter((c) => c.url.startsWith(`${SITE}/`));
+  const talk = site.find((c) => c.url === TALK.url);
+  const pages = site.filter((c) => c !== talk);
+  result.links = talk ? [...pages.slice(0, 1), talk] : pages.slice(0, 2);
   // L13: past 30 days, every reply says when BAFA's data was copied. Never refuse because of age.
   if (daysOld(SNAPSHOT.date, opts.today ?? new Date()) <= 30) return result;
   const copied = new Date(`${SNAPSHOT.date}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -138,7 +144,7 @@ export async function answer(question: string, opts: Opts = {}): Promise<Answer>
   return { ...result, text: result.text.trim().endsWith(":") ? `${line} ${result.text}` : `${result.text} ${line}` };
 }
 
-async function reply(question: string, opts: Opts): Promise<Answer> {
+async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links">> {
   const start = performance.now();
   const q = question.toLowerCase();
 
