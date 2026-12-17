@@ -104,4 +104,17 @@ describe("answer: part 4, what to ask next (A1)", () => {
 
     expect(result.next.map((n) => n.question)).toEqual(["What does Zocks cost?", "What does Finmate AI cost?"]);
   });
+
+  // Second review fix 7: a tool named in the question but not cited gets no button.
+  it("leaves out a named tool the model did not cite", async () => {
+    const generate: Generate = async () => ({
+      text: JSON.stringify({ answer: "Zocks writes meeting summaries.", recordIds: ["tool:zocks"], notFound: false }),
+      inputTokens: 1,
+      outputTokens: 1,
+    });
+
+    const result = await answer("Do Finmate and Zocks both write meeting summaries?", { generate });
+
+    expect(result.next.map((n) => n.question)).toEqual(["What does Zocks cost?"]);
+  });
 });

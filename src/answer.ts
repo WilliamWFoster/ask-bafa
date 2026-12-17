@@ -147,7 +147,9 @@ function readNames(question: string, result: Answer): Answer {
   const named = findTools(question.toLowerCase());
   const lines: string[] = [];
   const buttons: FollowUp[] = [];
-  for (const t of named) {
+  // Only tools the reply covers (their BAFA page is cited), never one merely typed (hard rule).
+  const covered = (t: (typeof tools)[number]) => result.citations.some((c) => c.url === `${SITE}${toolHref("tools", t.slug)}`);
+  for (const t of named.filter(covered)) {
     const sibling = tools.find((s) => s.slug === FAMILIES[t.slug]);
     const said = typedName(question, t);
     if (!said || (sibling ? named.includes(sibling) : !COMMON_WORDS.has(t.slug))) continue;

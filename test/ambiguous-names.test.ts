@@ -48,6 +48,29 @@ describe("answer: family names, more cases (L8)", () => {
   });
 });
 
+// Second review fix 1 (William, Dec 16, 2026: "Yes, 1-7"): the reading sentence names only tools
+// the reply covers, never a tool named in the question but not cited (hard rule).
+describe("answer: reading sentences name only covered tools (L8)", () => {
+  it("does not read 'Jump' when the code path answers for Zocks", async () => {
+    const result = await answer("What does Jump cost compared to Zocks?");
+
+    expect(result.lead).not.toContain("Jump");
+  });
+
+  it("does not read 'Jump' when the model cites only Redtail", async () => {
+    const generate: Generate = async () => ({
+      text: JSON.stringify({ answer: "Redtail CRM is a CRM for advisors.", recordIds: ["tool:redtail"], notFound: false }),
+      inputTokens: 1,
+      outputTokens: 1,
+    });
+
+    const result = await answer("Does Jump work with Redtail?", { generate });
+
+    expect(result.path).toBe("C");
+    expect(result.lead).not.toContain("Jump");
+  });
+});
+
 describe("answer: common-word names (L8)", () => {
   it.each([
     ["How much is Jump?", 'Reading "Jump" as Jump, from BAFA\'s meeting notes list. '],
