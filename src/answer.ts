@@ -6,6 +6,7 @@ import { daysOld } from "./freshness";
 import { SNAPSHOT } from "../snapshot/meta";
 
 export type Citation = { label: string; url: string };
+export type Proof = { quote: string; recordId: string; checked: string; url: string };
 
 export type Answer = {
   /** Counted apart in evals and logs (A3): "needs context" is not "not found". */
@@ -13,6 +14,8 @@ export type Answer = {
   text: string;
   /** A1 part 1: the straight answer in one friendly sentence. On path C the model writes it. */
   lead: string;
+  /** A1 part 2: the vendor's words quoted, each with its record ID and its own check date (L13). */
+  proof: Proof[];
   citations: Citation[];
   /** A = code only, B = hybrid, C = model for every question. */
   path: "A" | "B" | "C";
@@ -145,6 +148,7 @@ async function reply(question: string, opts: Opts): Promise<Answer> {
       kind: "declined",
       text: "Ask BAFA describes what Best AI for Advisors' directory says about AI tools. It does not give investment, legal or compliance advice.",
       lead: "Ask BAFA describes what Best AI for Advisors' directory says about AI tools.",
+      proof: [],
       citations: [{ label: "How Best AI for Advisors reviews tools", url: `${SITE}/methodology/` }],
       path: "A",
       costUsd: 0,
@@ -159,6 +163,7 @@ async function reply(question: string, opts: Opts): Promise<Answer> {
       kind: "needs context",
       text: "Tell me a bit more: which tool, or what kind of tool (for example a CRM or a meeting notetaker)? You can also talk it through on a free call:",
       lead: "Tell me a bit more: which tool, or what kind of tool (for example a CRM or a meeting notetaker)?",
+      proof: [],
       citations: [TALK],
       path: "A",
       costUsd: 0,
@@ -172,6 +177,7 @@ async function reply(question: string, opts: Opts): Promise<Answer> {
       kind: "not found",
       text: "Not found: BAFA's records don't answer this yet. You can talk it through on a free call:",
       lead: "Not found: BAFA's records don't answer this yet.",
+      proof: [],
       citations: [TALK],
       path: "A",
       costUsd: 0,
@@ -219,6 +225,7 @@ async function reply(question: string, opts: Opts): Promise<Answer> {
           kind: "not found",
           text: "Ask BAFA could not check this answer. See these pages instead:",
           lead: "Ask BAFA could not check this answer.",
+          proof: [],
           citations: named.map((t) => linkFor[`tool:${t.slug}`]),
           path: "C",
           costUsd: spentUsd,
@@ -229,6 +236,7 @@ async function reply(question: string, opts: Opts): Promise<Answer> {
         kind: parsed.notFound ? "not found" : "answer",
         text: parsed.answer,
         lead: parsed.answer,
+        proof: [],
         citations: ids.flatMap((id) => linkFor[id] ?? []),
         path: "C",
         costUsd: spentUsd,
@@ -241,6 +249,7 @@ async function reply(question: string, opts: Opts): Promise<Answer> {
       kind: "not found",
       text: "Not found: Ask BAFA can't answer this from BAFA's records yet. These pages cover the tools you named, or talk it through on a free call:",
       lead: "Not found: Ask BAFA can't answer this from BAFA's records yet.",
+      proof: [],
       citations: [...named.map((t) => ({ label: `${t.name} on Best AI for Advisors`, url: `${SITE}${toolHref("tools", t.slug)}` })), TALK],
       path: "A",
       costUsd: spentUsd,
@@ -275,6 +284,10 @@ async function reply(question: string, opts: Opts): Promise<Answer> {
     kind: "answer",
     text,
     lead,
+    // Only the vendor's own plan lines; pricing notes stay out until William folds them in (Dec 16, 2026).
+    proof: extra.plans
+      .filter(() => !unpublished)
+      .map((p) => ({ quote: `${p.name}: ${p.price}`, recordId: `pricing:${tool.slug}`, checked, url: p.source ?? extra.source })),
     citations: [
       { label: `${tool.name} on Best AI for Advisors`, url: `${SITE}${toolHref("tools", tool.slug)}` },
       { label: sourceName, url: extra.source },
