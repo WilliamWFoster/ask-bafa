@@ -354,7 +354,7 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
   // A1 part 1 templates: Claude's drafts until William writes his own.
   const lead = unpublished
     ? `${tool.name} doesn't publish its prices, so you'll need to ask ${tool.name} for a quote.`
-    : `Yes, ${tool.name} publishes its prices. Here they are as BAFA last checked them.`;
+    : `${tool.name} publishes its prices. Here they are as BAFA last checked them.`;
 
   return {
     kind: "answer",
