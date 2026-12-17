@@ -64,6 +64,20 @@ describe("answer: part 3, where to go on BAFA (A1)", () => {
     expect((await answer("What should I focus on this year?")).links.map((l) => l.url)).toEqual([TALK]);
   });
 
+  // Second review fix 3 (William, Dec 16, 2026): a path C answer citing only a pricing record
+  // (a vendor URL) still links the tool's BAFA page.
+  it("links the tool's BAFA page when the model cites only its pricing record", async () => {
+    const generate: Generate = async () => ({
+      text: JSON.stringify({ answer: "Zocks Essentials is $67/user/month billed annually.", recordIds: ["pricing:zocks"], notFound: false }),
+      inputTokens: 1,
+      outputTokens: 1,
+    });
+
+    const result = await answer("What does Zocks cost?", { generate });
+
+    expect(result.links).toEqual([{ label: "Zocks on Best AI for Advisors", url: "https://bestaiforadvisors.com/pricing/zocks/" }]);
+  });
+
   it("keeps /talk/ within two links when a not-found reply names two tools", async () => {
     const result = await answer("Does Wealthbox work with GRworks?");
 

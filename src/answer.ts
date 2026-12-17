@@ -336,7 +336,14 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
         // Only tools whose records were cited, in the order cited.
         next: ids.length > 0 ? costNext([...new Set(ids.map((id) => id.split(":")[1]))].flatMap((slug) => tools.filter((t) => t.slug === slug))) : CONTEXT_NEXT,
         // A3: a not-found reply offers /talk/.
-        citations: [...ids.flatMap((id) => linkFor[id] ?? []), ...(parsed.notFound ? [TALK] : [])],
+        // A pricing record's link is the vendor's page, so its tool's BAFA page comes too (A1 part 3).
+        citations: [
+          ...ids.flatMap((id) => {
+            const toolId = `tool:${id.split(":")[1]}`;
+            return id.startsWith("pricing:") && !ids.includes(toolId) ? [linkFor[toolId], linkFor[id]] : [linkFor[id]];
+          }),
+          ...(parsed.notFound ? [TALK] : []),
+        ].filter((c): c is Citation => Boolean(c)),
         path: "C",
         costUsd: spentUsd,
         latencyMs: performance.now() - start,
