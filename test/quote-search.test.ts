@@ -64,3 +64,33 @@ describe("answer: quote search for human approval (L18 #4)", () => {
     expect(result.text).not.toContain(phrase);
   });
 });
+
+// Review fixes (William, Dec 17, 2026: "Yes, 1–6").
+describe("answer: quote search, review fixes", () => {
+  // Fix 1: tool records were checked on site.lastVerified (snapshot/data/tools.ts header), not the copy date.
+  it("dates a tool-record quote by when BAFA checked the record", async () => {
+    const result = await answer("Is Marloo SOC 2 certified?");
+
+    expect(result.proof).toContainEqual(expect.objectContaining({ recordId: "tool:marloo", checked: "October 21, 2026" }));
+    expect(result.text).toContain("checked October 21, 2026");
+    expect(result.text).not.toContain("December 17, 2026");
+  });
+
+  // Fix 6: the rest of the excluded "approv*" phrases, each the only approval match in its record.
+  it.each([
+    ["Orion Risk Intelligence", "broker-dealer approval"],
+    ["Luthor", "approved knowledge base"],
+    ["Bento Engine", "approved once"],
+  ])("does not quote %s's '%s'", async (name, phrase) => {
+    expect((await answer(`Does ${name} require approval before it acts?`)).text).not.toContain(phrase);
+  });
+
+  // Fix 6: ordinary words that are not Tier 1 questions.
+  it.each([
+    ["Is there training on Zocks?", "security"],
+    ["Does Zocks send confirmation emails?", "approving"],
+    ["Is Zocks a secure bet for growth?", "security"],
+  ])("does not send '%s' to the quote search", async (question, about) => {
+    expect((await answer(question)).lead).not.toContain(about);
+  });
+});

@@ -5,6 +5,7 @@ import { toolHref } from "../snapshot/data/consolidation";
 import { costUsd } from "./prices";
 import { daysOld } from "./freshness";
 import { SNAPSHOT } from "../snapshot/meta";
+import { site } from "../snapshot/config/site";
 
 export type Citation = { label: string; url: string };
 export type Proof = { quote: string; recordId: string; checked: string; url: string };
@@ -17,7 +18,7 @@ export type Answer = {
   text: string;
   /** A1 part 1: the straight answer in one friendly sentence. On path C the model writes it. */
   lead: string;
-  /** A1 part 2: the vendor's words quoted, each with its record ID and its own check date (L13). */
+  /** A1 part 2: a record's words quoted (prices: the vendor's plan lines; Tier 1: BAFA's record sentences), each with its record ID and its own check date (L13). */
   proof: Proof[];
   /** A1 part 3: one or two BAFA pages that cover it; /talk/ stays when the reply offers it (A3). */
   links: Citation[];
@@ -106,7 +107,8 @@ const INVESTMENT_ADVICE = /\bstocks?\b/;
 const PRICE_QUESTION = new RegExp(
   [
     // Piece 3 routing eval set: not "fee-based pricing" or "price my/our ... fees" (the advisor's own fees).
-    String.raw`\b(?:prices?(?!\s+(?:my|our|their|your)\b)|priced|(?<!fee-based )pricing|expensive|cheap(?:er|est)?)\b`,
+    // Review fix 5: nor "fee based pricing" or "pricing for my clients".
+    String.raw`\b(?:(?:prices?|(?<!fee[- ]based )pricing)(?!\s+(?:(?:for|to)\s+)?(?:my|our|their|your)\b)|priced|expensive|cheap(?:er|est)?)\b`,
     String.raw`\bhow much for\b`,
     String.raw`\bwhat fees? (?:is|are|does|do)\b|\bfees? (?:does|do)\b`,
     String.raw`\bfree (?:plan|trial|version|tier|option)s?\b|\bfor free\b|\bfree\?|\bfree to use\b`,
@@ -122,12 +124,12 @@ const AUX = String.raw`\b(?:does|do|did|will|would)\b`;
 // Piece 3 routing eval set: "charge" counts only before what a price follows ("charge a fee", "charge?"),
 // not before the advisor's clients or fees ("charge my clients' fees", "charge advisory fees").
 const ASKED_VERB = new RegExp(
-  String.raw`${AUX}\s+((?:(?!${AUX}).){1,80}?)\s+(?:cost\b(?![- ](?:basis|effective))|charge(?=\s*(?:\?|$)|\s+(?:a|an|any|extra|for|per)\b))`,
+  String.raw`${AUX}\s+((?:(?!${AUX}).){1,80}?)\s+(?:cost\b(?![- ](?:basis|effective))|charge(?=\s*(?:\?|$)|\s+(?:a|an|any|extra|for|per|monthly|annually|yearly)\b))`,
 );
 // "How much is/are <the tool>?": the whole rest of the question is the subject ("how much is automated in X" is not).
 const HOW_MUCH = /\bhow much (?:is|are)\s+(.{1,80}?)\s*\??$/;
 const SUBJECT_FILLER = new RegExp(
-  String.raw`^(?:\s|['’]s\b|\b(?:and|or|it|they|the|a|an|each|both|plans?|tiers?|also|still|currently|now|subscriptions?|licen[cs]es?|seats?|users?)\b)*$`,
+  String.raw`^(?:\s|['’]s\b|\b(?:and|or|it|they|the|a|an|each|both|plans?|tiers?|also|still|currently|now|subscriptions?|licen[cs]es?|seats?|users?|per|month(?:ly)?|year(?:ly)?|annually)\b)*$`,
 );
 function isPriceQuestion(q: string, named: { name: string; slug: string }[]): boolean {
   if (PRICE_QUESTION.test(q)) return true;
@@ -247,7 +249,8 @@ export async function answer(question: string, opts: Opts = {}): Promise<Answer>
   const site = result.citations.filter((c) => c.url.startsWith(`${SITE}/`));
   const talk = site.find((c) => c.url === TALK.url);
   const pages = site.filter((c) => c !== talk);
-  result.links = talk ? [...pages.slice(0, 1), talk] : pages.slice(0, 2);
+  // Review fix 2: a compliance reply keeps /ai-tool-checklist/ next to the tool's page and /talk/ (L2).
+  result.links = talk ? [...pages.slice(0, pages.some((c) => c.url === CHECKLIST.url) ? 2 : 1), talk] : pages.slice(0, 2);
   // L13: past 30 days, every reply says when BAFA's data was copied. Never refuse because of age.
   if (daysOld(SNAPSHOT.date, opts.today ?? new Date()) <= 30) return result;
   const copied = new Date(`${SNAPSHOT.date}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -469,34 +472,35 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
 const TIER1 = [
   {
     about: "security certifications or data handling",
-    question: /\b(?:soc ?2|iso ?27001|secur(?:e|ity)|encrypt\w*|privacy|pipeda|gdpr|data residency|certifi\w*)\b|\btrain\w* on\b/,
+    question: /\b(?:soc ?2|iso ?27001|security|encrypt\w*|privacy|pipeda|gdpr|data residency|certifi\w*)\b/,
     sentence: /SOC ?2|ISO ?27001|encrypt|PIPEDA|GDPR|data residency|\btrain(?:s|ed|ing)?\b[^.]*\bon\b/i,
     notAbout: /$^/,
   },
   {
     about: "a person approving its work before it acts",
     // Not "approved": that is an L2 compliance word.
-    question: /\b(?:approve|approval|approves|review before|human[- ]in[- ]the[- ]loop|confirmation|sign[- ]off)\b/,
-    sentence: /approv|review before|confirmation|human[- ]in[- ]the[- ]loop/i,
-    notAbout: /firm approves|simplify approval|broker-dealer approval|approved knowledge base|approved once|approved version|consent confirmation/gi,
+    question: /\b(?:approve|approval|approves|review before|human[- ]in[- ]the[- ]loop)\b/,
+    sentence: /approv|review before|human[- ]in[- ]the[- ]loop/i,
+    notAbout: /firm approves|simplify approval|broker-dealer approval|approved knowledge base|approved once|approved version/gi,
   },
 ];
 
 const sentencesOf = (s: string | undefined) => (s ?? "").split(/(?<=[.!?])\s+(?=[A-Z"])/).filter(Boolean);
 
 /** L2 (William, Dec 15, 2026): compliance words take the code path only, even when a model is passed. */
-const COMPLIANCE = /\b(?:compliant|compliance|sec|finra|reg s-p|approved|allowed|audit)\b/;
-const COMPLIANCE_LEAD = "Whether a tool is compliant for your firm is your compliance officer's call. BAFA can't make it, but here's what the vendor says.";
+// Review fix 6 (William, Dec 17, 2026): not "allowed" ("how many users are allowed").
+const COMPLIANCE = /\b(?:compliant|compliance|sec|finra|reg s-p|approved|audit)\b/;
+// Review fix 3 (William, Dec 17, 2026): the quote is BAFA's record, not the vendor's words (item 4).
+const COMPLIANCE_LEAD = "Whether a tool is compliant for your firm is your compliance officer's call. BAFA can't make it.";
 const CHECKLIST: Citation = { label: "BAFA's AI tool due-diligence checklist", url: `${SITE}/ai-tool-checklist/` };
 
 /** Quotes for each topic in order, up to three; `compliance` adds the L2 template and checklist link. */
 function quoteSearch(tool: (typeof tools)[number], topics: (typeof TIER1)[number][], start: number, compliance = false): Omit<Answer, "links"> {
   const x = extraFor(tool.slug);
-  const copied = new Date(`${SNAPSHOT.date}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
   const page: Citation = { label: `${tool.name} on Best AI for Advisors`, url: `${SITE}${toolHref("tools", tool.slug)}` };
   // Item 3: the tool's own sentences and each pricing highlight, never BAFA's considerations or notes.
   const units: Proof[] = [
-    ...[tool.oneLine, tool.details].flatMap(sentencesOf).map((quote) => ({ quote, recordId: `tool:${tool.slug}`, checked: copied, url: page.url })),
+    ...[tool.oneLine, tool.details].flatMap(sentencesOf).map((quote) => ({ quote, recordId: `tool:${tool.slug}`, checked: site.lastVerifiedLabel, url: page.url })),
     ...(x?.highlights ?? []).map((quote) => ({ quote, recordId: `pricing:${tool.slug}`, checked: asOfLabel(tool.slug), url: x!.source })),
   ];
   const proof = [...new Set(topics.flatMap((t) => units.filter((u) => t.sentence.test(u.quote.replace(t.notAbout, "")))))].slice(0, 3);
@@ -506,17 +510,18 @@ function quoteSearch(tool: (typeof tools)[number], topics: (typeof TIER1)[number
   const base = { warnings: [], next, path: "A" as const, costUsd: 0, latencyMs: performance.now() - start };
   if (proof.length === 0) {
     const missing = `BAFA's record of ${tool.name} doesn't mention ${about}. Ask ${tool.name} directly.`;
-    const lead = compliance ? COMPLIANCE_LEAD : missing;
-    const text = `${compliance ? `${COMPLIANCE_LEAD} ${missing}` : missing} You can also talk it through on a free call:`;
+    const lead = compliance ? `${COMPLIANCE_LEAD} ${missing}` : missing;
+    const text = `${lead} You can also talk it through on a free call:`;
     return { ...base, kind: "not found", lead, text, proof, citations: [page, ...extraLinks, TALK] };
   }
   const sources = proof.some((p) => p.recordId.startsWith("pricing:")) && x ? [{ label: x.sourceLabel ?? `${tool.name}'s website`, url: x.source }] : [];
-  const quoted = `From BAFA's record of ${tool.name}, copied on ${copied}: ${proof.map((p) => `"${p.quote}"`).join(" ")}`;
+  // Review fix 1: each quote carries its own record's check date (tool records: site.lastVerified).
+  const quoted = `From BAFA's record of ${tool.name}: ${proof.map((p) => `"${p.quote}" (checked ${p.checked})`).join(" ")}`;
   return {
     ...base,
     kind: "answer",
     // A1 part 1 template: Claude's draft. Never "yes" in Ask BAFA's own words (L18).
-    lead: compliance ? COMPLIANCE_LEAD : `Here's what BAFA's record of ${tool.name} says about ${about}, quoted as written.`,
+    lead: compliance ? `${COMPLIANCE_LEAD} Here's what BAFA's record of ${tool.name} says.` : `Here's what BAFA's record of ${tool.name} says about ${about}, quoted as written.`,
     text: compliance ? `${COMPLIANCE_LEAD} ${quoted}` : quoted,
     proof,
     citations: [page, ...extraLinks, ...sources],
@@ -536,7 +541,7 @@ function backedBy(cited: { id: string }[], answerText: string) {
   const citedPrices = new Set(citedText.match(PRICE) ?? []);
   return (
     // L2 item 8: these words only inside a quoted sentence, never in Ask BAFA's own words.
-    !/\bcompliant\b|\b(?:sec|finra)-approved\b/i.test(answerText.replace(/"[^"]*"|“[^”]*”/g, "")) &&
+    !/\bcompliant\b|\b(?:sec|finra)[- ]approved\b|\bapproved by (?:the )?(?:sec|finra)\b/i.test(answerText.replace(/"[^"]*"|“[^”]*”/g, "")) &&
     findTools(answerText.toLowerCase(), false).every((t) => allowed.has(t.slug)) &&
     (answerText.match(PRICE) ?? []).every((p) => citedPrices.has(p))
   );

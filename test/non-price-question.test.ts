@@ -76,6 +76,10 @@ describe("answer: which questions are price questions, code path", () => {
     "Do Altruist users charge clients more?",
     "Will the plan cost more with RightCapital?",
     "How much is automated in Zocks?",
+    // Review fix 5 (William, Dec 17, 2026: "Yes, 1–6").
+    "Does Altruist support fee based pricing?",
+    "Does Altruist support tiered pricing for my clients?",
+    "Can RightCapital help me with pricing my planning fees?",
   ])("does not quote prices for %s", async (question) => {
     const result = await answer(question);
 
@@ -96,6 +100,10 @@ describe("answer: which questions are price questions, code path", () => {
     "Does Zocks also charge a setup fee?",
     "How much does Zocks currently cost?",
     "Does Zocks work for small firms, and what does it cost?",
+    // Review fix 5 (William, Dec 17, 2026: "Yes, 1–6").
+    "How much is Zocks per month?",
+    "How much is Zocks per user?",
+    "Does Zocks charge monthly?",
   ])(
     "quotes Zocks's plans for %s",
     async (question) => {
