@@ -26,6 +26,8 @@ export type Answer = {
   /** L13 age lines, also kept in `text`: shown with the four parts so a parts-only page keeps them. */
   warnings: string[];
   citations: Citation[];
+  /** Set when the verifier (G3) blocked the model's answer: the reply covers no tool (L8). */
+  blocked?: true;
   /** A = code only, B = hybrid, C = model for every question. */
   path: "A" | "B" | "C";
   costUsd: number;
@@ -182,7 +184,7 @@ function typedName(question: string, t: (typeof tools)[number]) {
 /** L8: part 1 says which tool a family name or common word was read as; a sibling becomes a button. */
 function readNames(question: string, result: Answer): Answer {
   // The verifier's fallback covers no tool, though it links the tools typed.
-  if (result.kind === "declined" || result.kind === "needs context" || result.lead === COULD_NOT_CHECK) return result;
+  if (result.kind === "declined" || result.kind === "needs context" || result.blocked) return result;
   const named = findTools(question.toLowerCase());
   const lines: string[] = [];
   const buttons: FollowUp[] = [];
@@ -337,6 +339,7 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
           // Nothing is cited, so the buttons name no tool (A1 part 4).
           next: CONTEXT_NEXT,
           citations: [...named.map((t) => linkFor[`tool:${t.slug}`]), TALK],
+          blocked: true,
           path: "C",
           costUsd: spentUsd,
           latencyMs: performance.now() - start,

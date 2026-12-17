@@ -82,6 +82,9 @@ describe("answer: verifier fallback with a family name", () => {
 
     expect(result.lead).toBe("Ask BAFA could not check this answer.");
     expect(result.next.some((n) => n.label.startsWith("Did you mean"))).toBe(false);
+    // Fourth review fix 3 (William, Dec 16, 2026: "Yes, 1–3"): a typed flag, not the lead's wording,
+    // marks a blocked answer, so rewording part 1 cannot bring the reading sentence back.
+    expect(result.blocked).toBe(true);
   });
 });
 
