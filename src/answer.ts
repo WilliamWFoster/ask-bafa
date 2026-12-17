@@ -103,14 +103,27 @@ const INVESTMENT_ADVICE = /\bstocks?\b/;
  */
 const PRICE_QUESTION = new RegExp(
   [
-    // "cost" and "charge" only as a verb asked about: "what does X cost", "does X charge a fee".
-    String.raw`\b(?:does|do|did|will|would)\b[^?]*?\b(?:cost|charge)\b(?![- ]basis)`,
     String.raw`\b(?:prices?|priced|pricing|expensive|cheap(?:er|est)?)\b`,
     String.raw`\bhow much (?:is|are|for)\b`,
     String.raw`\bwhat fees?\b|\bfees? (?:does|do)\b`,
     String.raw`\bfree (?:plan|trial|version|tier|option)s?\b|\bfor free\b|\bfree\?|\bfree to use\b`,
   ].join("|"),
 );
+/**
+ * "cost" and "charge" only as the verb asked about the tool itself: "what does X cost",
+ * "does X charge a fee" (fourth review fix 1). The words between "does" and the verb must be
+ * the named tools' names and a few fillers, so "does X lower my compliance cost" is not price.
+ */
+const ASKED_VERB = /\b(?:does|do|did|will|would)\s+(.{1,80}?)\s+(?:cost|charge)\b(?![- ]basis)/;
+const SUBJECT_FILLER = /^(?:\s|\b(?:and|or|it|they|the|a|an|each|both|plans?)\b)*$/;
+function isPriceQuestion(q: string, named: { name: string; slug: string }[]): boolean {
+  if (PRICE_QUESTION.test(q)) return true;
+  const m = q.match(ASKED_VERB);
+  if (!m) return false;
+  let subject = m[1];
+  for (const t of named) for (const term of [t.name, t.slug, t.slug.replace(/-/g, " ")]) subject = subject.split(term.toLowerCase()).join(" ");
+  return SUBJECT_FILLER.test(subject);
+}
 
 /**
  * Category words (seam 6, William, Dec 16, 2026): a fixed list per category slug in
@@ -368,7 +381,7 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
       };
     }
   }
-  if (!PRICE_QUESTION.test(q)) {
+  if (!isPriceQuestion(q, named)) {
     return {
       kind: "not found",
       text: "Not found: Ask BAFA can't answer this from BAFA's records yet. These pages cover the tools you named, or talk it through on a free call:",

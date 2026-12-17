@@ -42,6 +42,11 @@ describe("answer: which questions are price questions, code path", () => {
     "Can Altruist calculate advisory fees for households?",
     "Can Jump cut my compliance costs?",
     "Who is in charge of onboarding at Zocks?",
+    // Fourth review fix 1 (William, Dec 16, 2026: "Yes, 1–3"): "cost"/"charge" only when the
+    // tool itself is what costs or charges, not anywhere after "does".
+    "Does Zocks lower my compliance cost?",
+    "Does Zocks help me charge clients for planning?",
+    "Does Zocks put anyone in charge of onboarding?",
   ])("does not quote prices for %s", async (question) => {
     const result = await answer(question);
 
