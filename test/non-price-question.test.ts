@@ -58,6 +58,12 @@ describe("answer: which questions are price questions, code path", () => {
     // Fifth review fix C (William, Dec 17, 2026: "Yes, all three"): a tool's name is removed only
     // as a whole word, so "Sofia" is not read as "SOFI" plus "a". Contrived; no real phrasing found.
     "What does SOFI Sofia cost?",
+    // Sixth review fix 1 (William, Dec 17, 2026: "Yes, all three"): any word before "plan" is not
+    // filler, so a client's plan is not read as the tool's plan. "Pro plan" fails safe with them.
+    "Does a 529 plan charge fees when held at Altruist?",
+    "Will our plan cost more if we add Zocks?",
+    "Does the retirement plan charge clients more with RightCapital?",
+    "What does Zocks's Pro plan cost?",
   ])("does not quote prices for %s", async (question) => {
     const result = await answer(question);
 
@@ -75,7 +81,6 @@ describe("answer: which questions are price questions, code path", () => {
     // Fifth review fix B (William, Dec 17, 2026: "Yes, all three"): a few more words may sit
     // between "does" and the verb, and a later "does ... cost" in the question counts too.
     "What does a Zocks subscription cost?",
-    "What does Zocks's Pro plan cost?",
     "Does Zocks also charge a setup fee?",
     "How much does Zocks currently cost?",
     "Does Zocks work for small firms, and what does it cost?",
