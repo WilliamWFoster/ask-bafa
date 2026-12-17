@@ -54,7 +54,17 @@ describe("answer: which questions are price questions, code path", () => {
     expect(result.text).not.toContain("$");
   });
 
-  it.each(["How expensive is Zocks?", "Is Zocks free?", "What fees does Zocks charge?", "How much is Zocks?", "How much does Zocks charge?", "Does Zocks charge a fee?"])(
+  it.each([
+    "How expensive is Zocks?",
+    "Is Zocks free?",
+    "What fees does Zocks charge?",
+    "How much is Zocks?",
+    "How much does Zocks charge?",
+    "Does Zocks charge a fee?",
+    // Fourth review fix 2 (William, Dec 16, 2026: "Yes, 1–3"): "cost"/"charge" as a noun.
+    "What is the cost of Zocks?",
+    "Is there a charge for Zocks?",
+  ])(
     "quotes Zocks's plans for %s",
     async (question) => {
       const result = await answer(question);
