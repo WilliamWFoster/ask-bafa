@@ -28,6 +28,10 @@ describe("answer: which questions are price questions, code path", () => {
     "Does Altruist track cost basis?",
     "Does RightCapital handle 529 plans?",
     "Does Altruist do fee billing?",
+    // Review fix 4 (William, Dec 16, 2026): "how much" and "fees" in questions not about price.
+    "How much time does Zocks save?",
+    "How does Altruist calculate advisory fees?",
+    "Can Altruist bill management fees?",
   ])("does not quote prices for %s", async (question) => {
     const result = await answer(question);
 
@@ -35,7 +39,7 @@ describe("answer: which questions are price questions, code path", () => {
     expect(result.text).not.toContain("$");
   });
 
-  it.each(["How expensive is Zocks?", "Is Zocks free?", "What fees does Zocks charge?", "How much is Zocks?"])(
+  it.each(["How expensive is Zocks?", "Is Zocks free?", "What fees does Zocks charge?", "How much is Zocks?", "How much does Zocks charge?", "Does Zocks charge a fee?"])(
     "quotes Zocks's plans for %s",
     async (question) => {
       const result = await answer(question);

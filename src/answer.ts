@@ -81,9 +81,11 @@ const INVESTMENT_ADVICE = /\bstocks?\b/;
 /**
  * Seam 5 and review fix 2 (William, Dec 16, 2026): the code path quotes prices only for these
  * questions. Not "plan" (financial plans, 529 plans), "cost basis", "fee-only", "fee-based",
- * "fee billing" or "tax-free".
+ * "fee billing" or "tax-free". Review fix 4: not "how much time" (only "how much is/does/for..."),
+ * and not the advisor's own fees ("advisory fees", "management fees").
  */
-const PRICE_QUESTION = /\b(?:costs?(?! basis)|prices?|priced|pricing|how much|expensive|cheap(?:er|est)?|(?<![-\w])free|fees?(?![- ]?(?:only|based)\b| billing))\b/;
+const PRICE_QUESTION =
+  /\b(?:costs?(?! basis)|prices?|priced|pricing|how much(?= (?:is|are|does|do|will|would|for|per|to)\b)|expensive|cheap(?:er|est)?|(?<![-\w])free|(?<!(?:advisory|management|aum|client|planning) )fees?(?![- ]?(?:only|based)\b| billing))\b/;
 
 /**
  * Category words (seam 6, William, Dec 16, 2026): a fixed list per category slug in
