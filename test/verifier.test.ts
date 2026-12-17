@@ -20,7 +20,7 @@ describe("answer: verifier", () => {
 
     expect(result.text).not.toContain("Orion");
     expect(result.text).toMatch(/could not check/i);
-    expect(result.citations.map((c) => c.url)).toEqual([`${SITE}/tools/wealthbox/`, `${SITE}/tools/greminders/`]);
+    expect(result.citations.map((c) => c.url)).toEqual([`${SITE}/tools/wealthbox/`, `${SITE}/tools/greminders/`, `${SITE}/talk/`]);
     expect(result.costUsd).toBeGreaterThan(0);
   });
 

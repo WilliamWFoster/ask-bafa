@@ -290,7 +290,7 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
           lead: "Ask BAFA could not check this answer.",
           proof: [],
           next: costNext(named),
-          citations: named.map((t) => linkFor[`tool:${t.slug}`]),
+          citations: [...named.map((t) => linkFor[`tool:${t.slug}`]), TALK],
           path: "C",
           costUsd: spentUsd,
           latencyMs: performance.now() - start,
@@ -311,7 +311,8 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
         proof: [],
         // Only tools whose records were cited, in the order cited.
         next: ids.length > 0 ? costNext([...new Set(ids.map((id) => id.split(":")[1]))].flatMap((slug) => tools.filter((t) => t.slug === slug))) : CONTEXT_NEXT,
-        citations: ids.flatMap((id) => linkFor[id] ?? []),
+        // A3: a not-found reply offers /talk/.
+        citations: [...ids.flatMap((id) => linkFor[id] ?? []), ...(parsed.notFound ? [TALK] : [])],
         path: "C",
         costUsd: spentUsd,
         latencyMs: performance.now() - start,

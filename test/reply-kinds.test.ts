@@ -49,6 +49,8 @@ describe("answer: reply kinds on the AI path", () => {
 
     expect(result.path).toBe("C");
     expect(result.kind).toBe("not found");
+    // Review fix (William, Dec 16, 2026: "Yes, all six"): A3's /talk/ link on path C too.
+    expect(result.links.at(-1)?.url).toBe("https://bestaiforadvisors.com/talk/");
   });
 
   it("labels the verifier's fallback as not found", async () => {
@@ -59,5 +61,6 @@ describe("answer: reply kinds on the AI path", () => {
 
     expect(result.text).toMatch(/could not check/);
     expect(result.kind).toBe("not found");
+    expect(result.links.map((l) => l.url)).toEqual(["https://bestaiforadvisors.com/pricing/zocks/", "https://bestaiforadvisors.com/talk/"]);
   });
 });
