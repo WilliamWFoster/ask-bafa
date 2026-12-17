@@ -312,7 +312,8 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
           lead: "Ask BAFA could not check this answer.",
           proof: [],
           warnings: [],
-          next: costNext(named),
+          // Nothing is cited, so the buttons name no tool (A1 part 4).
+          next: CONTEXT_NEXT,
           citations: [...named.map((t) => linkFor[`tool:${t.slug}`]), TALK],
           path: "C",
           costUsd: spentUsd,

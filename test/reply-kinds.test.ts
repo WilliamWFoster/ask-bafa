@@ -62,5 +62,7 @@ describe("answer: reply kinds on the AI path", () => {
     expect(result.text).toMatch(/could not check/);
     expect(result.kind).toBe("not found");
     expect(result.links.map((l) => l.url)).toEqual(["https://bestaiforadvisors.com/pricing/zocks/", "https://bestaiforadvisors.com/talk/"]);
+    // Second review fix 4 (William, Dec 16, 2026): nothing is cited, so the buttons name no tool.
+    expect(result.next).toEqual((await answer("What should I focus on this year?")).next);
   });
 });
