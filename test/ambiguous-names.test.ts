@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answer, CATEGORY_WORDS, COMMON_WORDS, FAMILIES } from "../src/answer";
+import { answer, type Generate, CATEGORY_WORDS, COMMON_WORDS, FAMILIES } from "../src/answer";
 import { tools } from "../snapshot/data/tools";
 
 // L8 (William, Dec 15, 2026): when a family name or a common word is matched, part 1 says which
@@ -14,6 +14,37 @@ describe("answer: family names (L8)", () => {
       label: "Did you mean Orion Risk Intelligence?",
       question: "What does Orion Risk Intelligence cost?",
     });
+  });
+});
+
+// Review fix 6 (William, Dec 16, 2026).
+describe("answer: family names, more cases (L8)", () => {
+  it("rewrites only the whole name for the sibling button", async () => {
+    const result = await answer("Is Orionvest like Orion?");
+
+    expect(result.next[0].question).toBe("Is Orionvest like Orion Risk Intelligence?");
+  });
+
+  it("answers the sibling button's question about the sibling, with no reading sentence", async () => {
+    const first = await answer("What does Orion cost?");
+    const second = await answer(first.next[0].question);
+
+    expect(second.lead).toMatch(/^Orion Risk Intelligence /);
+    expect(second.next.some((n) => n.label.startsWith("Did you mean"))).toBe(false);
+  });
+
+  it("says which tool it read on the AI path too", async () => {
+    const generate: Generate = async () => ({
+      text: JSON.stringify({ answer: "Orion includes a client portal.", recordIds: ["tool:orion"], notFound: false }),
+      inputTokens: 1,
+      outputTokens: 1,
+    });
+
+    const result = await answer("Does Orion have a client portal?", { generate });
+
+    expect(result.path).toBe("C");
+    expect(result.lead).toBe(`Reading "Orion" as Orion, from BAFA's portfolio analytics and proposals list. Orion includes a client portal.`);
+    expect(result.next[0].label).toBe("Did you mean Orion Risk Intelligence?");
   });
 });
 

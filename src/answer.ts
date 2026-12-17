@@ -131,10 +131,11 @@ export const FAMILIES: Record<string, string> = {
 export const COMMON_WORDS = new Set(["jump", "vise", "buffer", "fathom", "otter", "warrant", "trust-and-will", "advisor-websites"]);
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const wholeWord = (term: string, flags: string) => new RegExp(`(?<![a-z0-9])${escapeRe(term)}(?![a-z0-9])`, flags);
 /** The words the asker typed for this tool, in their own casing. */
 function typedName(question: string, t: (typeof tools)[number]) {
   for (const term of [t.name, t.slug, t.slug.replace(/-/g, " ")]) {
-    const m = new RegExp(`(?<![a-z0-9])${escapeRe(term)}(?![a-z0-9])`, "i").exec(question);
+    const m = wholeWord(term, "i").exec(question);
     if (m) return m[0];
   }
   return undefined;
@@ -152,7 +153,7 @@ function readNames(question: string, result: Answer): Answer {
     if (!said || (sibling ? named.includes(sibling) : !COMMON_WORDS.has(t.slug))) continue;
     const short = categories.find((c) => c.slug === t.category)?.short ?? t.category;
     lines.push(`Reading "${said}" as ${t.name}, from BAFA's ${short} list.`);
-    if (sibling) buttons.push({ label: `Did you mean ${sibling.name}?`, question: question.replace(said, sibling.name) });
+    if (sibling) buttons.push({ label: `Did you mean ${sibling.name}?`, question: question.replace(wholeWord(said, "gi"), sibling.name) });
   }
   if (lines.length === 0) return result;
   const reading = lines.join(" ");
