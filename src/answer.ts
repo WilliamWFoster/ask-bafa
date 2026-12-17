@@ -105,9 +105,10 @@ const INVESTMENT_ADVICE = /\bstocks?\b/;
  */
 const PRICE_QUESTION = new RegExp(
   [
-    String.raw`\b(?:prices?|priced|pricing|expensive|cheap(?:er|est)?)\b`,
-    String.raw`\bhow much (?:is|are|for)\b`,
-    String.raw`\bwhat fees?\b|\bfees? (?:does|do)\b`,
+    // Piece 3 routing eval set: not "fee-based pricing" or "price my/our ... fees" (the advisor's own fees).
+    String.raw`\b(?:prices?(?!\s+(?:my|our|their|your)\b)|priced|(?<!fee-based )pricing|expensive|cheap(?:er|est)?)\b`,
+    String.raw`\bhow much for\b`,
+    String.raw`\bwhat fees? (?:is|are|does|do)\b|\bfees? (?:does|do)\b`,
     String.raw`\bfree (?:plan|trial|version|tier|option)s?\b|\bfor free\b|\bfree\?|\bfree to use\b`,
   ].join("|"),
 );
@@ -118,17 +119,24 @@ const PRICE_QUESTION = new RegExp(
  */
 const AUX = String.raw`\b(?:does|do|did|will|would)\b`;
 // Fifth review fix B: the subject never runs past a second "does", so a later "what does it cost" counts.
-const ASKED_VERB = new RegExp(String.raw`${AUX}\s+((?:(?!${AUX}).){1,80}?)\s+(?:cost|charge)\b(?![- ](?:basis|effective))`);
+// Piece 3 routing eval set: "charge" counts only before what a price follows ("charge a fee", "charge?"),
+// not before the advisor's clients or fees ("charge my clients' fees", "charge advisory fees").
+const ASKED_VERB = new RegExp(
+  String.raw`${AUX}\s+((?:(?!${AUX}).){1,80}?)\s+(?:cost\b(?![- ](?:basis|effective))|charge(?=\s*(?:\?|$)|\s+(?:a|an|any|extra|for|per)\b))`,
+);
+// "How much is/are <the tool>?": the whole rest of the question is the subject ("how much is automated in X" is not).
+const HOW_MUCH = /\bhow much (?:is|are)\s+(.{1,80}?)\s*\??$/;
 const SUBJECT_FILLER = new RegExp(
   String.raw`^(?:\s|['’]s\b|\b(?:and|or|it|they|the|a|an|each|both|plans?|tiers?|also|still|currently|now|subscriptions?|licen[cs]es?|seats?|users?)\b)*$`,
 );
 function isPriceQuestion(q: string, named: { name: string; slug: string }[]): boolean {
   if (PRICE_QUESTION.test(q)) return true;
-  const m = q.match(ASKED_VERB);
+  const m = q.match(ASKED_VERB) ?? q.match(HOW_MUCH);
   if (!m) return false;
   let subject = m[1];
   for (const t of named) for (const term of [t.name, t.slug, t.slug.replace(/-/g, " ")]) subject = subject.replace(wholeWord(term.toLowerCase(), "g"), " ");
-  return SUBJECT_FILLER.test(subject);
+  // The subject must name a tool or be "it"/"they": "will the plan cost more" may be the client's plan.
+  return SUBJECT_FILLER.test(subject) && (subject !== m[1] || /^\s*(?:it|they)\s*$/.test(m[1]));
 }
 
 /**

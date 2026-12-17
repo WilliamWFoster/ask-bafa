@@ -66,6 +66,16 @@ describe("answer: which questions are price questions, code path", () => {
     "What does Zocks's Pro plan cost?",
     // Sixth review fix 2 (William, Dec 17, 2026: "Yes, all three").
     "Can Zocks help small firms do it cost-effectively?",
+    // Piece 3 routing eval set (William, Dec 17, 2026: "Yes, all 12", item 2): the 8 questions the
+    // last pre-push review found still quoting prices (tsx probe, same at 2d8ba6d).
+    "Does Altruist charge advisory fees from client accounts?",
+    "How does Altruist charge my clients' fees?",
+    "Does Altruist support fee-based pricing?",
+    "Can RightCapital help me price my planning fees?",
+    "What fees can I bill through Altruist?",
+    "Do Altruist users charge clients more?",
+    "Will the plan cost more with RightCapital?",
+    "How much is automated in Zocks?",
   ])("does not quote prices for %s", async (question) => {
     const result = await answer(question);
 
