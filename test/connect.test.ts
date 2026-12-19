@@ -132,16 +132,16 @@ describe("connect: can they talk to each other?", () => {
   });
 
   it("answers each pair of three tools, and names the pair it has nothing on", () => {
-    const r = talk(["jump", "wealthbox", "income-lab"]);
+    const r = talk(["fathom", "wealthbox", "income-lab"]);
 
     expect(r.lead).toBe(
       "Here's what BAFA's records say about Wealthbox and Income Lab, quoted as written. Check with both vendors before you rely on it. " +
-        "BAFA's records don't mention a connection between Jump and Wealthbox. Ask both vendors. " +
-        "BAFA's records don't mention a connection between Jump and Income Lab. Ask both vendors.",
+        "BAFA's records don't mention a connection between Fathom and Wealthbox. Ask both vendors. " +
+        "BAFA's records don't mention a connection between Fathom and Income Lab. Ask both vendors.",
     );
     expect(r.kind).toBe("answer");
-    expect(r.citations.slice(0, 3).map((c) => c.url)).toEqual(["jump", "wealthbox", "income-lab"].map((s) => `https://bestaiforadvisors.com/tools/${s}/`));
-    expect(r.next.map((n) => n.question)).toEqual(["What does Jump cost?", "What does Wealthbox cost?", "What does Income Lab cost?"]);
+    expect(r.citations.slice(0, 3).map((c) => c.url)).toEqual(["fathom", "wealthbox", "income-lab"].map((s) => `https://bestaiforadvisors.com/tools/${s}/`));
+    expect(r.next.map((n) => n.question)).toEqual(["What does Fathom cost?", "What does Wealthbox cost?", "What does Income Lab cost?"]);
   });
 
   it("needs two different tools, and says so when it only looked at the first three", () => {
@@ -157,6 +157,38 @@ describe("connect: can they talk to each other?", () => {
       expect(r.proof.length).toBeLessThanOrEqual(3);
       for (const p of r.proof) expect(p.url).toMatch(/^https:/);
     }
+  });
+});
+
+// Third review item 8 (A2: any record that mentions the other tool). Sentences and dates are copied from the published pages.
+describe("connect: BAFA's ranking pages", () => {
+  const BOTH_CONNECT = "If you also want onboarding or account-opening automation, or you might change CRMs later, compare Jump and Zocks, which both connect to Wealthbox.";
+  const WRITES = "Add AI first if the problem is meeting notes and follow-ups: a notetaker such as Jump, Zocks or GRworks can write notes and tasks into Redtail, Wealthbox or Salesforce.";
+  const pageQuotes = (slugs: string[]) => talk(slugs).proof.filter((p) => p.recordId.startsWith("roundup:"));
+
+  it("quotes a page that says one connects to the other, with the page and its own date", () => {
+    const r = talk(["jump", "wealthbox"]);
+
+    expect(r.kind).toBe("answer");
+    expect(r.proof).toContainEqual({ quote: BOTH_CONNECT, recordId: "roundup:meeting-notetakers", checked: "December 9, 2026", url: "https://bestaiforadvisors.com/best/meeting-notes/" });
+    expect(r.proof.map((p) => p.quote)).toContain(WRITES);
+    expect(r.text).toContain(`From BAFA's page "Best AI meeting notetakers for financial advisors": "${BOTH_CONNECT}" (updated December 9, 2026)`);
+    expect(r.citations).toContainEqual({ label: "Best AI meeting notetakers for financial advisors", url: "https://bestaiforadvisors.com/best/meeting-notes/" });
+    expect(r.recordIds).toContain("roundup:meeting-notetakers");
+    expect(r.lead).not.toContain("don't mention");
+  });
+
+  it.each([["jump", "zocks"], ["redtail", "wealthbox"], ["zocks", "greminders"], ["slant", "finturk"]])("never quotes two tools on the same side of the verb: %s and %s", (x, y) => {
+    expect(pageQuotes([x, y])).toEqual([]);
+  });
+
+  it("puts the tools' own records first and keeps every limit", () => {
+    expect(talk(["greminders", "redtail"]).proof[0].recordId).toBe("tool:greminders");
+    expect(quotes(["verlo", "redtail"])[0]).toContain("Verlo does not sync with Redtail");
+  });
+
+  it("never repeats a page's dollar figure", () => {
+    for (const x of tools) for (const y of tools) if (x.slug < y.slug) for (const p of pageQuotes([x.slug, y.slug])) expect(p.quote).not.toContain("$");
   });
 });
 

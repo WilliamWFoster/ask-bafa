@@ -10,11 +10,13 @@ describe("answer: a question that is not about price, code path", () => {
   it("does not quote prices for 'Does Zocks integrate with Redtail?'", async () => {
     const result = await answer("Does Zocks integrate with Redtail?");
 
-    expect(result.kind).toBe("not found");
+    // Only a ranking page mentions both (third review of piece 4, item 8).
+    expect(result.kind).toBe("answer");
+    expect(result.proof.map((p) => p.recordId)).toEqual(["roundup:crm-with-ai"]);
     expect(result.text).not.toContain("$");
     expect(result.citations.map((c) => c.url).sort()).toEqual([
+      "https://bestaiforadvisors.com/best/crm/",
       "https://bestaiforadvisors.com/pricing/zocks/",
-      "https://bestaiforadvisors.com/talk/",
       "https://bestaiforadvisors.com/tools/redtail/",
     ]);
   });

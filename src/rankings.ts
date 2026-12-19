@@ -1,8 +1,8 @@
 // Category questions with no tool named (L7): quote BAFA's published ranking. Code never ranks or reorders.
-import { roundupBySlug, roundupForCategory, roundupHref, type Roundup } from "../snapshot/data/roundups";
+import { roundupBySlug, roundupForCategory } from "../snapshot/data/roundups";
 import { categoryBySlug } from "../snapshot/data/categories";
 import { toolBySlug } from "../snapshot/data/tools";
-import { list, mentions, priceAge, pricesBacked, sourceOf } from "./connect";
+import { list, mentions, pageOf, plain, priceAge, pricesBacked, sourceOf } from "./connect";
 import { ask, CONTEXT_NEXT, pageRecords, SITE, TALK, toolPage, type Citation, type Proof, type Reply, type Setup } from "./shape";
 import { CATEGORY_WORDS, sentencesOf } from "./text";
 
@@ -70,15 +70,11 @@ export function categoryPage(question: string): Citation | undefined {
 }
 const pageOfCategory = (slug: string): Citation => ({ label: `${categoryBySlug[slug].name} on Best AI for Advisors`, url: `${SITE}/best/${slug}/` });
 
-/** The site's markdown as a reader sees it: "[text](url)" is its text, "[[slug]]" the tool's name. */
-const plain = (s: string) => s.replace(/\[\[([^\]]+)\]\]/g, (_, slug) => toolBySlug[slug]?.name ?? slug).replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
 /** L14: a sentence with a "$" figure its pricing record lacks is left out, and "[...]" shows the gap. */
 const reason = (tool: string, why: string) =>
   sentencesOf(plain(why))
     .map((s) => (pricesBacked(tool, s) ? s : "[...]"))
     .join(" ");
-
-const pageOf = (r: Roundup): Citation => ({ label: r.title, url: `${SITE}${roundupHref(r)}` });
 
 /**
  * BAFA's published ranking for a question that names no tool, or that it has none for that category.

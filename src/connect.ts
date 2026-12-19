@@ -1,9 +1,10 @@
 // "Can they talk to each other?" (A2): code quotes the records that mention both tools, and never answers yes or no itself.
-import { tools } from "../snapshot/data/tools";
+import { tools, toolBySlug } from "../snapshot/data/tools";
 import { asOfIso, asOfLabel, extraFor } from "../snapshot/data/pricing";
+import { roundups, roundupHref, type Roundup } from "../snapshot/data/roundups";
 import { site } from "../snapshot/config/site";
 import { daysOld } from "./freshness";
-import { ask, pageRecords, TALK, toolPage, type Citation, type Proof, type Reply, type Setup } from "./shape";
+import { ask, pageRecords, SITE, TALK, toolPage, type Citation, type Proof, type Reply, type Setup } from "./shape";
 import { checkedLabel, escapeRe, sentencesOf } from "./text";
 
 type Tool = (typeof tools)[number];
@@ -48,7 +49,7 @@ export function priceAge(quoted: { tool: Tool; quote: string }[], today: Date): 
 }
 
 const COMPARES = /\bcompared?\b|\bversus\b|\bvs\b|\balternative to\b|\bunlike\b|\binstead of\b|\bfits? better\b|\bsimpler\b/i;
-const CONNECTS = /integrat|connect|\bsync|\bimport|\bexport|\bfeeds?\b|\barchiv|\bplugin\b|\bMCP\b|\bworks? (?:with|in|inside|alongside|on)\b|\bon top of\b|\bbuilt (?:natively )?in(?:to|side)\b|\bpart of\b|\bflow in\b|\bthrough\b/i;
+const CONNECTS = /integrat|connect|\bsync|\bimport|\bexport|\bfeeds?\b|\barchiv|\bplugin\b|\bMCP\b|\bworks? (?:with|in|inside|alongside|on)\b|\bon top of\b|\bbuilt (?:natively )?in(?:to|side)\b|\bpart of\b|\bflow in\b|\bthrough\b|\bwrit(?:es?|ing)\b[^.;]*\binto\b/i;
 const LIMITS = /\bno\b[^.;]*\b(?:integration|connection|sync)|\bnot (?:sync|integrate|connect|live|synced)\b|\bcoming soon\b|\bclosed beta\b/i;
 /** "Does not integrate with CRMs", "no planning-software integration": a limit on every tool of that category. */
 const CATEGORY_LIMITS: Record<string, RegExp> = Object.fromEntries(
@@ -83,16 +84,52 @@ export function mentions(owner: Tool, other: Tool): Proof[] {
     .sort((a, b) => rank(a.quote) - rank(b.quote));
 }
 
-/** One pair's quotes: limits, then the best from each tool's record, then the rest. */
+/** The site's markdown as a reader sees it: "[text](url)" is its text, "[[slug]]" the tool's name. */
+export const plain = (s: string): string => s.replace(/\[\[([^\]]+)\]\]/g, (_, slug) => toolBySlug[slug]?.name ?? slug).replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
+export const pageOf = (r: Roundup): Citation => ({ label: r.title, url: `${SITE}${roundupHref(r)}` });
+
+/** A connection verb and its preposition: not "custodian sync" or "its integrations page". */
+const LINKS = /\b(?:integrates?|connects?|syncs?|writes?)\b(?: [\w,]+){0,5}? (?:with|to|into)\b|\bworks? (?:with|inside|alongside|on top of)\b/gi;
+/** Every connection sentence on BAFA's ranking pages (prose and FAQ, not tables). A "$" figure there can be any tool's, so those stay out (L14). */
+const PAGE_SENTENCES: Proof[] = roundups.flatMap((r) =>
+  [
+    r.shortAnswer,
+    ...(r.takeaways ?? []),
+    ...r.intro,
+    ...r.methodology,
+    ...r.picks.flatMap((p) => [p.why, p.watchOut]),
+    ...(r.sections ?? []).flatMap((s) => s.blocks.flatMap((b) => ("items" in b ? b.items : "text" in b ? (b.text ?? []) : []))),
+    ...r.pickByNeed.flatMap((n) => n.note ?? []),
+    ...r.faq.map((f) => f.a),
+  ]
+    .flatMap((text) => sentencesOf(plain(text)))
+    .filter((s) => !s.includes("$") && s.search(LINKS) >= 0)
+    .map((quote) => ({ quote, recordId: `roundup:${r.slug}`, checked: r.updated.label, url: pageOf(r).url })),
+);
+/** Ranking page sentences with one tool before a connection verb and the other after it, so "Jump and Zocks connect to Wealthbox" is never about Jump and Zocks. */
+function pageQuotes(a: Tool, b: Tool): Proof[] {
+  const [isA, isB] = [namesTool(a), namesTool(b)];
+  return PAGE_SENTENCES.filter(({ quote }) =>
+    quote.split(/[;:]/).some((part) =>
+      [...part.matchAll(LINKS)].some((m) => {
+        const [before, after] = [part.slice(0, m.index), part.slice(m.index + m[0].length)];
+        return isA(before) !== isB(before) && isA(after) !== isB(after) && isA(before) === isB(after);
+      }),
+    ),
+  );
+}
+
+/** One pair's quotes: limits, then the best from each tool's record, then the rest, then BAFA's ranking pages. */
 function pairQuotes(a: Tool, b: Tool): Proof[] {
-  const [fromA, fromB] = [mentions(a, b), mentions(b, a)];
-  const all = [...fromA, ...fromB].sort((x, y) => rank(x.quote) - rank(y.quote));
+  const [fromA, fromB, pages] = [mentions(a, b), mentions(b, a), pageQuotes(a, b)];
+  const all = [...[...fromA, ...fromB].sort((x, y) => rank(x.quote) - rank(y.quote)), ...pages];
   return [...new Set([...all.filter((p) => rank(p.quote) === 0), ...fromA.slice(0, 1), ...fromB.slice(0, 1), ...all])].slice(0, QUOTES_PER_PAIR);
 }
 
-/** The pricing page behind a quote, or nothing for a tool record (its BAFA page is cited anyway). */
+/** The pricing or ranking page behind a quote, or nothing for a tool record (its BAFA page is cited anyway). */
 export function sourceOf(p: Proof): Citation[] {
   const [kind, slug] = p.recordId.split(":");
+  if (kind === "roundup") return roundups.filter((r) => r.slug === slug).map(pageOf);
   const x = kind === "pricing" ? extraFor(slug) : undefined;
   return x ? [{ label: x.sourceLabel ?? `${tools.find((t) => t.slug === slug)!.name}'s website`, url: p.url }] : [];
 }
@@ -110,8 +147,8 @@ export function connect(asked: Tool[], opts: { today?: Date } = {}): Reply | und
   const missing = pairs.filter((p) => p.quotes.length === 0);
   // One sentence can answer two pairs.
   const proof = pairs.flatMap((p) => p.quotes).filter((p, i, all) => all.findIndex((o) => o.recordId === p.recordId && o.quote === p.quote) === i);
-  const owner = (p: Proof) => ts.find((t) => t.slug === p.recordId.split(":")[1])!;
-  const warnings = priceAge(proof.map((p) => ({ tool: owner(p), quote: p.quote })), opts.today ?? new Date());
+  const owner = (p: Proof) => ts.find((t) => p.recordId.endsWith(`:${t.slug}`));
+  const warnings = priceAge(proof.flatMap((p) => { const tool = owner(p); return tool ? [{ tool, quote: p.quote }] : []; }), opts.today ?? new Date());
   const lead = [
     ...(distinct.length > 3 ? ["I checked the first three tools you named."] : []),
     ...(found.length > 0 ? [`Here's what BAFA's records say about ${list(found.map((p) => `${p.a.name} and ${p.b.name}`))}, quoted as written. Check with both vendors before you rely on it.`] : []),
@@ -123,7 +160,7 @@ export function connect(asked: Tool[], opts: { today?: Date } = {}): Reply | und
     lead,
     text: [
       lead,
-      ...proof.map((p) => `From BAFA's record of ${owner(p).name}: "${p.quote}" (checked ${p.checked})`),
+      ...proof.map((p) => (owner(p) ? `From BAFA's record of ${owner(p)!.name}: "${p.quote}" (checked ${p.checked})` : `From BAFA's page "${sourceOf(p)[0].label}": "${p.quote}" (updated ${p.checked})`)),
       ...warnings,
       ...(missing.length > 0 ? ["You can also talk it through on a free call:"] : []),
     ].join(" "),
