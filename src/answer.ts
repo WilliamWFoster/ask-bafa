@@ -137,6 +137,8 @@ function priceSubjects(q: string, named: { name: string; slug: string }[]): stri
   });
 }
 const isPriceQuestion = (q: string, named: { name: string; slug: string }[]): boolean => PRICE_QUESTION.test(q) || priceSubjects(q, named).length > 0;
+/** "Is the free plan encrypted": the plan is what the question is about, not what it costs. */
+const PLAN_AS_SUBJECT = /\b(?:free|cheap(?:est|er)?|(?:most |least )?expensive) (?:[\w'’.]+ )?(?:plan|trial|version|tier|option)s?(?=\s+(?!(?:and|or|for|to|than|that|available)\b)[a-z])/g;
 const COMPARES_PRICES = /\b(?:compar\w*|versus|vs|than|cheaper|cheapest)\b/;
 
 function namesCategory(q: string) {
@@ -348,8 +350,9 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
   const compliance = COMPLIANCE.test(asked) || ALLOWED.test(asked);
   const topics = compliance ? [...TIER1, ...(ALLOWED.test(asked) ? [FIRM_APPROVAL] : [])] : TIER1.filter((t) => t.question.test(asked));
   // L19: code alone answers price questions too. Review 2 fix 8: every part of the question is answered, the price first.
+  const priceText = connection || topics.length > 0 ? q.replace(PLAN_AS_SUBJECT, " plan") : q;
   const parts = [
-    ...(isPriceQuestion(q, named) ? [priceReplies(q, named, opts, start)] : []),
+    ...(isPriceQuestion(priceText, named) ? [priceReplies(q, named, opts, start)] : []),
     ...(connection ? [connection] : []),
     ...(topics.length > 0 ? [quoteSearch(tool, topics, asked, start, compliance)] : []),
   ];

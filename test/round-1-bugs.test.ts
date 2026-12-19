@@ -86,3 +86,19 @@ describe("answer: training people is not training AI on data (5e)", () => {
     expect((await answer(question)).lead).toContain(ABOUT);
   });
 });
+
+describe("answer: a plan described by its price is not a price question (5f)", () => {
+  const pricing = async (question: string) => (await answer(question)).proof.some((p) => /\$\d|^Free/.test(p.quote));
+
+  it.each(["Is Fathom's free plan encrypted?", "Does Fathom's free version sync with Redtail?", "Is the cheapest Zocks plan SOC 2 certified?", "Is the cheapest tier SOC 2 certified at Zocks?"])(
+    "adds no price list to '%s'",
+    async (question) => {
+      expect((await answer(question)).text).not.toContain("pricing, from");
+      expect(await pricing(question)).toBe(false);
+    },
+  );
+
+  it.each(["Does Fathom have a free plan, and is it encrypted?", "Does Fathom have a free plan and is it encrypted?", "Is there a free plan for Fathom that is encrypted?"])("still answers the price in '%s'", async (question) => {
+    expect(await pricing(question)).toBe(true);
+  });
+});
