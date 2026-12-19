@@ -69,6 +69,8 @@ describe("scrub: normal questions come through unchanged", () => {
     "Does Jump update client 401k notes, or account 403b ones?",
     "Can I open a client Advisor360 view, or a client Office365 calendar?",
     "Which tool compares loan 2026 rates?",
+    "Does Wealthbox send birthday emails, and was its price checked on 12/17/2026?",
+    "Which CRM stores date of birth fields for 500 households in 2026?",
     // Second review of piece 6, findings 3 and 5.
     "Does Wealthbox give me a client 360 view?",
     "Can Jump track client 401ks?",
@@ -140,6 +142,13 @@ describe("scrub: details the first version let through", () => {
     ["Invoice #48213 for her", "48213"],
     ["The last four digits are 6789", "6789"],
     ["Email jane.doe(at)example.com", "jane.doe"],
+    // Birth dates: William, December 19, 2026.
+    ["My client was born 04/12/1961. Is RightCapital ok?", "04/12"],
+    ["DOB: 4-12-61, does Orion store it?", "4-12"],
+    ["Her date of birth is April 12, 1961", "April"],
+    ["Her birthday is 12 Apr", "Apr"],
+    ["Client born in Ohio on 1961-04-12", "1961"],
+    ["04/12/1961 is her birth date", "04/12"],
     // Found by test/scrub-generated.test.ts.
     ["Can Orion look up 3774 963264 88010?", "88010"],
     ["Email tom.garcia at mail dot example dot org", "tom.garcia"],

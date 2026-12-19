@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { scrub } from "../src/scrub";
 
-// The promise (Q4, L5): an email, phone, SSN, card or labeled account number, written the way people write them in an
+// The promise (Q4, L5): an email, phone, SSN, card, birth date or labeled account number, written the way people write them in an
 // ordinary question, is either gone from `text` or makes `sure` false. An ordinary question keeps its text and stays sure.
 // The one exception: a bare "account 2026" or "client 1099" passes, because it can also be a year or a tax form.
 // All data here is made up. The seed is fixed so the suite never fails at random; set SCRUB_SEED to try other questions.
@@ -66,6 +66,12 @@ const DETAILS: Record<string, (r: R) => [typed: string, secret: string]> = {
       `card ending in ${d}`, `card ending ${d}`, `card xxxx${d}`, `card ...${d}`,
     ]);
     return [typed, d];
+  },
+  "birth date": (r) => {
+    const [m, d, y] = [r.int(1, 12), r.int(1, 28), r.int(1930, 2009)];
+    const month = ["January", "Feb", "March", "Apr.", "May", "June", "Jul", "August", "Sept", "October", "Nov.", "December"][m - 1];
+    const date = r.pick([`${m}/${d}/${y}`, `${m}/${d}/${String(y).slice(2)}`, `${m}-${d}-${y}`, `${m}.${d}.${y}`, `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`, `${month} ${d}, ${y}`, `${month} ${d}`, `${d} ${month} ${y}`, `${month} ${d}th, ${y}`]);
+    return [r.pick([`born ${date}`, `born on ${date}`, `DOB ${date}`, `DOB: ${date}`, `D.O.B. ${date}`, `date of birth ${date}`, `birthdate is ${date}`, `birthday ${date}`, `${date} (DOB)`]), date];
   },
   account: (r) => {
     const noun = r.pick(["account", "Account", "acct", "acct.", "policy", "loan", "IRA", "client ID", "customer", "member", "routing"]);
