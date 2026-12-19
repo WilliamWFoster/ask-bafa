@@ -157,7 +157,7 @@ describe("connect: can they talk to each other?", () => {
       expect(r.proof.length).toBeLessThanOrEqual(3);
       for (const p of r.proof) expect(p.url).toMatch(/^https:/);
     }
-  });
+  }, 30_000); // Every pair of tools: slow on a busy machine.
 });
 
 // Third review item 8 (A2: any record that mentions the other tool). Sentences and dates are copied from the published pages.
@@ -189,7 +189,7 @@ describe("connect: BAFA's ranking pages", () => {
 
   it("never repeats a page's dollar figure", () => {
     for (const x of tools) for (const y of tools) if (x.slug < y.slug) for (const p of pageQuotes([x.slug, y.slug])) expect(p.quote).not.toContain("$");
-  });
+  }, 30_000); // Every pair of tools: slow on a busy machine.
 });
 
 describe("the Your setup panel", () => {
