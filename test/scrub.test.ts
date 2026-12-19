@@ -60,7 +60,6 @@ describe("scrub: not sure", () => {
     "Look up 12 34 56 78 9 in Wealthbox",
     "Is @janedoe in Redtail?",
     "Call 555 0187",
-    "Her SSN is \uff11\uff12\uff13\uff14",
   ])("%s", (question) => {
     expect(scrub(question).sure).toBe(false);
   });
@@ -72,5 +71,31 @@ describe("scrub: a hostile question cannot stall it", () => {
     scrub(unit.repeat(Math.floor(250 / unit.length))); // the first version's masked-card pattern doubled its time with every two x's
     scrub(`${unit.repeat(Math.floor(250 / unit.length))}@${unit.repeat(Math.floor(250 / unit.length))}`);
     expect(performance.now() - start).toBeLessThan(50);
+  });
+});
+
+// Fresh review of piece 6, item 1. Either answer is safe: the detail is gone, or the question is not sure.
+describe("scrub: details the first version let through", () => {
+  it.each([
+    ["Email jane.doe at gmail.com from Jump", "jane.doe"],
+    ["jane\uff20example.com", "jane"],
+    ["Call 555 2019", "2019"],
+    ["Call 555 4000", "4000"],
+    ["Call 720-3400", "3400"],
+    ["Move account 48213370-1200", "1200"],
+    // Other digit scripts and dash types.
+    ["Call \uff13\uff11\uff12-\uff15\uff15\uff15-\uff10\uff11\uff18\uff17", "0187"],
+    ["Her SSN is \u0661\u0662\u0663-\u0664\u0665-\u0666\u0667\u0668\u0669", "\u0666"],
+    ["Her SSN is \uff11\uff12\uff13\uff14", "1234"],
+    ["Her SSN is 123\u201145\u20116789", "6789"],
+    ["Her SSN is 123\u221245\u22126789", "6789"],
+    ["Her SSN is 123\ufe6345\uff0d6789", "6789"],
+    ["Her SSN is 123\u200b45\u200b6789", "6789"],
+    ["Email jane at smithwealth.com", "smithwealth"],
+    ["Write to jane at gmail", "gmail"],
+    ["Call 312,555,0187", "0187"],
+  ])("%s", (question, detail) => {
+    const r = scrub(question);
+    expect(r.sure && r.text.includes(detail)).toBe(false);
   });
 });
