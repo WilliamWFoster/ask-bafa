@@ -72,6 +72,26 @@ describe("connect: can they talk to each other?", () => {
     expect(quotes(["verlo", "redtail"])[0]).toContain("Verlo does not sync with Redtail");
   });
 
+  // Third review item 5.
+  it.each([
+    ["luna-compliance", "wealthbox", "does not integrate with CRMs or portfolio systems today."],
+    ["luna-compliance", "orion", "no CRM or portfolio-system integrations today."],
+    ["slant", "rightcapital", "No Orion or planning-software integration is listed"],
+  ])("quotes a limit that names only the other tool's category: %s and %s", (x, y, words) => {
+    const r = talk([y, x]);
+
+    expect(r.kind).toBe("answer");
+    expect(r.proof.map((p) => p.quote).join("\n")).toContain(words);
+    expect(r.lead).not.toContain("don't mention");
+  });
+
+  it("adds a category limit only for that category, and only when it is about a connection", () => {
+    expect(talk(["luna-compliance", "jump"]).kind).toBe("not found");
+    expect(talk(["slant", "wealthbox"]).proof.filter((p) => p.quote.includes("planning-software"))).toEqual([]);
+    // Verlo's sentence about a CRM is a limit for Redtail alone.
+    expect(talk(["verlo", "practifi"]).kind).toBe("not found");
+  });
+
   it("finds a sentence that only the pricing record has", () => {
     expect(talk(["greenboard", "smarsh"]).proof).toEqual([
       expect.objectContaining({

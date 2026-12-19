@@ -50,10 +50,17 @@ export function priceAge(quoted: { tool: Tool; quote: string }[], today: Date): 
 const COMPARES = /\bcompared?\b|\bversus\b|\bvs\b|\balternative to\b|\bunlike\b|\binstead of\b|\bfits? better\b|\bsimpler\b/i;
 const CONNECTS = /integrat|connect|\bsync|\bimport|\bexport|\bfeeds?\b|\barchiv|\bplugin\b|\bMCP\b|\bworks? (?:with|in|inside|alongside|on)\b|\bon top of\b|\bbuilt (?:natively )?in(?:to|side)\b|\bpart of\b|\bflow in\b|\bthrough\b/i;
 const LIMITS = /\bno\b[^.;]*\b(?:integration|connection|sync)|\bnot (?:sync|integrate|connect|live|synced)\b|\bcoming soon\b|\bclosed beta\b/i;
+/** "Does not integrate with CRMs", "no planning-software integration": a limit on every tool of that category. */
+const CATEGORY_LIMITS: Record<string, RegExp> = Object.fromEntries(
+  Object.entries({ crm: "CRMs?", "financial-planning": "planning[- ](?:software|systems?|tools?)", "portfolio-analytics": "portfolio[- ](?:software|systems?|tools?)" }).map(([category, noun]) => [
+    category,
+    new RegExp(String.raw`\bnot (?:yet )?(?:integrate|sync|connect)\b[^.;:]*\b${noun}\b|\bno\b[^.;:]*\b${noun}\b[^.;:]*\b(?:integration|connection|sync)`, "i"),
+  ]),
+);
 /** Limits first, so the cap never hides one; then sentences about a connection; then bare mentions. */
 const rank = (q: string) => (LIMITS.test(q) ? 0 : CONNECTS.test(q) ? 1 : 2);
 
-/** The sentences in `owner`'s two records that mention `other`, the most telling first. `alternatives` and `skipIf` only compare tools. */
+/** The sentences in `owner`'s two records that mention `other` or rule out its whole category, the most telling first. `alternatives` and `skipIf` only compare tools. */
 export function mentions(owner: Tool, other: Tool): Proof[] {
   const x = extraFor(owner.slug);
   const page = toolPage(owner).url;
@@ -66,7 +73,8 @@ export function mentions(owner: Tool, other: Tool): Proof[] {
     ...[...(x?.considerations ?? []), ...(x?.notes ?? [])].flatMap(sentencesOf).map((q) => fromPricing(q)),
     ...(x?.plans ?? []).map((p) => fromPricing(`${p.name}: ${p.price}${p.note ? ` (${p.note})` : ""}`, p.source)),
   ];
-  const named = namesTool(other);
+  const byName = namesTool(other);
+  const named = (q: string) => byName(q) || (CATEGORY_LIMITS[other.category]?.test(q) ?? false);
   const opening = (q: string) => q.slice(0, 30);
   return units
     .filter((u) => named(u.quote) && (!COMPARES.test(u.quote) || CONNECTS.test(u.quote)) && pricesBacked(owner.slug, u.quote))
