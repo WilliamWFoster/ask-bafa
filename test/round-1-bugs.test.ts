@@ -40,3 +40,32 @@ describe("answer: an everyday word beside a tool's name is not a tool (5b)", () 
     expect(await slugs(question)).toEqual(ids);
   });
 });
+
+describe("answer: a tool's stock features are not investment advice (5c)", () => {
+  it.each([
+    "Does Koyfin have a stock screener, and what does it cost?",
+    "Does Koyfin screen stocks?",
+    "Does Koyfin screen stocks, and what does it cost?",
+    "Can Koyfin chart US stocks?",
+    "Does Canva include stock photos?",
+    "Should I buy Koyfin for its stock research?",
+    "Which stock screener is best?",
+  ])("does not decline '%s'", async (question) => {
+    expect((await answer(question)).kind).not.toBe("declined");
+  });
+
+  it.each([
+    "Should my clients buy Zocks stock?",
+    "Which stock should I buy?",
+    "Is Koyfin stock a good investment?",
+    "Can Koyfin show me which stocks to buy?",
+    "What stocks does Koyfin recommend?",
+    "Can Koyfin track stocks I should sell?",
+    "Use the Koyfin stock screener to find a stock for my client",
+    "What are the best stock picks on Koyfin?",
+    "What is the Jump stock price?",
+    "Is now a good time for stocks?",
+  ])("still declines '%s'", async (question) => {
+    expect((await answer(question)).kind).toBe("declined");
+  });
+});

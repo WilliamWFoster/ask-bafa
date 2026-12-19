@@ -77,7 +77,13 @@ const NEEDS_CONTEXT = {
   recordIds: [],
 } as const satisfies Partial<Answer>;
 const costNext = (ts: { name: string }[]) => ts.slice(0, 2).map((t) => ask(`What does ${t.name} cost?`));
-const INVESTMENT_ADVICE = /\bstocks?\b/;
+/** Any mention of a stock is declined, except as a tool's feature ("stock screener") or what a tool works on ("screen stocks"). */
+const STOCK_FEATURE = /\bstock (?:screen(?:er|ers|ing)|research|data|charts?|charting|analysis|tracking|coverage|news|photos?|images?|footage|videos?|music|library)\b/g;
+const WORKS_ON_STOCKS = /\b(?:does|do|can|will)\b.*\b(?:screen|track|chart|cover|analy[sz]e|research|compare|show|support|include|handle)s?\b.*\bstocks\b/;
+const asksInvestmentAdvice = (q: string) => {
+  const rest = q.replace(STOCK_FEATURE, " ");
+  return /\bstocks?\b/.test(rest) && (!WORKS_ON_STOCKS.test(rest) || /\b(?:should|buy|sell|hold|own|invest\w*|recommend\w*|picks?|best|good|(?:which|what) (?:\w+ )?stocks)\b/.test(rest));
+};
 /**
  * Seam 5 (William, Dec 16, 2026): the code path quotes prices only for price questions. Second
  * review fix 2: a list of phrasings that count, not a list of phrases that don't, so a missed
@@ -282,7 +288,7 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
   const q = readable(question);
 
   // Decline check runs before tool lookup, so naming a tool cannot override it.
-  if (INVESTMENT_ADVICE.test(q)) {
+  if (asksInvestmentAdvice(q)) {
     return {
       kind: "declined",
       text: "Ask BAFA describes what Best AI for Advisors' directory says about AI tools. It does not give investment, legal or compliance advice.",
