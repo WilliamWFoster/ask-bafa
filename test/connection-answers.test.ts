@@ -84,8 +84,8 @@ describe("answer: what the question asks to connect to", () => {
     expect(lead).not.toContain("Orion");
   });
 
-  it("says it only checked the directory's tools when the question also names something else", async () => {
-    const { lead } = await answer("Does Income Lab sync with Outlook and Redtail?");
+  it.each(["Does Income Lab sync with Outlook and Redtail?", "Does Income Lab connect to either Outlook or Redtail?"])("says it only checked the directory's tools when '%s' also names something else", async (question) => {
+    const { lead } = await answer(question);
 
     expect(lead).toContain("Income Lab and Redtail CRM");
     expect(lead).toContain("I can only check tools in BAFA's directory.");

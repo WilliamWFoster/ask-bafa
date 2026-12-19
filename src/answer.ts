@@ -467,7 +467,7 @@ const MEANS_NAMED = /\b(?:it|them|they|this|that|these|those|both|either|each ot
 function connectionReply(q: string, named: (typeof tools)[number][], setup: Setup, opts: Opts): Reply | undefined {
   const asked = withoutNames(q, named);
   if (!CONNECTION.test(asked)) return undefined;
-  const targets = [...q.matchAll(CONNECTS_TO)].map((m) => m[1]).filter((to) => to.trim() !== "");
+  const targets = [...q.matchAll(CONNECTS_TO)].map((m) => m[1].replace(/\b(?:either|both) (?=\w)/g, "")).filter((to) => to.trim() !== "");
   const aTool = targets.some((to) => toolsIn(to).length > 0);
   const refersBack = targets.length === 0 || targets.some((to) => MEANS_NAMED.test(to) || OWN_TOOLS.test(to));
   if (!aTool && !refersBack) return undefined;
