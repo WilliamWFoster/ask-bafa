@@ -68,7 +68,10 @@ const NEEDS_CONTEXT = {
   warnings: [],
   next: CONTEXT_NEXT,
   citations: [TALK],
+  recordIds: [],
 } as const satisfies Partial<Answer>;
+/** A link to a tool's page is written from its tool record, so that record was used. */
+const pageRecords = (ts: { slug: string }[]) => ts.map((t) => `tool:${t.slug}`);
 const costNext = (ts: { name: string }[]) => ts.slice(0, 2).map((t) => ask(`What does ${t.name} cost?`));
 const INVESTMENT_ADVICE = /\bstocks?\b/;
 /**
@@ -222,7 +225,7 @@ function findTools(q: string, phraseRule = true) {
 }
 
 /** What each reply builder returns; answer() adds the rest. */
-type Reply = Omit<Answer, "links" | "recordIds" | "disclosures">;
+type Reply = Omit<Answer, "links" | "disclosures">;
 
 export type Opts = {
   generate?: Generate;
@@ -234,7 +237,7 @@ export type Opts = {
 };
 
 export async function answer(question: string, opts: Opts = {}): Promise<Answer> {
-  const result = readNames(question, { ...(await reply(question, opts)), links: [] as Citation[], recordIds: [], disclosures: [] });
+  const result = readNames(question, { ...(await reply(question, opts)), links: [] as Citation[], disclosures: [] });
   const site = result.citations.filter((c) => c.url.startsWith(`${SITE}/`));
   const talk = site.find((c) => c.url === TALK.url);
   const pages = site.filter((c) => c !== talk);
@@ -268,6 +271,7 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
       warnings: [],
       next: CONTEXT_NEXT,
       citations: [{ label: "How Best AI for Advisors reviews tools", url: `${SITE}/methodology/` }],
+      recordIds: [],
       path: "A",
       costUsd: 0,
       latencyMs: performance.now() - start,
@@ -290,6 +294,7 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
       warnings: [],
       next: CONTEXT_NEXT,
       citations: [TALK],
+      recordIds: [],
       path: "A",
       costUsd: 0,
       latencyMs: performance.now() - start,
@@ -313,6 +318,7 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
       lead: `${price.lead} ${quotes.lead}`,
       proof: [...price.proof, ...quotes.proof],
       citations: [...price.citations, ...quotes.citations.filter((c) => !price.citations.some((p) => p.url === c.url))],
+      recordIds: [...new Set([...price.recordIds, ...quotes.recordIds])],
     };
   }
 
@@ -366,6 +372,7 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
           // Nothing is cited, so the buttons name no tool (A1 part 4).
           next: CONTEXT_NEXT,
           citations: [...named.map((t) => linkFor[`tool:${t.slug}`]), TALK],
+          recordIds: pageRecords(named),
           blocked: true,
           path: "C",
           costUsd: spentUsd,
@@ -407,6 +414,8 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
           }),
           ...(parsed.notFound ? [TALK] : []),
         ].filter((c): c is Citation => Boolean(c)),
+        // The tool's page is linked even when only its pricing record was cited.
+        recordIds: [...new Set(ids.flatMap((id) => [id, `tool:${id.split(":")[1]}`]))],
         path: "C",
         costUsd: spentUsd,
         latencyMs: performance.now() - start,
@@ -423,6 +432,7 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
       warnings: [],
       next: costNext(named),
       citations: [...named.map((t) => toolPage(t)), TALK],
+      recordIds: pageRecords(named),
       path: "A",
       costUsd: spentUsd,
       latencyMs: performance.now() - start,
@@ -436,6 +446,7 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
     warnings: [],
     next: costNext(named),
     citations: [...named.map((t) => toolPage(t)), TALK],
+    recordIds: pageRecords(named),
     path: "A",
     costUsd: spentUsd,
     latencyMs: performance.now() - start,
@@ -456,6 +467,7 @@ function priceReplies(q: string, tool: (typeof tools)[number], opts: Opts, start
     // Each reply's first button asks what its own tool is best for.
     next: replies.map((r) => r.next[0]).slice(0, 3),
     citations: replies.flatMap((r) => r.citations).filter((c, i, all) => all.findIndex((o) => o.url === c.url) === i),
+    recordIds: replies.flatMap((r) => r.recordIds),
   };
 }
 
@@ -500,6 +512,7 @@ function priceReply(tool: (typeof tools)[number], opts: Opts, start: number): Re
       toolPage(tool),
       { label: sourceName, url: extra.source },
     ],
+    recordIds: [`tool:${tool.slug}`, `pricing:${tool.slug}`],
     path: "A",
     costUsd: 0,
     latencyMs: performance.now() - start,
@@ -607,7 +620,7 @@ function quoteSearch(tool: (typeof tools)[number], topics: (typeof TIER1)[number
     const missing = `${notFound(about)} Ask ${tool.name} directly.`;
     const lead = compliance ? `${COMPLIANCE_LEAD} ${missing}` : missing;
     const text = `${lead} You can also talk it through on a free call:`;
-    return { ...base, kind: "not found", lead, text, proof, citations: [page, ...extraLinks, TALK] };
+    return { ...base, kind: "not found", lead, text, proof, citations: [page, ...extraLinks, TALK], recordIds: pageRecords([tool]) };
   }
   const sources = proof.some((p) => p.recordId.startsWith("pricing:")) && x ? [{ label: x.sourceLabel ?? `${tool.name}'s website`, url: x.source }] : [];
   const missing = topics.flatMap((t) => empty.includes(t) ? [t.about] : t.terms.filter(([, re, sentence]) => re.test(asked) && !units.some((u) => sentence.test(u.quote))).map(([name]) => name));
@@ -622,6 +635,7 @@ function quoteSearch(tool: (typeof tools)[number], topics: (typeof TIER1)[number
     text: compliance ? `${COMPLIANCE_LEAD} ${gap}${quoted}` : `${gap}${quoted}`,
     proof,
     citations: [page, ...extraLinks, ...sources],
+    recordIds: [...new Set([...pageRecords([tool]), ...proof.map((p) => p.recordId)])],
   };
 }
 
