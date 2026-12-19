@@ -72,10 +72,18 @@ describe("answer: security, approval and 'avoid' questions with no tool named", 
 });
 
 describe("answer: a ranking with the advisor's setup (L7, A2)", () => {
-  it("adds what a pick's record says about the advisor's CRM", async () => {
+  it("says so when no pick's record mentions the advisor's CRM", async () => {
     const result = await answer("Which notetaker is best?", { setup: { crm: "redtail" } });
 
-    expect(result.proof.some((p) => p.recordId !== "roundup:meeting-notetakers" && p.quote.includes("Redtail")) || result.lead.includes("don't mention Redtail CRM")).toBe(true);
+    expect(result.lead).toContain("BAFA's records of these picks don't mention Redtail CRM. Ask the vendors.");
+    expect(result.proof.every((p) => p.recordId === "roundup:meeting-notetakers")).toBe(true);
+  });
+
+  it("quotes the pick whose record does", async () => {
+    const result = await answer("Which notetaker is best?", { setup: { crm: "wealthbox" } });
+
+    expect(result.proof.filter((p) => p.recordId === "tool:wealthbox-ai-notetaker").map((p) => p.quote)).toEqual([expect.stringContaining("built inside Wealthbox CRM")]);
+    expect(result.lead).not.toContain("don't mention");
   });
 
   it("drops a setup value that is not in the dropdowns", async () => {

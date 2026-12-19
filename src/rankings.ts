@@ -6,7 +6,7 @@ import { list, mentions, pageOf, plain, priceAge, pricesBacked, sourceOf } from 
 import { ask, CONTEXT_NEXT, pageRecords, SITE, TALK, toolPage, type Citation, type Proof, type Reply, type Setup } from "./shape";
 import { CATEGORY_WORDS, sentencesOf } from "./text";
 
-/** How many published picks a reply quotes. William has not confirmed 3 yet. */
+/** How many published picks a reply quotes. 3 approved by William, Dec 19, 2026. */
 export const PICKS_SHOWN = 3;
 
 /** Published rankings on a narrower topic than a site category, by roundup slug. */
