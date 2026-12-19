@@ -65,6 +65,24 @@ describe("answer: never an affiliate URL (L6)", () => {
     for (const url of affiliateUrls) expect(out).not.toContain(url);
   });
 
+  // Fresh review of piece 5, fix F: each of these still carries the referral.
+  it.each([
+    ["no scheme", (u: string) => u.replace("https://", "")],
+    ["http", (u: string) => u.replace("https://", "http://")],
+    ["www", (u: string) => u.replace("https://", "www.")],
+    ["upper case", (u: string) => u.toUpperCase()],
+    ["a slash before the query", (u: string) => u.replace(/\/?\?/, "/?")],
+    ["no slash before the query", (u: string) => u.replace(/\/?\?/, "?")],
+    ["another page", (u: string) => u.replace(/\/?\?/, "/pricing?")],
+    ["another query value first", (u: string) => u.replace("?", "?x=1&")],
+  ])("blocks one written with %s", async (_name, change) => {
+    for (const url of affiliateUrls) expect((await answer("Who uses Klap?", { generate: citing("klap", `Sign up at ${change(url)}`) })).blocked, change(url)).toBe(true);
+  });
+
+  it("lets the vendor's plain address through", async () => {
+    expect((await answer("Who uses Klap?", { generate: citing("klap", "Klap is at https://klap.app.") })).blocked).toBeUndefined();
+  });
+
   it("blocks a model answer that contains one", async () => {
     const result = await answer("Who uses Klap?", { generate: citing("klap", `Sign up at ${site.affiliateLinks.klap}`) });
 

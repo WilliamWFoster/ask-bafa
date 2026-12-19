@@ -738,6 +738,12 @@ function pricesBacked(cited: { id: string }[], answerText: string, asked: { slug
   return prices.every((p) => inRecord.includes(p));
 }
 
+/** The part of an affiliate URL that carries the referral ("via=..."), however the rest is written; without a query, its address. */
+function referralOf(url: string) {
+  const { host, pathname, search } = new URL(url);
+  return (search ? search.slice(1) : `${host.replace(/^www\./, "")}${pathname.replace(/\/$/, "")}`).toLowerCase();
+}
+
 /**
  * True when every tool the answer names is the subject of a cited record or named inside one,
  * and every price is backed by its own tool's record. Its limits are listed once, in
@@ -752,7 +758,7 @@ function backedBy(cited: { id: string }[], answerText: string, asked: { slug: st
     findTools(answerText.toLowerCase(), false).every((t) => allowed.has(t.slug)) &&
     pricesBacked(cited, answerText, asked) &&
     // L6: never an affiliate URL, even one the asker pasted into the question.
-    !liveAffiliateSlugs().some((slug) => answerText.includes(site.affiliateLinks[slug]))
+    !liveAffiliateSlugs().some((slug) => answerText.toLowerCase().includes(referralOf(site.affiliateLinks[slug])))
   );
 }
 
