@@ -64,8 +64,23 @@ describe("rankingReply: BAFA's published order, quoted", () => {
     "Best SOC 2 certified notetaker?",
     "Which CRMs comply with SEC rules?",
     "What is the best thing about Mondays?",
+    // Third review item 3: the published order says nothing about these.
+    "Which notetaker is the most secure?",
+    "What's the safest CRM for client data?",
+    "Which CRM doesn't train AI on client data?",
+    "Best CRM that does not share data?",
+    "Which notetaker protects client privacy?",
+    "Which CRM should I avoid?",
+    "What is the worst notetaker?",
+    "Which notetaker needs my approval before it writes?",
+    "Best notetaker without a bot?",
+    "Which CRMs are the least reliable?",
   ])("does not answer with a ranking: %s", (question) => {
     expect(rankingReply(question, { today })).toBeUndefined();
+  });
+
+  it.each(["We don't have a CRM. Which one is best?", "I don't know which notetaker to pick", "What is the best planning software for Social Security?"])("still answers '%s' with the ranking", (question) => {
+    expect(rank(question).kind).toBe("answer");
   });
 
   it("says the order is not by price when a ranking question also asks about price", () => {

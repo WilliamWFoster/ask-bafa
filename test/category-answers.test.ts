@@ -59,6 +59,18 @@ describe("answer: category questions no ranking answers (L7)", () => {
   });
 });
 
+// Third review item 3: the best-of order would read as a security list, or as a list to avoid.
+describe("answer: security, approval and 'avoid' questions with no tool named", () => {
+  it.each(["Which notetaker is the most secure?", "Which CRM doesn't train AI on client data?", "Which CRM should I avoid?", "Which notetaker needs my approval before it writes?"])("says '%s' is not found, and names no tool", async (question) => {
+    const result = await answer(question, { generate: neverCalled });
+
+    expect(result.kind).toBe("not found");
+    expect(result.lead).toBe("Not found: BAFA's records don't answer this yet.");
+    expect(result.recordIds).toEqual([]);
+    expect(urls(result.links)).toContain("/talk/");
+  });
+});
+
 describe("answer: a ranking with the advisor's setup (L7, A2)", () => {
   it("adds what a pick's record says about the advisor's CRM", async () => {
     const result = await answer("Which notetaker is best?", { setup: { crm: "redtail" } });

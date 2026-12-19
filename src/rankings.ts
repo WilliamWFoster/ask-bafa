@@ -44,8 +44,10 @@ const ASKS_FOR_PICKS = new RegExp(
 const OTHER_QUESTION = /\b(?:how|why|when|where|who|what|do|does|did|can|could|is|are|will|would|should|my|our)\b/;
 const COST = /\bcosts?\b|\bhow much\b|\bpric(?:e|es|ed|ing)\b|\bcheap|\bexpensive\b|\baffordabl|\bfree trials?\b|\$\d/;
 const BEST = /\b(?:best|top|recommend\w*)\b(?! (?:prices?|deals?|value)\b)/;
-/** A ranking does not say which picks meet these, so it would read as a claim about them (L2, L18). */
-const ATTRIBUTE = /\b(?:compliant|compl(?:y|ies)|approved|allowed|certified|soc ?2|iso ?27001)\b/;
+/** The published order says nothing about these, so it would read as a claim about the picks, or as the list to avoid (L2, L18). */
+const NOT_RANKED = /\b(?:compliant|compl(?:y|ies)|appro\w+|allowed|certified|soc ?2|iso ?27001|gdpr|hipaa|(?<!social )secur\w+|safe\w*|encrypt\w*|privacy|private|protect\w*|trustworthy|train(?:s|ed|ing)? (?:\w+ ){0,3}(?:on|ai|data|models?)|avoid|worst|worse|bad|least|skip|not|cannot|no|never|without)\b|n['’]t\b/;
+/** "We don't have a CRM" is about the asker, not the tool. */
+const ASKER_NEGATION = /\b(?:i|we) (?:(?:do|have|are|can|am|did) ?not?|(?:do|have|are|ca|did)n['’]t)\b/g;
 
 /** The first topic the question names. "my CRM" is what the asker already has, so it counts last. */
 function topicOf(q: string): { category: string } | { roundup: string } | undefined {
@@ -87,7 +89,7 @@ export function rankingReply(question: string, opts: { setup?: Setup; today?: Da
   const q = question.toLowerCase();
   const asksCost = COST.test(q);
   const topic = topicOf(q);
-  if (!topic || ATTRIBUTE.test(q) || (asksCost && !BEST.test(q))) return undefined;
+  if (!topic || NOT_RANKED.test(q.replace(ASKER_NEGATION, " ")) || (asksCost && !BEST.test(q))) return undefined;
   if (!ASKS_FOR_PICKS.test(q) && OTHER_QUESTION.test(q)) return undefined;
 
   const r = "category" in topic ? roundupForCategory(topic.category) : roundupBySlug[topic.roundup];
