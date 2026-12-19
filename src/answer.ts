@@ -400,12 +400,34 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
   const topics = compliance ? [...TIER1, ...(ALLOWED.test(asked) ? [FIRM_APPROVAL] : [])] : TIER1.filter((t) => t.question.test(asked));
   // L19: code alone answers price questions too. Review 2 fix 8: every part of the question is answered, the price first.
   const priceText = connection || topics.length > 0 ? q.replace(PLAN_AS_SUBJECT, " plan") : q;
+  const aboutMoving = (part: string) => /\b(?:mov(?:e|ing)|switch(?:ing)?|migrat\w+)\b/.test(part) && /\b(?:costs?|pric(?:e|es|ing)|expensive|cheap\w*|charges?|free)\b/.test(part);
+  const clauses = priceText.split(/(?<=[.?!;,])/);
+  const price = clauses.filter((c) => !aboutMoving(c)).join("");
   const parts = [
-    ...(isPriceQuestion(priceText, named) ? [priceReplies(q, named, subject, opts, start)] : []),
+    ...(isPriceQuestion(price, named) && toolsIn(price).length > 0 ? [priceReplies(price, named, subject, opts, start)] : []),
+    ...(clauses.some(aboutMoving) ? [movingCost(subject, start)] : []),
     ...(connection ? [connection] : []),
     ...(topics.length > 0 ? subject.map((t) => quoteSearch(t, topics, asked, start, compliance)) : []),
   ];
   return parts.length > 0 ? joined(parts) : modelReply(question, named, named, opts, start);
+}
+
+/** A plan's price is not what a move costs, so say that was not found. */
+function movingCost(about: (typeof tools)[number][], start: number): Reply {
+  const lead = "Not found: I didn't find a cost for moving from one tool to another in BAFA's records. Ask the vendors.";
+  return {
+    kind: "not found",
+    text: lead + TALK_LINE,
+    lead,
+    proof: [],
+    warnings: [],
+    next: costNext(about),
+    citations: [...about.map(toolPage), TALK],
+    recordIds: pageRecords(about),
+    path: "A",
+    costUsd: 0,
+    latencyMs: performance.now() - start,
+  };
 }
 
 const TALK_LINE = " You can also talk it through on a free call:";
