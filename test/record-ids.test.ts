@@ -5,7 +5,7 @@ import { answer, type Generate } from "../src/answer";
 // A link to a tool's page is written from its tool record, so it counts as used.
 describe("answer: recordIds", () => {
   const replying = (reply: object): Generate => async () => ({ text: JSON.stringify(reply), inputTokens: 1, outputTokens: 1 });
-  const TWO = "Does Zocks work with Redtail?";
+  const TWO = "Do Zocks and Redtail both have a mobile app?";
 
   it.each([
     ["a price answer", "What does Zocks cost?", ["tool:zocks", "pricing:zocks"]],

@@ -1,0 +1,116 @@
+import { describe, expect, it } from "vitest";
+import { answer, type Generate } from "../src/answer";
+
+// Checklist piece 4, A2 through answer(): code answers connection questions, quoting the records.
+const neverCalled: Generate = async () => {
+  throw new Error("the model must not be called");
+};
+const SETUP = { crm: "redtail", planning: "income-lab" };
+
+describe("answer: connection questions are answered by code (A2)", () => {
+  it.each([
+    "Does Income Lab work with Redtail?",
+    "Does Income Lab integrate with Redtail?",
+    "Does Income Lab sync with Redtail?",
+    "Can I connect Income Lab to Redtail?",
+    "Do Income Lab and Redtail talk to each other?",
+    "Do Income Lab and Redtail work together?",
+    "Does Income Lab talk to Redtail?",
+  ])("quotes the record for '%s', with and without a model", async (question) => {
+    for (const opts of [{}, { generate: neverCalled }, { aiOff: true }]) {
+      const result = await answer(question, opts);
+
+      expect(result).toMatchObject({ kind: "answer", path: "A", costUsd: 0 });
+      expect(result.lead).toContain("Here's what BAFA's records say about Income Lab and Redtail CRM, quoted as written.");
+      expect(result.proof[0]).toMatchObject({ recordId: "tool:income-lab", quote: expect.stringContaining("CRM sync with Redtail") });
+      expect(result.recordIds).toEqual(["tool:income-lab", "tool:redtail"]);
+    }
+  });
+
+  it("says so when the records mention no connection", async () => {
+    const result = await answer("Does Holistiplan work with Wealthbox?");
+
+    expect(result.kind).toBe("not found");
+    expect(result.lead).toContain("BAFA's records don't mention a connection between Holistiplan and Wealthbox. Ask both vendors.");
+  });
+
+  it("reads a longer name once", async () => {
+    expect((await answer("Does Wealthbox AI Notetaker work with Redtail?")).lead).toContain("between Wealthbox AI Notetaker and Redtail CRM");
+  });
+
+  it("answers a price in the same question too", async () => {
+    const result = await answer("Does Income Lab work with Redtail, and what does it cost?", { generate: neverCalled });
+
+    expect(result.proof.some((p) => p.recordId === "pricing:income-lab" && p.quote.includes("$"))).toBe(true);
+    expect(result.lead).toContain("Here's what BAFA's records say about Income Lab and Redtail CRM");
+  });
+
+  it("answers a security question in the same question too", async () => {
+    const result = await answer("Is Income Lab SOC 2 certified, and does it sync with Redtail?");
+
+    expect(result.lead).toContain("about security certifications or data handling");
+    expect(result.lead).toContain("Here's what BAFA's records say about Income Lab and Redtail CRM");
+  });
+});
+
+describe("answer: connection questions with the advisor's setup (A2)", () => {
+  it("connects one named tool to the setup's tools", async () => {
+    const result = await answer("Does Wealthbox AI Notetaker work with my tools?", { setup: SETUP, generate: neverCalled });
+
+    expect(result.lead).toContain("Wealthbox AI Notetaker and Redtail CRM");
+    expect(result.lead).toContain("Wealthbox AI Notetaker and Income Lab");
+  });
+
+  it("uses only the dropdown the question names", async () => {
+    const result = await answer("Does Zocks sync with my CRM?", { setup: SETUP });
+
+    expect(result.lead).toContain("Zocks and Redtail CRM");
+    expect(result.lead).not.toContain("Income Lab");
+  });
+
+  it("checks the setup's own tools when no tool is named", async () => {
+    const result = await answer("Can my tools talk to each other?", { setup: SETUP, generate: neverCalled });
+
+    expect(result.lead).toContain("Redtail CRM and Income Lab");
+    expect(result.proof[0].recordId).toBe("tool:income-lab");
+  });
+
+  it("still asks for context without a setup, or with only values outside the dropdowns", async () => {
+    expect((await answer("Can my tools talk to each other?")).kind).toBe("needs context");
+    expect((await answer("Can my tools talk to each other?", { setup: { crm: "zocks", planning: "nope" } })).kind).toBe("needs context");
+  });
+
+  // "Work with" a kind of firm, or a product outside the directory, is not about the setup.
+  it.each(["Does Zocks work with small firms?", "Does Zocks integrate with Google Calendar?"])("does not answer '%s' from the setup", async (question) => {
+    expect((await answer(question, { setup: SETUP })).lead).not.toContain("Redtail");
+  });
+});
+
+describe("answer: a filled setup passes the model gate (L9)", () => {
+  it("sends the setup's records when the question names no tool", async () => {
+    let user = "";
+    const generate: Generate = async (prompt) => {
+      user = prompt.user;
+      return { text: JSON.stringify({ answer: "Income Lab is planning software.", recordIds: ["tool:income-lab"], notFound: false }), inputTokens: 1, outputTokens: 1 };
+    };
+
+    const result = await answer("What am I missing?", { setup: SETUP, generate });
+
+    expect(result.path).toBe("C");
+    expect(user).toContain('"id":"tool:redtail"');
+    expect(user).toContain('"id":"tool:income-lab"');
+    expect(user).not.toContain('"id":"tool:zocks"');
+  });
+
+  it("without a model, says not found and links the setup's pages", async () => {
+    const result = await answer("What am I missing?", { setup: SETUP });
+
+    expect(result.kind).toBe("not found");
+    expect(result.text).not.toContain("the tools you named");
+    expect(result.citations.map((c) => c.label)).toContain("Redtail CRM on Best AI for Advisors");
+  });
+
+  it("never guesses a price for 'it'", async () => {
+    expect((await answer("What does it cost?", { setup: SETUP })).text).not.toContain("$");
+  });
+});

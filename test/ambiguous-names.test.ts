@@ -64,7 +64,7 @@ describe("answer: reading sentences name only covered tools (L8)", () => {
       outputTokens: 1,
     });
 
-    const result = await answer("Does Jump work with Redtail?", { generate });
+    const result = await answer("Do Jump and Redtail both have a mobile app?", { generate });
 
     expect(result.path).toBe("C");
     expect(result.lead).not.toContain("Jump");

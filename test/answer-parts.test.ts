@@ -100,7 +100,7 @@ describe("answer: part 3, where to go on BAFA (A1)", () => {
   });
 
   it("keeps /talk/ within two links when a not-found reply names two tools", async () => {
-    const result = await answer("Does Wealthbox work with GRworks?");
+    const result = await answer("Do Wealthbox and GRworks both have a mobile app?");
 
     expect(result.links.map((l) => l.url)).toEqual(["https://bestaiforadvisors.com/tools/wealthbox/", TALK]);
   });

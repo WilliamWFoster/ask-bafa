@@ -50,7 +50,7 @@ describe("answer: two tools named, AI path (design C)", () => {
       };
     };
 
-    await answer("We use Wealthbox and Asset Map. Do they work together?", { generate });
+    await answer("We use Wealthbox and Asset Map. Do they both have a mobile app?", { generate });
 
     expect(sentToModel).toContain('"id":"tool:wealthbox"');
     expect(sentToModel).toContain('"id":"tool:asset-map"');

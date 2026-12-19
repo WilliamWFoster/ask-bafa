@@ -5,7 +5,7 @@ import { toolHref } from "../snapshot/data/consolidation";
 import { affiliateDisplayName, KOYFIN_SHORT_DISCLOSURE, liveAffiliateSlugs } from "../snapshot/data/relationships";
 import { costUsd } from "./prices";
 import { ask, CONTEXT_NEXT, pageRecords, SITE, TALK, toolPage, type Answer, type Citation, type FollowUp, type Proof, type Reply, type Setup } from "./shape";
-import { parseSetup } from "./connect";
+import { connect, parseSetup } from "./connect";
 import { categoryPage, rankingReply } from "./rankings";
 import { daysOld } from "./freshness";
 import { CATEGORY_WORDS, escapeRe, ownDate, sentencesOf } from "./text";
@@ -278,13 +278,14 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
     const ranking = rankingReply(question, { setup, today: opts.today });
     if (ranking) return ranking;
   }
-  // L9: no tool and no category word: the A3 template, with no model call.
-  if (named.length === 0 && !namesCategory(q)) {
+  const setupTools = Object.values(setup).flatMap((slug) => tools.filter((t) => t.slug === slug));
+  const connection = connectionReply(q, named, setup, opts);
+  if (named.length === 0 && connection) return connection;
+  // L9: no tool, no category word and no setup: the A3 template, with no model call.
+  if (named.length === 0 && !namesCategory(q) && setupTools.length === 0) {
     return { ...NEEDS_CONTEXT, path: "A", costUsd: 0, latencyMs: performance.now() - start };
   }
-  // The code path (A) answers for one tool: the longest name in the question.
-  const tool = named[0];
-  if (!tool) {
+  if (named.length === 0 && namesCategory(q)) {
     return {
       kind: "not found",
       text: "Not found: BAFA's records don't answer this yet. You can talk it through on a free call:",
@@ -300,35 +301,74 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
     };
   }
 
+  // With no tool named, a filled setup stands in for the tools, for the model and the links only.
+  if (named.length === 0) return modelReply(question, named, setupTools, opts, start);
+  // The code path (A) answers for one tool: the longest name in the question.
+  const tool = named[0];
+
   // L18/L19: Tier 1 questions are answered by code alone, even when a model is passed.
   // L2 first: security, then approval (item 9).
   // Review 2 fix 2: a tool's own name ("Luna Compliance") never picks the reply type.
   const asked = withoutNames(q, named);
   const compliance = COMPLIANCE.test(asked) || ALLOWED.test(asked);
   const topics = compliance ? [...TIER1, ...(ALLOWED.test(asked) ? [FIRM_APPROVAL] : [])] : TIER1.filter((t) => t.question.test(asked));
-  if (topics.length > 0) {
-    const quotes = quoteSearch(tool, topics, asked, start, compliance);
-    if (!isPriceQuestion(q, named)) return quotes;
-    // Review 2 fix 8: a price asked in the same question is answered too, first.
-    const price = priceReplies(q, tool, opts, start);
-    return {
-      ...price,
-      text: `${price.text} ${quotes.text}`,
-      lead: `${price.lead} ${quotes.lead}`,
-      proof: [...price.proof, ...quotes.proof],
-      citations: [...price.citations, ...quotes.citations.filter((c) => !price.citations.some((p) => p.url === c.url))],
-      recordIds: [...new Set([...price.recordIds, ...quotes.recordIds])],
-    };
-  }
+  // L19: code alone answers price questions too. Review 2 fix 8: every part of the question is answered, the price first.
+  const parts = [
+    ...(isPriceQuestion(q, named) ? [priceReplies(q, tool, opts, start)] : []),
+    ...(connection ? [connection] : []),
+    ...(topics.length > 0 ? [quoteSearch(tool, topics, asked, start, compliance)] : []),
+  ];
+  return parts.length > 0 ? joined(parts) : modelReply(question, named, named, opts, start);
+}
 
-  // L19: code alone answers price questions too.
-  if (isPriceQuestion(q, named)) return priceReplies(q, tool, opts, start);
+/** Several code replies to one question as one reply. */
+function joined(parts: Reply[]): Reply {
+  return {
+    ...parts[0],
+    kind: parts.some((p) => p.kind === "answer") ? "answer" : parts[0].kind,
+    text: parts.map((p) => p.text).join(" "),
+    lead: parts.map((p) => p.lead).join(" "),
+    proof: parts.flatMap((p) => p.proof),
+    warnings: [...new Set(parts.flatMap((p) => p.warnings))],
+    citations: parts.flatMap((p) => p.citations).filter((c, i, all) => all.findIndex((o) => o.url === c.url) === i),
+    recordIds: [...new Set(parts.flatMap((p) => p.recordIds))],
+  };
+}
 
+/** A2: "does X work with Y", about the question without tool names. */
+const CONNECTION = /\bwork(?:s|ing)? (?:\w+ )?(?:with|together|alongside)\b|\bintegrat\w*|\bsync\w*|\bconnect(?:s|ed|ing|ions?|ors?)?\b|\btalk(?:s|ing)? to(?: (?:each other|one another|my|our)\b|\s*(?:\?|,|$))/;
+/** "My CRM" or "my tools": one named tool is checked against the setup only when the question points at it. */
+const OWN_TOOLS = /\b(?:my|our) (?:[\w-]+ )*(?:crm|software|tools?|setup|stack|systems?|platforms?)\b/;
+const DROPDOWN: [keyof Setup, RegExp][] = [["crm", /\bcrm\b/], ["planning", /\bplanning\b/], ["portfolio", /\bportfolio\b/]];
+
+/** A2: the tools named, or one named tool (or none) with the setup's tools. Undefined when that is fewer than two. */
+function connectionReply(q: string, named: (typeof tools)[number][], setup: Setup, opts: Opts): Reply | undefined {
+  const asked = withoutNames(q, named);
+  if (!CONNECTION.test(asked)) return undefined;
+  const typed = inOrder(q, named);
+  if (typed.length > 1) return connect(typed, { today: opts.today });
+  if (!OWN_TOOLS.test(asked)) return undefined;
+  const boxes = DROPDOWN.filter(([, re]) => re.test(asked));
+  const own = (boxes.length > 0 ? boxes : DROPDOWN).flatMap(([key]) => tools.filter((t) => t.slug === setup[key]));
+  return connect([...typed, ...own], { today: opts.today });
+}
+
+/** The tools of `named` in the order typed, a longer name read once ("Wealthbox AI Notetaker" is not also "Wealthbox"). */
+function inOrder(q: string, named: (typeof tools)[number][]) {
+  const at = (t: (typeof tools)[number]) => q.indexOf(typedName(q, t) ?? "");
+  return toolsIn(q).filter((t) => named.includes(t)).sort((a, b) => at(a) - at(b));
+}
+
+/**
+ * What code cannot answer: the model's checked answer, or links when it is off, down or not passed.
+ * `about` is the tools whose records it may use: the ones named, or the setup's when none is.
+ */
+async function modelReply(question: string, named: (typeof tools)[number][], about: (typeof tools)[number][], opts: Opts, start: number): Promise<Reply> {
   let spentUsd = 0; // a refused or unparseable reply was still paid for
   // AI path (design C): only when a model adapter is passed (S3) and the model is not switched off (L11).
   if (opts.generate && !opts.aiOff) {
     // The model gets every tool named in the question, not only the longest name (G1).
-    const records = named.flatMap((t) => {
+    const records = about.flatMap((t) => {
       const x = extraFor(t.slug);
       return [{ id: `tool:${t.slug}`, ...pick(t, MODEL_TOOL_FIELDS) }, ...(x ? [{ id: `pricing:${t.slug}`, checked: asOfLabel(t.slug), ...pick(x, MODEL_PRICING_FIELDS) }] : [])];
     });
@@ -352,7 +392,7 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
     if (parsed) {
       // Code, not the model, turns record IDs into links (S2).
       const linkFor: Record<string, Citation> = {};
-      for (const t of named) {
+      for (const t of about) {
         const x = extraFor(t.slug);
         linkFor[`tool:${t.slug}`] = toolPage(t);
         if (x) linkFor[`pricing:${t.slug}`] = { label: x.sourceLabel ?? `${t.name}'s pricing source`, url: x.source };
@@ -370,8 +410,8 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
           warnings: [],
           // Nothing is cited, so the buttons name no tool (A1 part 4).
           next: CONTEXT_NEXT,
-          citations: [...named.map((t) => linkFor[`tool:${t.slug}`]), TALK],
-          recordIds: pageRecords(named),
+          citations: [...about.map((t) => linkFor[`tool:${t.slug}`]), TALK],
+          recordIds: pageRecords(about),
           blocked: true,
           path: "C",
           costUsd: spentUsd,
@@ -429,9 +469,9 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
       lead: UNAVAILABLE,
       proof: [],
       warnings: [],
-      next: costNext(named),
-      citations: [...named.map((t) => toolPage(t)), TALK],
-      recordIds: pageRecords(named),
+      next: costNext(about),
+      citations: [...about.map((t) => toolPage(t)), TALK],
+      recordIds: pageRecords(about),
       path: "A",
       costUsd: spentUsd,
       latencyMs: performance.now() - start,
@@ -439,13 +479,13 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
   }
   return {
     kind: "not found",
-    text: "Not found: Ask BAFA can't answer this from BAFA's records yet. These pages cover the tools you named, or talk it through on a free call:",
+    text: `Not found: Ask BAFA can't answer this from BAFA's records yet. These pages cover the tools ${named.length > 0 ? "you named" : "in your setup"}, or talk it through on a free call:`,
     lead: "Not found: Ask BAFA can't answer this from BAFA's records yet.",
     proof: [],
     warnings: [],
-    next: costNext(named),
-    citations: [...named.map((t) => toolPage(t)), TALK],
-    recordIds: pageRecords(named),
+    next: costNext(about),
+    citations: [...about.map((t) => toolPage(t)), TALK],
+    recordIds: pageRecords(about),
     path: "A",
     costUsd: spentUsd,
     latencyMs: performance.now() - start,

@@ -26,7 +26,7 @@ describe("answer: disclosures (L6)", () => {
   });
 
   it("shows only the cited tools' disclosures on the AI path", async () => {
-    const result = await answer("Do Klap and Koyfin work together?", { generate: citing("koyfin") });
+    const result = await answer("Do Klap and Koyfin both have a mobile app?", { generate: citing("koyfin") });
 
     expect(result.path).toBe("C");
     expect(result.disclosures).toEqual([KOYFIN_SHORT_DISCLOSURE]);
