@@ -140,6 +140,15 @@ describe("scrub: details the first version let through", () => {
     ["Invoice #48213 for her", "48213"],
     ["The last four digits are 6789", "6789"],
     ["Email jane.doe(at)example.com", "jane.doe"],
+    // Found by test/scrub-generated.test.ts.
+    ["Can Orion look up 3774 963264 88010?", "88010"],
+    ["Email tom.garcia at mail dot example dot org", "tom.garcia"],
+    ["Her SSN 1973, does Jump store it?", "1973"],
+    ["Her card ...2095 was charged", "2095"],
+    ["Customer number TX29246 in Orion", "TX29246"],
+    ["IRA number is 7987", "7987"],
+    ["IRA num AB45488", "AB45488"],
+    ["Client ID (ACT49247)", "ACT49247"],
     ["Email jane [at] example.com", "example"],
   ])("%s", (question, detail) => {
     const r = scrub(question);

@@ -10,20 +10,21 @@ const DETAILS = [
   // Emails, also written "jane at example dot com".
   /[^\s@<>(),;:"]{1,64}@[^\s@<>(),;:"]{1,100}\.[a-z]{2,}/gi,
   /\b(?:e-?mail|contact|write(?: to)?|reach)\s+[\w.+-]{1,64}\s+at\s+[\w-]{1,64}(?:\.[\w-]{1,20}){0,2}\.[a-z]{2,}\b/gi,
-  /\b[\w.+-]{1,64}\s*(?:\(at\)|\[at\]|\bat\b)\s*[\w-]{1,64}\s*(?:\(dot\)|\[dot\]|\bdot\b)\s*(?:com|net|org|edu|gov|io|co|us)\b/gi,
+  /\b[\w.+-]{1,64}\s*(?:\(at\)|\[at\]|\bat\b)\s*[\w-]{1,64}(?:\s*(?:\(dot\)|\[dot\]|\bdot\b)\s*[\w-]{1,64}){0,2}\s*(?:\(dot\)|\[dot\]|\bdot\b)\s*(?:com|net|org|edu|gov|io|co|us)\b/gi,
   // International, then US phones with an optional extension.
   /\+\d(?:[-. ()]{0,3}\d){6,14}/g,
   new RegExp(String.raw`(?<![\d$,.])(?:1${SEP}?)?\(?\d{3}\)?${SEP}{0,3}\d{3}${SEP}{0,3}\d{4}(?!\d)(?:\s*(?:x|ext\.?)\s*\d{1,6})?`, "gi"),
   // SSN-like.
   new RegExp(String.raw`(?<![\d$,.])\d{3}${SEP}\d{2}${SEP}\d{4}(?!\d)`, "g"),
-  // Card-like: four groups of four.
+  // Card-like: four groups of four, or 4-6-5.
   new RegExp(String.raw`(?<![\d$,.])\d{4}${SEP}\d{4}${SEP}\d{4}${SEP}\d{1,4}(?!\d)`, "g"),
+  new RegExp(String.raw`(?<![\d$,.])\d{4}${SEP}\d{6}${SEP}\d{5}(?!\d)`, "g"),
   // Masked: "xxxx-4821", "***4821".
   /[x*•]{2}[x*• -]{0,30}\d{3,}/gi,
 ];
 /** A short number counts only right after words that say what it is ("account number 4821", "last four: 6789"). */
 const NAMED_NUMBER =
-  /\b((?:accounts?|acct|loan|routing|policy|member|client|ssn|social security|card)\b\.?(?:\s*(?:numbers?|num|no\.?|id|#|ending(?: in)?|ends(?: in)?|is|:))+\s*|last (?:four|4)\b(?! (?!digits|numbers|was|ends|reads|shows)[a-z]{2,}s\b)[^\d?]{0,30})#?(?!\$)[a-z]{0,4}\d[\d-]{2,}(?![\d,]*\s*(?:households|clients|advisors|users|seats))/gi;
+  /\b((?:accounts?|acct|loan|ira|routing|policy|member|client|customer|ssn|social security|card)\b\.?(?:\s*(?:numbers?|num|no\.?|id|#|ending(?: in)?|ends(?: in)?|is|:))+\s*\(?|(?:ssn|social security)\b[\s.:#-]*|card\s*\.{2,}\s*|last (?:four|4)\b(?! (?!digits|numbers|was|ends|reads|shows)[a-z]{2,}s\b)[^\d?]{0,30})#?(?!\$)[a-z]{0,4}\d[\d-]{2,}(?![\d,]*\s*(?:households|clients|advisors|users|seats))/gi;
 /** Any other token with six or more digits, letters allowed ("Z12-345678", "48213377"). */
 const LONG_TOKEN = /(?<![\w$])\$?[a-z0-9]+(?:[-._][a-z0-9]+)*/gi;
 
@@ -54,12 +55,14 @@ const DOUBTS = [
 ];
 /** "my client 4821" or "account ABCDE123", but not "client 1099s", "client 360 view", "client 2026 letters" or "client 500 households". */
 const COUNTED = String.raw`(?!\d|,\d|\(|\s+(?:households|families|clients|advisors|users|seats))`;
+/** After "account" or "client", only a recent year reads as a year. "Account 2026" itself is let through: it can be either. */
+const RECENT_YEAR = String.raw`20[12]\d`;
 const NAMED_DOUBT = new RegExp(
-  String.raw`\b(?:accounts?|acct|loan|ira|routing|policy|member|client|customer|ssn|card)[\s.(#:-]{1,4}(?!(?:(?:360|365|401|403|457|529|706|709|990|1040|1041|1065|1099|1120|5498|5500|8606)[a-z]{0,2}|${YEAR})\b(?!\s*\d))[a-z]{0,5}\d{3,}${COUNTED}`,
+  String.raw`\b(?:accounts?|acct|loan|ira|routing|policy|member|client|customer|ssn|card)[\s.(#:-]{1,4}(?!(?:(?:360|365|401|403|457|529|706|709|990|1040|1041|1065|1099|1120|5498|5500|8606)[a-z]{0,2}|${RECENT_YEAR})\b(?!\s*\d))[a-z]{0,5}\d{3,}${COUNTED}`,
   "i",
 );
 /** "ending in 4821", "ID 48213", "#48213", whatever they belong to, but not "year ending 2026". */
-const LABELED_DOUBT = new RegExp(String.raw`(?:\b(?:ending|ends?)(?: in| with)?|\b(?:number|id)|#)[\s.(#:-]{0,4}(?<![a-z])(?!${YEAR}\b)\d{3,}${COUNTED}`, "i");
+const LABELED_DOUBT = new RegExp(String.raw`(?:\b(?:ending|ends?)(?: in| with)?|\b(?:number|id)|#)[\s.(#:-]{0,4}(?<![a-z])(?!${RECENT_YEAR}\b)\d{3,}${COUNTED}`, "i");
 /** "555 2019": three digits then four is a local phone number, even when the four read as a year; "200 1040s" is not. */
 const LOCAL_PHONE = new RegExp(String.raw`(?<![\d$,.])\d{3}${SEP}{1,3}(?!10(?:40|99)(?:s\b|\s+(?:forms?|returns?)\b))\d{4}(?!\d)`);
 
