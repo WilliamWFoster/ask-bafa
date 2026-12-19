@@ -105,21 +105,27 @@ const AUX = String.raw`\b(?:does|do|did|will|would)\b`;
 // not before the advisor's clients or fees ("charge my clients' fees", "charge advisory fees").
 const ASKED_VERB = new RegExp(
   String.raw`${AUX}\s+((?:(?!${AUX}).){1,80}?)\s+(?:cost\b(?![- ](?:basis|effective))|charge(?=\s*(?:\?|$)|\s+(?:a|an|any|extra|for|per|monthly|annually|yearly)\b))`,
+  "g",
 );
 // "How much is/are <the tool>?": the whole rest of the question is the subject ("how much is automated in X" is not).
 // Review 2 fix 8: or up to a second question ("how much is X and is it ...").
-const HOW_MUCH = /\bhow much (?:is|are)\s+(.{1,80}?)\s*(?:$|[?,]|\band (?:is|are|does|do|can|will|what|how)\b)/;
+const HOW_MUCH = /\bhow much (?:is|are)\s+(.{1,80}?)\s*(?:$|[?,]|\band (?:is|are|does|do|can|will|what|how)\b)/g;
 const SUBJECT_FILLER = new RegExp(
   String.raw`^(?:\s|['’]s\b|\b(?:and|or|it|they|the|a|an|each|both|plans?|tiers?|also|still|currently|now|subscriptions?|licen[cs]es?|seats?|users?|per|month(?:ly)?|year(?:ly)?|annually)\b)*$`,
 );
-function isPriceQuestion(q: string, named: { name: string; slug: string }[]): boolean {
-  if (PRICE_QUESTION.test(q)) return true;
-  const m = q.match(ASKED_VERB) ?? q.match(HOW_MUCH);
-  if (!m) return false;
-  const subject = withoutNames(m[1], named);
-  // The subject must name a tool or be "it"/"they": "will the plan cost more" may be the client's plan.
-  return SUBJECT_FILLER.test(subject) && (subject !== m[1] || /^\s*(?:it|they)\s*$/.test(m[1]));
+/** What each "does X cost" or "how much is X" in the question is about: tool names, or "it"/"they". */
+function priceSubjects(q: string, named: { name: string; slug: string }[]): string[] {
+  // "Zocks, Jump and Wealthbox" is one subject: a comma right before a tool's name continues the list.
+  const names = named.flatMap((t) => [t.name.toLowerCase(), t.slug, t.slug.replace(/-/g, " ")]).map(escapeRe);
+  const flat = names.length > 0 ? q.replace(new RegExp(String.raw`,\s*(?=(?:and |or )?(?:${names.join("|")})(?![a-z0-9]))`, "g"), " and ") : q;
+  return [...flat.matchAll(ASKED_VERB), ...flat.matchAll(HOW_MUCH)].map((m) => m[1]).filter((said) => {
+    const subject = withoutNames(said, named);
+    // The subject must name a tool or be "it"/"they": "will the plan cost more" may be the client's plan.
+    return SUBJECT_FILLER.test(subject) && (subject !== said || /^\s*(?:it|they)\s*$/.test(said));
+  });
 }
+const isPriceQuestion = (q: string, named: { name: string; slug: string }[]): boolean => PRICE_QUESTION.test(q) || priceSubjects(q, named).length > 0;
+const COMPARES_PRICES = /\b(?:compar\w*|versus|vs|than|cheaper|cheapest)\b/;
 
 function namesCategory(q: string) {
   return Object.values(CATEGORY_WORDS).some((words) =>
@@ -315,7 +321,7 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
   const topics = compliance ? [...TIER1, ...(ALLOWED.test(asked) ? [FIRM_APPROVAL] : [])] : TIER1.filter((t) => t.question.test(asked));
   // L19: code alone answers price questions too. Review 2 fix 8: every part of the question is answered, the price first.
   const parts = [
-    ...(isPriceQuestion(q, named) ? [priceReplies(q, tool, opts, start)] : []),
+    ...(isPriceQuestion(q, named) ? [priceReplies(q, named, opts, start)] : []),
     ...(connection ? [connection] : []),
     ...(topics.length > 0 ? [quoteSearch(tool, topics, asked, start, compliance)] : []),
   ];
@@ -493,10 +499,12 @@ async function modelReply(question: string, named: (typeof tools)[number][], abo
   };
 }
 
-/** Every tool the price is asked of ("what do X and Y cost"), else `tool`. */
-function priceReplies(q: string, tool: (typeof tools)[number], opts: Opts, start: number): Reply {
-  const subject = toolsIn((q.match(ASKED_VERB) ?? q.match(HOW_MUCH))?.[1] ?? "");
-  const replies = (subject.length > 1 ? subject : [tool]).map((t) => priceReply(t, opts, start));
+/** Every tool the price is asked of ("what do X and Y cost"). A comparison, or a subject code can't read, gets every tool named. */
+function priceReplies(q: string, named: (typeof tools)[number][], opts: Opts, start: number): Reply {
+  const all = inOrder(q, named);
+  const subjects = COMPARES_PRICES.test(q) ? [] : priceSubjects(q, named).flatMap(toolsIn);
+  const asked = subjects.length > 0 ? all.filter((t) => subjects.includes(t)) : all;
+  const replies = asked.map((t) => priceReply(t, opts, start));
   if (replies.length === 1) return replies[0];
   return {
     ...replies[0],
