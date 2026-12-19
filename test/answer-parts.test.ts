@@ -53,7 +53,7 @@ describe("answer: part 2, the proof (A1, L13)", () => {
       outputTokens: 1,
     });
 
-    const result = await answer("What does Zocks cost?", { generate });
+    const result = await answer("Is Zocks right for a small firm?", { generate });
 
     expect(result.proof).toEqual([
       {
@@ -94,7 +94,7 @@ describe("answer: part 3, where to go on BAFA (A1)", () => {
       outputTokens: 1,
     });
 
-    const result = await answer("What does Zocks cost?", { generate });
+    const result = await answer("Is Zocks right for a small firm?", { generate });
 
     expect(result.links).toEqual([{ label: "Zocks on Best AI for Advisors", url: "https://bestaiforadvisors.com/pricing/zocks/" }]);
   });

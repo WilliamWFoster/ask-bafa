@@ -30,8 +30,8 @@ describe("answer: age warnings on the AI path (L13)", () => {
 
   it("warns that a quoted price checked more than 90 days ago may have changed", async () => {
     const [y, m, d] = asOfIso("zocks").split("-").map(Number);
-    const day90 = await answer("What does Zocks cost?", { generate, today: new Date(y, m - 1, d + 90) });
-    const day91 = await answer("What does Zocks cost?", { generate, today: new Date(y, m - 1, d + 91) });
+    const day90 = await answer("Is Zocks right for a small firm?", { generate, today: new Date(y, m - 1, d + 90) });
+    const day91 = await answer("Is Zocks right for a small firm?", { generate, today: new Date(y, m - 1, d + 91) });
 
     expect(day90.path).toBe("C");
     expect(day90.text).not.toContain("may have changed");
@@ -83,7 +83,7 @@ describe("answer: age lines in the warnings field (L13)", () => {
       outputTokens: 1,
     });
 
-    expect((await answer("What does Zocks cost?", { generate, today: day91 })).warnings).toContain(STALE);
+    expect((await answer("Is Zocks right for a small firm?", { generate, today: day91 })).warnings).toContain(STALE);
   });
 
   it("lists the copied-on line, and nothing when the data is fresh", async () => {

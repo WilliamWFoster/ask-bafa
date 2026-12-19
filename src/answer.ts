@@ -2,6 +2,7 @@ import { tools } from "../snapshot/data/tools";
 import { categories } from "../snapshot/data/categories";
 import { asOfIso, asOfLabel, extraFor } from "../snapshot/data/pricing";
 import { toolHref } from "../snapshot/data/consolidation";
+import { affiliateDisplayName, KOYFIN_SHORT_DISCLOSURE, liveAffiliateSlugs } from "../snapshot/data/relationships";
 import { costUsd } from "./prices";
 import { ask, CONTEXT_NEXT, SITE, TALK, toolPage, type Answer, type Citation, type FollowUp, type Proof, type Setup } from "./shape";
 import { daysOld } from "./freshness";
@@ -57,6 +58,8 @@ function pick<T extends object, K extends keyof T>(obj: T, keys: readonly K[]) {
 
 /** Part 1 of the verifier's fallback (G3). */
 const COULD_NOT_CHECK = "Ask BAFA could not check this answer.";
+/** L10, word for word. */
+const UNAVAILABLE = "I can't put a combined answer together right now.";
 /** A3: the needs-context reply, written only by this code template. It cites no record. */
 const NEEDS_CONTEXT = {
   kind: "needs context",
@@ -66,7 +69,10 @@ const NEEDS_CONTEXT = {
   warnings: [],
   next: CONTEXT_NEXT,
   citations: [TALK],
+  recordIds: [],
 } as const satisfies Partial<Answer>;
+/** A link to a tool's page is written from its tool record, so that record was used. */
+const pageRecords = (ts: { slug: string }[]) => ts.map((t) => `tool:${t.slug}`);
 const costNext = (ts: { name: string }[]) => ts.slice(0, 2).map((t) => ask(`What does ${t.name} cost?`));
 const INVESTMENT_ADVICE = /\bstocks?\b/;
 /**
@@ -219,8 +225,18 @@ function findTools(q: string, phraseRule = true) {
   return [...tier1, ...(othersNamed ? tier2.filter((t) => !PHRASE_SLUGS.has(t.slug)) : tier2)];
 }
 
+/** L6: the site's disclosures for the tools a reply used. They never change anything else in it. */
+function disclosuresFor(recordIds: string[]) {
+  return [
+    ...(recordIds.includes("tool:koyfin") ? [KOYFIN_SHORT_DISCLOSURE] : []),
+    ...liveAffiliateSlugs()
+      .filter((slug) => recordIds.includes(`tool:${slug}`))
+      .map((slug) => `Disclosure: Best AI for Advisors may earn a commission if you sign up for ${affiliateDisplayName(slug)} through a link on our site. Links in Ask BAFA answers are not affiliate links.`),
+  ];
+}
+
 /** What each reply builder returns; answer() adds the rest. */
-type Reply = Omit<Answer, "links" | "recordIds" | "disclosures">;
+type Reply = Omit<Answer, "links" | "disclosures">;
 
 export type Opts = {
   generate?: Generate;
@@ -232,12 +248,15 @@ export type Opts = {
 };
 
 export async function answer(question: string, opts: Opts = {}): Promise<Answer> {
-  const result = readNames(question, { ...(await reply(question, opts)), links: [] as Citation[], recordIds: [], disclosures: [] });
+  const result = readNames(question, { ...(await reply(question, opts)), links: [] as Citation[], disclosures: [] });
+  result.disclosures = disclosuresFor(result.recordIds);
   const site = result.citations.filter((c) => c.url.startsWith(`${SITE}/`));
   const talk = site.find((c) => c.url === TALK.url);
   const pages = site.filter((c) => c !== talk);
   // Review fix 2: a compliance reply keeps /ai-tool-checklist/ next to the tool's page and /talk/ (L2).
-  result.links = talk ? [...pages.slice(0, pages.some((c) => c.url === CHECKLIST.url) ? 2 : 1), talk] : pages.slice(0, 2);
+  // L10: an "unavailable" reply is only links, so it keeps every tool's page.
+  const shown = result.kind === "unavailable" ? pages.length : pages.some((c) => c.url === CHECKLIST.url) ? 2 : 1;
+  result.links = talk ? [...pages.slice(0, shown), talk] : pages.slice(0, 2);
   // L13: past 30 days, every reply says when BAFA's data was copied. Never refuse because of age.
   if (daysOld(SNAPSHOT.date, opts.today ?? new Date()) <= 30) return result;
   const copied = new Date(`${SNAPSHOT.date}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -264,6 +283,7 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
       warnings: [],
       next: CONTEXT_NEXT,
       citations: [{ label: "How Best AI for Advisors reviews tools", url: `${SITE}/methodology/` }],
+      recordIds: [],
       path: "A",
       costUsd: 0,
       latencyMs: performance.now() - start,
@@ -286,6 +306,7 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
       warnings: [],
       next: CONTEXT_NEXT,
       citations: [TALK],
+      recordIds: [],
       path: "A",
       costUsd: 0,
       latencyMs: performance.now() - start,
@@ -302,19 +323,23 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
     const quotes = quoteSearch(tool, topics, asked, start, compliance);
     if (!isPriceQuestion(q, named)) return quotes;
     // Review 2 fix 8: a price asked in the same question is answered too, first.
-    const price = priceReply(tool, opts, start, 0);
+    const price = priceReplies(q, tool, opts, start);
     return {
       ...price,
       text: `${price.text} ${quotes.text}`,
       lead: `${price.lead} ${quotes.lead}`,
       proof: [...price.proof, ...quotes.proof],
       citations: [...price.citations, ...quotes.citations.filter((c) => !price.citations.some((p) => p.url === c.url))],
+      recordIds: [...new Set([...price.recordIds, ...quotes.recordIds])],
     };
   }
 
-  let spentUsd = 0; // a model call that fell back to code was still paid for
-  // AI path (design C): only when a model adapter is passed (S3).
-  if (opts.generate) {
+  // L19: code alone answers price questions too.
+  if (isPriceQuestion(q, named)) return priceReplies(q, tool, opts, start);
+
+  let spentUsd = 0; // a refused or unparseable reply was still paid for
+  // AI path (design C): only when a model adapter is passed (S3) and the model is not switched off (L11).
+  if (opts.generate && !opts.aiOff) {
     // The model gets every tool named in the question, not only the longest name (G1).
     const records = named.flatMap((t) => {
       const x = extraFor(t.slug);
@@ -334,7 +359,7 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
     }
     spentUsd = reply ? costUsd(reply.inputTokens, reply.outputTokens) : 0;
     const parsed = reply && parseReply(reply.text);
-    // A failed call, a refusal or an unparseable reply falls through to the code path below (S2).
+    // A failed call, a refusal or an unparseable reply falls through to the L10 reply below.
     // A3: the model raised the needs-context flag, so its own text is thrown away.
     if (parsed?.needsContext) return { ...NEEDS_CONTEXT, path: "C", costUsd: spentUsd, latencyMs: performance.now() - start };
     if (parsed) {
@@ -349,7 +374,7 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
       const ids = [...new Set(parsed.recordIds)];
       const cited = records.filter((r) => ids.includes(r.id));
       const uncited = cited.length === 0 && !parsed.notFound;
-      if (uncited || cited.length < ids.length || !backedBy(cited, parsed.answer)) {
+      if (uncited || cited.length < ids.length || !backedBy(cited, parsed.answer, named)) {
         return {
           kind: "not found",
           text: "Ask BAFA could not check this answer. See these pages instead:",
@@ -359,6 +384,7 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
           // Nothing is cited, so the buttons name no tool (A1 part 4).
           next: CONTEXT_NEXT,
           citations: [...named.map((t) => linkFor[`tool:${t.slug}`]), TALK],
+          recordIds: pageRecords(named),
           blocked: true,
           path: "C",
           costUsd: spentUsd,
@@ -400,31 +426,65 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
           }),
           ...(parsed.notFound ? [TALK] : []),
         ].filter((c): c is Citation => Boolean(c)),
+        // The tool's page is linked even when only its pricing record was cited.
+        recordIds: [...new Set(ids.flatMap((id) => [id, `tool:${id.split(":")[1]}`]))],
         path: "C",
         costUsd: spentUsd,
         latencyMs: performance.now() - start,
       };
     }
   }
-  if (!isPriceQuestion(q, named)) {
+  // L10: only the model could answer, and it is off or down.
+  if (opts.generate || opts.aiOff) {
     return {
-      kind: "not found",
-      text: "Not found: Ask BAFA can't answer this from BAFA's records yet. These pages cover the tools you named, or talk it through on a free call:",
-      lead: "Not found: Ask BAFA can't answer this from BAFA's records yet.",
+      kind: "unavailable",
+      text: `${UNAVAILABLE} Here are the BAFA pages that cover these tools:`,
+      lead: UNAVAILABLE,
       proof: [],
       warnings: [],
       next: costNext(named),
       citations: [...named.map((t) => toolPage(t)), TALK],
+      recordIds: pageRecords(named),
       path: "A",
       costUsd: spentUsd,
       latencyMs: performance.now() - start,
     };
   }
-  return priceReply(tool, opts, start, spentUsd);
+  return {
+    kind: "not found",
+    text: "Not found: Ask BAFA can't answer this from BAFA's records yet. These pages cover the tools you named, or talk it through on a free call:",
+    lead: "Not found: Ask BAFA can't answer this from BAFA's records yet.",
+    proof: [],
+    warnings: [],
+    next: costNext(named),
+    citations: [...named.map((t) => toolPage(t)), TALK],
+    recordIds: pageRecords(named),
+    path: "A",
+    costUsd: spentUsd,
+    latencyMs: performance.now() - start,
+  };
+}
+
+/** Every tool the price is asked of ("what do X and Y cost"), else `tool`. */
+function priceReplies(q: string, tool: (typeof tools)[number], opts: Opts, start: number): Reply {
+  const subject = toolsIn((q.match(ASKED_VERB) ?? q.match(HOW_MUCH))?.[1] ?? "");
+  const replies = (subject.length > 1 ? subject : [tool]).map((t) => priceReply(t, opts, start));
+  if (replies.length === 1) return replies[0];
+  return {
+    ...replies[0],
+    text: replies.map((r) => r.text).join(" "),
+    lead: replies.map((r) => r.lead).join(" "),
+    proof: replies.flatMap((r) => r.proof),
+    warnings: [...new Set(replies.flatMap((r) => r.warnings))],
+    // Each reply's first button asks what its own tool is best for.
+    next: replies.map((r) => r.next[0]).slice(0, 3),
+    citations: replies.flatMap((r) => r.citations).filter((c, i, all) => all.findIndex((o) => o.url === c.url) === i),
+    recordIds: replies.flatMap((r) => r.recordIds),
+  };
 }
 
 /** The vendor's published plans for one tool, or that it publishes none. */
-function priceReply(tool: (typeof tools)[number], opts: Opts, start: number, spentUsd: number): Reply {
+function priceReply(tool: (typeof tools)[number], opts: Opts, start: number): Reply {
   const extra = extraFor(tool.slug);
   if (!extra) throw new Error(`no pricing record for ${tool.slug} (the code path needs one)`);
   const checked = asOfLabel(tool.slug);
@@ -464,8 +524,9 @@ function priceReply(tool: (typeof tools)[number], opts: Opts, start: number, spe
       toolPage(tool),
       { label: sourceName, url: extra.source },
     ],
+    recordIds: [`tool:${tool.slug}`, `pricing:${tool.slug}`],
     path: "A",
-    costUsd: spentUsd,
+    costUsd: 0,
     latencyMs: performance.now() - start,
   };
 }
@@ -571,7 +632,7 @@ function quoteSearch(tool: (typeof tools)[number], topics: (typeof TIER1)[number
     const missing = `${notFound(about)} Ask ${tool.name} directly.`;
     const lead = compliance ? `${COMPLIANCE_LEAD} ${missing}` : missing;
     const text = `${lead} You can also talk it through on a free call:`;
-    return { ...base, kind: "not found", lead, text, proof, citations: [page, ...extraLinks, TALK] };
+    return { ...base, kind: "not found", lead, text, proof, citations: [page, ...extraLinks, TALK], recordIds: pageRecords([tool]) };
   }
   const sources = proof.some((p) => p.recordId.startsWith("pricing:")) && x ? [{ label: x.sourceLabel ?? `${tool.name}'s website`, url: x.source }] : [];
   const missing = topics.flatMap((t) => empty.includes(t) ? [t.about] : t.terms.filter(([, re, sentence]) => re.test(asked) && !units.some((u) => sentence.test(u.quote))).map(([name]) => name));
@@ -586,25 +647,61 @@ function quoteSearch(tool: (typeof tools)[number], topics: (typeof TIER1)[number
     text: compliance ? `${COMPLIANCE_LEAD} ${gap}${quoted}` : `${gap}${quoted}`,
     proof,
     citations: [page, ...extraLinks, ...sources],
+    recordIds: [...new Set([...pageRecords([tool]), ...proof.map((p) => p.recordId)])],
   };
 }
 
-const PRICE = /\$\d+(?:,\d{3})*(?:\.\d+)?/g;
+/** A size word is part of the figure, so "$67 million" is never read as a "$67" price. */
+const PRICE = /\$\d+(?:,\d{3})*(?:\.\d+)?(?:[\s-]?(?:k|m|mm|b|bn|t|thousand|million|billion|trillion)\b)?/gi;
+
+/** Every tool named in `text`, a longer name read once ("Wealthbox AI Notetaker" is not also "Wealthbox"). */
+function toolsIn(text: string) {
+  let rest = text.toLowerCase();
+  return findTools(rest, false).filter((t) => {
+    const here = findTools(rest, false).includes(t);
+    if (here) rest = withoutNames(rest, [t]);
+    return here;
+  });
+}
+
+const SENTENCE_END = /(?<=[.!?]["”')]*)\s+|\n+/;
+const CLAUSE_END = /[,;]\s+|\s+(?:and|but|while|whereas)\s+/;
+/** Words that can point at a tool other than the one named beside them. */
+const POINTS_ELSEWHERE = /\b(?:it|they|former|latter|other|unlike|than|compared|versus|vs)\b/i;
+
+/** L14: every "$" figure is in the cited pricing record of the one tool it is said about; unclear means false. */
+function pricesBacked(cited: { id: string }[], answerText: string, asked: { slug: string }[]) {
+  const inRecord = (slug: string, price: string) =>
+    JSON.stringify(cited.find((r) => r.id === `pricing:${slug}`) ?? "").toLowerCase().match(PRICE)?.includes(price);
+  const all = toolsIn(answerText);
+  // An answer about one tool: every price is that tool's, "it" included.
+  const only = all.length === 1 ? all[0] : all.length === 0 && asked.length === 1 ? asked[0] : undefined;
+  return answerText.split(SENTENCE_END).every((sentence) =>
+    (toolsIn(sentence).length > 1 ? sentence.split(CLAUSE_END) : [sentence]).every((part) => {
+      const prices = part.toLowerCase().match(PRICE) ?? [];
+      if (prices.length === 0) return true;
+      const here = toolsIn(part);
+      const about = only ?? (here.length === 1 && !POINTS_ELSEWHERE.test(part) ? here[0] : undefined);
+      return about !== undefined && prices.every((p) => inRecord(about.slug, p));
+    }),
+  );
+}
 
 /**
  * True when every tool the answer names is the subject of a cited record or named inside one,
- * and every price in the answer appears in a cited record. Its limits are listed once, in
+ * and every price is backed by its own tool's record. Its limits are listed once, in
  * docs/ENGINEERING.md (Hard rule).
  */
-function backedBy(cited: { id: string }[], answerText: string) {
+function backedBy(cited: { id: string }[], answerText: string, asked: { slug: string }[]) {
   const citedText = JSON.stringify(cited).toLowerCase();
   const allowed = new Set([...cited.map((r) => r.id.split(":")[1]), ...findTools(citedText).map((t) => t.slug)]);
-  const citedPrices = new Set(citedText.match(PRICE) ?? []);
   return (
     // L2 item 8: these words only inside a quoted sentence, never in Ask BAFA's own words.
     !/\bcompliant\b|\b(?:sec|finra)[- ]approved\b|\bapproved by (?:the )?(?:sec|finra)\b/i.test(answerText.replace(/"[^"]*"|“[^”]*”/g, "")) &&
     findTools(answerText.toLowerCase(), false).every((t) => allowed.has(t.slug)) &&
-    (answerText.match(PRICE) ?? []).every((p) => citedPrices.has(p))
+    pricesBacked(cited, answerText, asked) &&
+    // L6: never an affiliate URL, even one the asker pasted into the question.
+    !liveAffiliateSlugs().some((slug) => answerText.includes(site.affiliateLinks[slug]))
   );
 }
 
