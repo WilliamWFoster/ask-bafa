@@ -402,7 +402,9 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
   if (parts.length === 0) return modelReply(question, named, named, opts, start);
   if (onlySetupNamed(question, q, named)) return notFoundNoTool(q, `Not found: BAFA's records don't answer this yet. ${ONLY_LISTED}`, start);
   const found = joined(parts);
-  if (found.lead.includes(ONLY_LISTED) || !listsUnlisted(question, q, named)) return found;
+  // "Does Zocks connect to Outlook, and what does it cost?": the price alone would hide that Outlook was not checked.
+  const unchecked = !connection && CONNECTION.test(asked) && [...q.matchAll(CONNECTS_TO)].length > 0;
+  if (found.lead.includes(ONLY_LISTED) || !(unchecked || listsUnlisted(question, q, named))) return found;
   return { ...found, lead: `${ONLY_LISTED} ${found.lead}`, text: `${ONLY_LISTED} ${found.text}` };
 }
 
@@ -524,7 +526,7 @@ function onlySetupNamed(question: string, q: string, named: (typeof tools)[numbe
   if (!REFERS_BACK.test(rest)) return true;
   // "Is Fireflies certified, and does it train on our data": this "it" is Fireflies.
   const original = around(question) ?? "";
-  const name = original.search(NAME);
+  const name = original.search(new RegExp(String.raw`${NAME.source}|\b(?:[Ii]s|[Aa]re|[Dd]oes|[Dd]o|[Cc]an) (?!${NOT_A_NAME})\w`));
   return name >= 0 && name < original.toLowerCase().search(REFERS_BACK);
 }
 const REFERS_BACK = /\b(?:it|its|they|them|their|both|either)\b/;
@@ -534,12 +536,13 @@ const NOT_A_NAME = String.raw`(?:@|\W|\d|(?:an?|the|my|our|your|others?|any\w*|i
 const JOINED = String.raw`(?:['’]s)?(?:,? (?:and|or|vs\.?|versus)|,) `;
 const BESIDE = new RegExp(String.raw`@${JOINED}(?!(?:What|Which|Who|How|Is|Are|Do|Does|Did|Can|Will|Would|Should|I)\b)[A-Z]|(?<=[\w,] )[A-Z][\w.-]*${JOINED}@`);
 const THAN = String.raw`\b(?:than|vs\.?|versus|compared? (?:to|with))`;
-const THAN_NAME = new RegExp(String.raw`(?:${THAN}|@(?:['’]s)?,? or) (?!${NOT_A_NAME})`, "i");
+const THAN_NAME = new RegExp(String.raw`${THAN} (?!${NOT_A_NAME})`, "i");
+const SUBJECTS = new RegExp(String.raw`(?:^|[,.?!] |\b(?:is|are|do|does|can|between) )(?:@ (?:and|or) (?!${NOT_A_NAME})|(?!${NOT_A_NAME})[\w.-]+ (?:and|or) @)`, "i");
 const NAME_THAN = new RegExp(String.raw`(?:^|[.?!] )(?:(?:[Ii]s|[Aa]re|[Dd]oes|[Dd]o) (?!${NOT_A_NAME})[^@.?!]*|[^@.?!]*${NAME.source}[^@.?!]*)${THAN} @`);
 /** "Zocks or Fireflies", "cheaper than Fireflies", "is Fireflies cheaper than Zocks": a name beside a listed tool that BAFA has no record of. */
 function listsUnlisted(question: string, q: string, named: (typeof tools)[number][]) {
   const marked = named.flatMap((t) => [t.name, t.slug, t.slug.replace(/-/g, " ")]).reduce((s, term) => s.replace(wholeWord(term, "gi"), "@"), question);
-  return BESIDE.test(marked) || (COMPARES.test(q) && (THAN_NAME.test(marked) || NAME_THAN.test(marked)));
+  return BESIDE.test(marked) || SUBJECTS.test(marked) || (COMPARES.test(q) && (THAN_NAME.test(marked) || NAME_THAN.test(marked)));
 }
 /** Leaves out a tool the asker only says they use, when another is asked about, nothing is compared and no "it" may mean the first. */
 function withoutSetup(q: string, named: (typeof tools)[number][]) {

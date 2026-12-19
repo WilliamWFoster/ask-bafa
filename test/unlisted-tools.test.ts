@@ -20,6 +20,7 @@ describe("answer: the setup tool does not stand in for one BAFA doesn't list", (
     "What's Fireflies' pricing? We use Redtail.",
     "We use Redtail. What does it cost to add Fireflies, is there a free plan?",
     "We use Mili. Is Fireflies SEC compliant?",
+    "we use redtail. does fireflies connect to calendly and what does it cost?",
   ])("says '%s' is not found", async (question) => {
     const result = await answer(question, { generate: neverCalled });
 
@@ -49,6 +50,10 @@ describe("answer: says so when a tool compared or listed is not one BAFA lists",
     "Zocks vs Fireflies pricing",
     "is zocks or fireflies cheaper?",
     "Are Zocks and Fireflies SOC 2 certified?",
+    "do zocks and fireflies train on client data?",
+    "which is cheaper, fireflies or zocks?",
+    "Does Zocks connect to Calendly and what does it cost?",
+    "Does Fireflies connect to Zocks and what does it cost?",
   ])("%s", async (question) => {
     const { lead } = await answer(question);
 
