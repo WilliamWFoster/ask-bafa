@@ -37,9 +37,19 @@ describe("answer: the reply type each question gets", () => {
     ["Is Marloo compliant, and what does it cost?", "price+compliance"],
     ["Is Marloo SOC 2 certified and does it need my approval?", "security+approval"],
     ["What does Vanilla cost, is it SOC 2, and does it need my approval?", "price+security+approval"],
+    ["How much is Zocks? Is it SOC 2?", "price+security"],
+    ["How much is Zocks, is it SOC 2?", "price+security"],
+    ["How much is Zocks and what security does it have?", "price+security"],
+    // "Auto-approved" asks about approval; "approved" alone is a compliance word.
+    ["Can Warrant posts be auto-approved?", "approval"],
+    ["Is Warrant approved by FINRA?", "compliance"],
+    ["Is Zocks trained on our client data?", "security"],
+    ["Is my client data used for training at Zocks?", "security"],
     // Near misses that stay out: staff training, plan limits.
     ["Is there training on Zocks?", "none"],
     ["Can I train my staff on client data entry in Zocks?", "none"],
+    ["Does Slant include data migration and staff training?", "none"],
+    ["Does Zocks train new staff on data entry?", "none"],
     ["How many users are allowed on Zocks's Pro plan?", "none"],
   ])("%s -> %s", async (question, type) => {
     expect(typeOf(await answer(question))).toBe(type);
@@ -124,11 +134,13 @@ describe("answer: the sentence that decides the question comes first (fix 6)", (
     expect(quotes).toHaveLength(3);
   });
 
-  it("shows a sentence for each certification named, inside the three quotes", async () => {
-    const result = await answer("Does Milemarker never train AI models on our data, and is it SOC 2?");
+  it("shows Warrant's auto-approval setting first for 'auto-approved' too", async () => {
+    expect((await answer("Can Warrant posts be auto-approved?")).proof[0].quote).toMatch(/^Auto-approval is an optional setting/);
+  });
 
-    expect(result.proof.length).toBeLessThanOrEqual(3);
-    expect(result.proof.some((p) => p.quote.includes("SOC 2"))).toBe(true);
+  // Kerdora's training sentence comes before its SOC 2 sentence in the record.
+  it("puts the sentence with the named certification before the topic's other sentences", async () => {
+    expect((await answer("Is Kerdora SOC 2 certified?")).proof[0].quote).toContain("SOC 2");
   });
 });
 
@@ -140,6 +152,20 @@ describe("answer: questions now sent to the record (fix 7)", () => {
       quote: "Advisors should confirm which plan their firm approves before using it with any client information.",
       recordId: "tool:chatgpt",
     });
+  });
+
+  it("quotes Claude's sentence on firm policy for 'Am I allowed to use Claude with client data?'", async () => {
+    const result = await answer("Am I allowed to use Claude with client data?");
+
+    expect(result.proof[0].quote).toContain("check firm policy before uploading client documents");
+    expect(result.text).not.toContain("I didn't find");
+  });
+
+  it("counts Descript's 'AI training opt-out' as a sentence about training", async () => {
+    const result = await answer("Does Descript train its AI on my data?");
+
+    expect(result.text).toContain("AI training opt-out");
+    expect(result.text).not.toContain("I didn't find");
   });
 
   it("says so when the quotes don't cover training", async () => {

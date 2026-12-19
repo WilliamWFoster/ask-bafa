@@ -128,7 +128,7 @@ const ASKED_VERB = new RegExp(
 );
 // "How much is/are <the tool>?": the whole rest of the question is the subject ("how much is automated in X" is not).
 // Review 2 fix 8: or up to a second question ("how much is X and is it ...").
-const HOW_MUCH = /\bhow much (?:is|are)\s+(.{1,80}?)\s*(?:\??$|[,?]?\s+and (?:is|are|does|do|can|will)\b)/;
+const HOW_MUCH = /\bhow much (?:is|are)\s+(.{1,80}?)\s*(?:$|[?,]|\band (?:is|are|does|do|can|will|what|how)\b)/;
 const SUBJECT_FILLER = new RegExp(
   String.raw`^(?:\s|['’]s\b|\b(?:and|or|it|they|the|a|an|each|both|plans?|tiers?|also|still|currently|now|subscriptions?|licen[cs]es?|seats?|users?|per|month(?:ly)?|year(?:ly)?|annually)\b)*$`,
 );
@@ -489,8 +489,14 @@ function priceReply(tool: (typeof tools)[number], opts: Opts, start: number, spe
 }
 
 // Review 2 fix 7: a tool's AI training on data, not "train my staff" or "training on Zocks".
-const TRAINS_ON_DATA = /\btrain(?:s|ed)?\b(?! (?:my|our)\b)[^?]*\bdata\b|\bdata\b[^?]*\btrain(?:s|ed|ing)?\b|\btrain(?:s|ing)? (?:(?:its|their|the|any) )?(?:ai|models?)\b/;
-const TRAINING_SENTENCE = /\btrain(?:s|ed|ing)?\b[^.]*\bon\b|\btrain(?:s|ing)?\b[^.]*\b(?:AI|models?)\b|\bmodel training\b/i;
+const TRAINS_ON_DATA = new RegExp(
+  [
+    String.raw`\btrain(?:s|ing)? (?:(?:its|their|the|any|own) )*(?:ai|models?)\b`,
+    String.raw`\btrain(?:s|ed|ing)? (?:on|with|using) (?:(?:my|our|your|any|the|client|customer|user|firm)(?:['’]?s['’]?)? )*data\b(?! (?:entry|import|migration))`,
+    String.raw`\bdata\b[^?]*\b(?:to|for|in) (?:ai |model )?train(?:ing)?\b`,
+  ].join("|"),
+);
+const TRAINING_SENTENCE = /\btrain(?:s|ed|ing)?\b[^.]*\bon\b|\btrain(?:s|ing)?\b[^.]*\b(?:AI|models?)\b|\b(?:AI|model) training\b/i;
 /** A name an advisor can ask for, how the question says it, and how a sentence says it. */
 type Term = [name: string, asked: RegExp, sentence: RegExp];
 const term = (name: string, re: RegExp): Term => [name, re, re];
@@ -519,7 +525,7 @@ const TIER1 = [
   {
     about: "a person approving its work before it acts",
     // Not "approved": that is an L2 compliance word.
-    question: /\b(?:approve|approvals?|approves|review before|humans?[- ]in[- ]the[- ]loop)\b/,
+    question: /\b(?:approve|approvals?|approves|auto[- ]?approved|review before|humans?[- ]in[- ]the[- ]loop)\b/,
     // Review 2 fix 3: not a bare "confirmation" (Slant's "client-consent confirmation") or "human reviewer" (Saifr).
     sentence: /approv|\bsigns? off\b|review before|humans?[- ]in[- ]the[- ]loop|\b(?:advis[eo]r|human) (?:confirmation|authorization|review)\b|\ba person (?:decides|mak(?:es|ing))\b/i,
     // Review 2 fix 6: whether a tool can approve its own work decides any approval question.
@@ -534,7 +540,7 @@ const ALLOWED = /\b(?:am i|are we|are advis[eo]rs) allowed to use\b/;
 const FIRM_APPROVAL: (typeof TIER1)[number] = {
   about: "a firm approving the tool",
   question: ALLOWED,
-  sentence: /firm approves|broker-dealer approval|simplify approval/i,
+  sentence: /firm approves|check firm policy|broker-dealer approval|simplify approval/i,
   first: /$^/,
   notAbout: /$^/,
   terms: [],
@@ -549,7 +555,7 @@ const ownDate = (sentence: string) => OWN_DATE.exec(sentence)?.[1];
 
 /** L2 (William, Dec 15, 2026): compliance words take the code path only, even when a model is passed. */
 // Review fix 6 (William, Dec 17, 2026): not "allowed" ("how many users are allowed").
-const COMPLIANCE = /\b(?:compliant|compliance|sec|finra|reg s-p|approved|audit)\b/;
+const COMPLIANCE = /\b(?:compliant|compliance|sec|finra|reg s-p|(?<!auto[- ]?)approved|audit)\b/;
 // Review fix 3 (William, Dec 17, 2026): the quote is BAFA's record, not the vendor's words (item 4).
 const COMPLIANCE_LEAD = "Whether a tool is compliant for your firm is your compliance officer's call. BAFA can't make it.";
 const CHECKLIST: Citation = { label: "BAFA's AI tool due-diligence checklist", url: `${SITE}/ai-tool-checklist/` };
