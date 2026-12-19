@@ -5,7 +5,7 @@ import { toolHref } from "../snapshot/data/consolidation";
 import { affiliateDisplayName, KOYFIN_SHORT_DISCLOSURE, liveAffiliateSlugs } from "../snapshot/data/relationships";
 import { costUsd } from "./prices";
 import { ask, CONTEXT_NEXT, pageRecords, SITE, TALK, toolPage, type Answer, type Citation, type FollowUp, type Proof, type Reply, type Setup } from "./shape";
-import { connect, parseSetup } from "./connect";
+import { connect, ONLY_LISTED, parseSetup } from "./connect";
 import { categoryPage, rankingReply } from "./rankings";
 import { daysOld } from "./freshness";
 import { CATEGORY_WORDS, checkedLabel, escapeRe, sentencesOf } from "./text";
@@ -376,21 +376,7 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
   if (named.length === 0 && !namesCategory(q) && setupTools.length === 0) {
     return { ...NEEDS_CONTEXT, path: "A", costUsd: 0, latencyMs: performance.now() - start };
   }
-  if (named.length === 0 && namesCategory(q)) {
-    return {
-      kind: "not found",
-      text: "Not found: BAFA's records don't answer this yet. You can talk it through on a free call:",
-      lead: "Not found: BAFA's records don't answer this yet.",
-      proof: [],
-      warnings: [],
-      next: CONTEXT_NEXT,
-      citations: [categoryPage(q) ?? [], TALK].flat(),
-      recordIds: [],
-      path: "A",
-      costUsd: 0,
-      latencyMs: performance.now() - start,
-    };
-  }
+  if (named.length === 0 && namesCategory(q)) return notFoundNoTool(q, "Not found: BAFA's records don't answer this yet.", start);
 
   // With no tool named, a filled setup stands in for the tools, for the model and the links only.
   if (named.length === 0) return modelReply(question, named, setupTools, opts, start);
@@ -413,7 +399,28 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
     ...(connection ? [connection] : []),
     ...(topics.length > 0 ? subject.map((t) => quoteSearch(t, topics, asked, start, compliance)) : []),
   ];
-  return parts.length > 0 ? joined(parts) : modelReply(question, named, named, opts, start);
+  if (parts.length === 0) return modelReply(question, named, named, opts, start);
+  if (onlySetupNamed(question, q, named)) return notFoundNoTool(q, `Not found: BAFA's records don't answer this yet. ${ONLY_LISTED}`, start);
+  const found = joined(parts);
+  if (found.lead.includes(ONLY_LISTED) || !listsUnlisted(question, q, named)) return found;
+  return { ...found, lead: `${ONLY_LISTED} ${found.lead}`, text: `${ONLY_LISTED} ${found.text}` };
+}
+
+/** A not-found reply about no listed tool. */
+function notFoundNoTool(q: string, lead: string, start: number): Reply {
+  return {
+    kind: "not found",
+    text: `${lead} You can talk it through on a free call:`,
+    lead,
+    proof: [],
+    warnings: [],
+    next: CONTEXT_NEXT,
+    citations: [categoryPage(q) ?? [], TALK].flat(),
+    recordIds: [],
+    path: "A",
+    costUsd: 0,
+    latencyMs: performance.now() - start,
+  };
 }
 
 /** A plan's price is not what a move costs, so say that was not found. */
@@ -470,7 +477,7 @@ function hasSubject(q: string) {
   return [...rest.matchAll(CONNECTS_TO)].some((m) => {
     const before = rest.slice(0, m.index + m[0].length - m[1].length);
     const clause = before.slice(Math.max(...[...".?!;"].map((end) => before.lastIndexOf(end))) + 1);
-    return toolsIn(clause).length > 0 || (MEANS_NAMED.test(clause) && toolsIn(own + before).length > 0);
+    return toolsIn(clause).length > 0 || OWN_TOOLS.test(clause) || (MEANS_NAMED.test(clause) && toolsIn(own + before).length > 0);
   });
 }
 
@@ -482,7 +489,7 @@ function connectionReply(q: string, named: (typeof tools)[number][], setup: Setu
   const aTool = targets.some((to) => toolsIn(to).length > 0);
   const refersBack = targets.length === 0 || targets.some((to) => MEANS_NAMED.test(to) || OWN_TOOLS.test(to));
   if (!aTool && !refersBack) return undefined;
-  if (targets.length > 0 && named.length > 1 && !hasSubject(q)) return undefined;
+  if (targets.length > 0 && named.length > 0 && !hasSubject(q)) return undefined;
   const typed = inOrder(q, refersBack ? named : withoutSetup(q, named));
   const unknownToo = aTool && targets.some((to) => to.split(/,|\band\b|\bor\b/).some((item) => item.trim() !== "" && toolsIn(item).length === 0 && !MEANS_NAMED.test(item) && !OWN_TOOLS.test(item)));
   if (typed.length > 1) return connect(typed, { today: opts.today, unknownToo });
@@ -504,6 +511,36 @@ const OWN_CLAUSE = /(?<=^|[.?!;,:] |\b(?:and|but|since|because|as|so|currently|t
 const EMPTY_IT = /\bit (?:be )?(?:costs?|takes?|safe|secure|ok|okay|possible|worth|free|hard|easy|expensive|cheap|smart)(?: [\w'’]+){0,3} to ([^.?!;,]*)/g;
 /** The named tools the question is about, in the order typed. */
 const askedAbout = (q: string, named: (typeof tools)[number][]) => inOrder(q, withoutSetup(q, named));
+/** A capital letter inside a sentence: a name. */
+const NAME = /(?<=[\w,'’] )[A-Z][\w.-]*[a-z]/;
+/** True when the only tools named are ones the asker says they use, and the question itself is about something else. */
+function onlySetupNamed(question: string, q: string, named: (typeof tools)[number][]) {
+  const around = (text: string) => {
+    const clause = OWN_CLAUSE.exec(text.toLowerCase());
+    return clause && `${text.slice(0, clause.index)} . ${text.slice(clause.index + clause[0].length)}`;
+  };
+  const rest = around(q)?.replace(EMPTY_IT, " $1 ");
+  if (!rest || !/[a-z]/.test(rest) || toolsIn(rest).some((t) => named.includes(t)) || OWN_TOOLS.test(rest)) return false;
+  if (!REFERS_BACK.test(rest)) return true;
+  // "Is Fireflies certified, and does it train on our data": this "it" is Fireflies.
+  const original = around(question) ?? "";
+  const name = original.search(NAME);
+  return name >= 0 && name < original.toLowerCase().search(REFERS_BACK);
+}
+const REFERS_BACK = /\b(?:it|its|they|them|their|both|either)\b/;
+
+/** What can follow "than" or "or" without being a product ("@" is a listed tool). */
+const NOT_A_NAME = String.raw`(?:@|\W|\d|(?:an?|the|my|our|your|others?|any\w*|it|its|that|this|these|they|most|what|which|who|how|we|i|if|is|are|do|does|did|can|will|would|should|has|have|there|before|last|now|not|more|less|better|average|monthly|yearly|annual\w*)\b)`;
+const JOINED = String.raw`(?:['’]s)?(?:,? (?:and|or|vs\.?|versus)|,) `;
+const BESIDE = new RegExp(String.raw`@${JOINED}(?!(?:What|Which|Who|How|Is|Are|Do|Does|Did|Can|Will|Would|Should|I)\b)[A-Z]|(?<=[\w,] )[A-Z][\w.-]*${JOINED}@`);
+const THAN = String.raw`\b(?:than|vs\.?|versus|compared? (?:to|with))`;
+const THAN_NAME = new RegExp(String.raw`(?:${THAN}|@(?:['’]s)?,? or) (?!${NOT_A_NAME})`, "i");
+const NAME_THAN = new RegExp(String.raw`(?:^|[.?!] )(?:(?:[Ii]s|[Aa]re|[Dd]oes|[Dd]o) (?!${NOT_A_NAME})[^@.?!]*|[^@.?!]*${NAME.source}[^@.?!]*)${THAN} @`);
+/** "Zocks or Fireflies", "cheaper than Fireflies", "is Fireflies cheaper than Zocks": a name beside a listed tool that BAFA has no record of. */
+function listsUnlisted(question: string, q: string, named: (typeof tools)[number][]) {
+  const marked = named.flatMap((t) => [t.name, t.slug, t.slug.replace(/-/g, " ")]).reduce((s, term) => s.replace(wholeWord(term, "gi"), "@"), question);
+  return BESIDE.test(marked) || (COMPARES.test(q) && (THAN_NAME.test(marked) || NAME_THAN.test(marked)));
+}
 /** Leaves out a tool the asker only says they use, when another is asked about, nothing is compared and no "it" may mean the first. */
 function withoutSetup(q: string, named: (typeof tools)[number][]) {
   const clause = OWN_CLAUSE.exec(q);

@@ -10,6 +10,8 @@ import { checkedLabel, escapeRe, sentencesOf } from "./text";
 type Tool = (typeof tools)[number];
 
 const QUOTES_PER_PAIR = 3;
+/** Said when a question also names something BAFA has no record of. */
+export const ONLY_LISTED = "I can only check tools in BAFA's directory.";
 
 /** Other names the records use for a tool. Not "LinkedIn": records mean the network, not Sales Navigator. */
 const ALIASES: Record<string, string[]> = {
@@ -154,7 +156,7 @@ export function connect(asked: Tool[], opts: { today?: Date; unknownToo?: boolea
   const warnings = priceAge(proof.flatMap((p) => { const tool = owner(p); return tool ? [{ tool, quote: p.quote }] : []; }), opts.today ?? new Date());
   const lead = [
     ...(distinct.length > 3 ? ["I checked the first three tools you named."] : []),
-    ...(opts.unknownToo ? ["I can only check tools in BAFA's directory."] : []),
+    ...(opts.unknownToo ? [ONLY_LISTED] : []),
     ...(found.length > 0 ? [`Here's what BAFA's records say about ${list(found.map((p) => `${p.a.name} and ${p.b.name}`))}, quoted as written. Check with both vendors before you rely on it.`] : []),
     ...missing.map((p) => `BAFA's records don't mention a connection between ${p.a.name} and ${p.b.name}. Ask both vendors.`),
   ].join(" ");
