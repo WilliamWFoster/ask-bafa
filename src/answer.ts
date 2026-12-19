@@ -43,6 +43,7 @@ const SYSTEM_PROMPT = [
   "List in recordIds the id of every record you used.",
   'If the records do not cover the question, set notFound to true and say "not found".',
   "If the question cannot be answered without knowing more about the asker's firm or which tool they mean, set needsContext to true.",
+  "If the question names more than one tool, or none, do not give any prices.",
   "Do not give investment, legal or compliance advice.",
   "Do not use em dashes.",
 ].join(" ");
@@ -415,7 +416,7 @@ async function modelReply(question: string, named: (typeof tools)[number][], abo
       const ids = [...new Set(parsed.recordIds)];
       const cited = records.filter((r) => ids.includes(r.id));
       const uncited = cited.length === 0 && !parsed.notFound;
-      if (uncited || cited.length < ids.length || !backedBy(cited, parsed.answer, named)) {
+      if (uncited || cited.length < ids.length || !backedBy(cited, parsed.answer, inOrder(question.toLowerCase(), named))) {
         return {
           kind: "not found",
           text: "Ask BAFA could not check this answer. See these pages instead:",
@@ -718,27 +719,16 @@ function toolsIn(text: string) {
   });
 }
 
-const SENTENCE_END = /(?<=[.!?]["”')]*)\s+|\n+/;
-const CLAUSE_END = /[,;]\s+|\s+(?:and|but|while|whereas)\s+/;
-/** Words that can point at a tool other than the one named beside them. */
-const POINTS_ELSEWHERE = /\b(?:it|they|former|latter|other|unlike|than|compared|versus|vs)\b/i;
-
-/** L14: every "$" figure is in the cited pricing record of the one tool it is said about; unclear means false. */
+/**
+ * L14, failing safe: a "$" figure passes only when the question names one tool, the answer names no other, and the figure
+ * is in that tool's cited pricing record. Reading which tool a sentence means let wrong prices through.
+ */
 function pricesBacked(cited: { id: string }[], answerText: string, asked: { slug: string }[]) {
-  const inRecord = (slug: string, price: string) =>
-    JSON.stringify(cited.find((r) => r.id === `pricing:${slug}`) ?? "").toLowerCase().match(PRICE)?.includes(price);
-  const all = toolsIn(answerText);
-  // An answer about one tool: every price is that tool's, "it" included.
-  const only = all.length === 1 ? all[0] : all.length === 0 && asked.length === 1 ? asked[0] : undefined;
-  return answerText.split(SENTENCE_END).every((sentence) =>
-    (toolsIn(sentence).length > 1 ? sentence.split(CLAUSE_END) : [sentence]).every((part) => {
-      const prices = part.toLowerCase().match(PRICE) ?? [];
-      if (prices.length === 0) return true;
-      const here = toolsIn(part);
-      const about = only ?? (here.length === 1 && !POINTS_ELSEWHERE.test(part) ? here[0] : undefined);
-      return about !== undefined && prices.every((p) => inRecord(about.slug, p));
-    }),
-  );
+  const prices = answerText.toLowerCase().match(PRICE) ?? [];
+  if (prices.length === 0) return true;
+  if (asked.length !== 1 || toolsIn(answerText).some((t) => t.slug !== asked[0].slug)) return false;
+  const inRecord: string[] = JSON.stringify(cited.find((r) => r.id === `pricing:${asked[0].slug}`) ?? "").toLowerCase().match(PRICE) ?? [];
+  return prices.every((p) => inRecord.includes(p));
 }
 
 /**
