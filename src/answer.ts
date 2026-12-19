@@ -165,7 +165,7 @@ export const FAMILIES: Record<string, string> = {
  * L8: tool names that are everyday words or phrases (ENGINEERING.md lists the verifier's false
  * blocks for the same words). "advisor-websites" is also a category word.
  */
-export const COMMON_WORDS = new Set(["jump", "vise", "buffer", "fathom", "otter", "warrant", "trust-and-will", "advisor-websites"]);
+export const COMMON_WORDS = new Set(["jump", "vise", "buffer", "fathom", "otter", "warrant", "pave", "conquest", "slant", "vanilla", "nitrogen", "levitate", "luminary", "trust-and-will", "advisor-websites"]);
 
 /** Short names people type, each for one tool (William, Dec 19, 2026). Fixed, never fuzzy; a test fails if one could mean two tools. */
 export const SHORT_NAMES: Record<string, string> = {
@@ -214,13 +214,24 @@ function typedName(question: string, t: (typeof tools)[number]) {
   return undefined;
 }
 
-/** One-word tool names that are also ordinary words. Typed in lowercase beside a capitalized tool name, they are the word. */
-const EVERYDAY_WORD = /(?<!\b(?:than|vs\.?|versus|and|or|with|compare|between|does|do|is|are|use|of|for|about) |, |^)\b(?:jump|vise|buffer|fathom|otter|warrant|pave|conquest|slant|vanilla|nitrogen|levitate|luminary)\b/g;
-/** The question in lowercase, without everyday words that only look like a tool ("will CAIS pave the way"). */
+const W = `(?:${[...COMMON_WORDS].filter((w) => !w.includes("-")).join("|")})`;
+/**
+ * An everyday word in a phrase where it can't be the tool ("worth the jump", "pave the way"). A phrase missing here only adds
+ * a labeled tool to the reply; a wider pattern would drop one the asker named.
+ */
+const EVERYDAY_USE = new RegExp(
+  [
+    String.raw`(?<=\b(?:a|an|the|this|that) )${W}(?=\s*(?:[?.,;!]|$))`,
+    String.raw`(?<=\b(?:i|we|you|they|can['’]?t|cannot|hard to) )${W}\b(?! (?:and|or|vs)\b)`,
+    String.raw`(?<=\bplain[- ])vanilla\b|(?<=\b(?:a|an|any|some) (?:[\w-]+ )?)vanilla(?= (?:ai |meeting )?(?:crm|notetaker|tool|software|app|option|platform|product|system|chatbot)s?\b)`,
+    String.raw`\bpave(?= (?:the|a|our|your|my) (?:way|path|road)\b)|\bjump(?= (?:ship|into|through)\b)|\bbuffer(?= (?:time|zone|period)\b)`,
+    String.raw`(?<!\b(?:is|are|does|do|did|can|will|has|should|and|or|vs|than|with|use|about) |^)\bwarrant(?= (?:the|an?|its|this|that|our|it)\b)`,
+  ].join("|"),
+  "g",
+);
+/** The question in lowercase, without everyday words that only look like a tool. A capital letter makes it the tool. */
 function readable(question: string) {
-  const q = question.toLowerCase();
-  const capitalized = findTools(q).some((t) => /[A-Z]/.test(typedName(question, t) ?? ""));
-  return capitalized ? question.replace(EVERYDAY_WORD, " ").toLowerCase() : q;
+  return question.toLowerCase().replace(EVERYDAY_USE, (word, at: number) => (question.slice(at, at + word.length) === word ? " " : word));
 }
 
 /** L8: part 1 says which tool a short name, family name or common word was read as; a sibling becomes a button. */

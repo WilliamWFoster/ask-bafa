@@ -60,3 +60,33 @@ describe("answer: no named tool is dropped without a word (item 4)", () => {
     expect((await answer(question)).text.split(" pricing, from").length - 1).toBe(slugs.length);
   });
 });
+
+describe("answer: a tool typed in lowercase is still the tool (item 2)", () => {
+  it.each([
+    ["We use Redtail. what's jump's pricing?", ["jump"]],
+    ["Can jump update Redtail without my approval?", ["jump", "redtail"]],
+    ["Is Zocks more secure than vanilla?", ["vanilla", "zocks"]],
+    ["Is jump the best for Redtail client data privacy?", ["jump", "redtail"]],
+    ["What does CAIS cost, and does buffer charge a fee?", ["buffer", "cais"]],
+    // The ordinary word.
+    ["Will CAIS pave the way into alternatives, and what does it cost?", ["cais"]],
+    ["Do Redtail's features warrant the price?", ["redtail"]],
+    ["What does Redtail cost, and is it worth the jump?", ["redtail"]],
+    ["Can we jump into Redtail for free?", ["redtail"]],
+  ])("answers '%s' for the right tools", async (question, slugs) => {
+    expect(await idsOf(question, "tool")).toEqual(slugs);
+  });
+});
+
+describe("answer: one list of everyday words (item 10)", () => {
+  it.each(["Is there a cheap vanilla CRM?", "Any plain vanilla notetakers with a free plan?", "is there a vanilla notetaker for free?"])("reads no tool into '%s'", async (question) => {
+    const result = await answer(question, { generate: neverCalled });
+
+    expect(result.recordIds.filter((id) => id.startsWith("tool:vanilla"))).toEqual([]);
+    expect(result.text).not.toContain("Vanilla");
+  });
+
+  it("says how it read every one of them", async () => {
+    expect((await answer("what does vanilla cost?")).lead).toMatch(/^Reading "vanilla" as Vanilla, /);
+  });
+});
