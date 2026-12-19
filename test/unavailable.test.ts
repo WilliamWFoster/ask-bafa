@@ -4,7 +4,7 @@ import { answer, type Generate } from "../src/answer";
 // L10 (William, Dec 16, 2026): when the model is off or down, an AI-only question gets this
 // template word for word, plus the tool links and /talk/. Everything code answers keeps working.
 const TEMPLATE = "I can't put a combined answer together right now. Here are the BAFA pages that cover these tools:";
-const QUESTION = "Does Zocks work with Redtail?";
+const QUESTION = "Do Zocks and Redtail both have a mobile app?";
 const LINKS = ["https://bestaiforadvisors.com/pricing/zocks/", "https://bestaiforadvisors.com/tools/redtail/", "https://bestaiforadvisors.com/talk/"];
 const neverCalled: Generate = async () => {
   throw new Error("the model must not be called");
@@ -36,7 +36,7 @@ describe("answer: the model is unavailable (L10)", () => {
     const result = await answer(QUESTION, { generate: failing });
 
     expect(result).toMatchObject({ kind: "unavailable", text: TEMPLATE, costUsd: 0 });
-    expect(JSON.stringify(result)).not.toContain("529");
+    expect(JSON.stringify({ ...result, latencyMs: 0 })).not.toContain("529");
   });
 
   it.each([["a refusal", ""], ["a reply that does not parse", "Sorry, here is some prose."]])("treats %s as the API being down, and keeps its cost", async (_name, text) => {

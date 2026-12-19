@@ -36,3 +36,27 @@ describe("answer: price questions never reach the model (L19)", () => {
     expect([...new Set(result.proof.map((p) => p.recordId))]).toEqual(["pricing:wealthbox-ai-notetaker"]);
   });
 });
+
+// Third review of piece 4: plan prices are not what a move costs.
+describe("answer: what moving between tools costs", () => {
+  const pricesOf = async (question: string) => (await answer(question)).text.split(" pricing, from").length - 1;
+
+  it.each([
+    "How much does it cost to move from Redtail to Wealthbox?",
+    "Is it expensive to migrate to Wealthbox?",
+    "Does Wealthbox charge for moving our data from Redtail?",
+    "What is the cost of switching from Redtail to Zocks?",
+  ])("says the records don't give it: %s", async (question) => {
+    const result = await answer(question);
+
+    expect(result.kind).toBe("not found");
+    expect(result.lead).toContain("Not found: I didn't find a cost for moving from one tool to another in BAFA's records.");
+    expect(result.text).not.toContain("$");
+    expect(result.links.map((l) => l.url)).toContain("https://bestaiforadvisors.com/talk/");
+  });
+
+  it("still answers a price asked beside it", async () => {
+    expect(await pricesOf("What does Wealthbox cost, and how much does it cost to move from Redtail?")).toBe(1);
+    expect(await pricesOf("If we switch from Redtail to Wealthbox, what does Wealthbox cost?")).toBeGreaterThan(0);
+  });
+});

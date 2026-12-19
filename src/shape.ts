@@ -2,7 +2,14 @@
 import { toolHref } from "../snapshot/data/consolidation";
 
 export type Citation = { label: string; url: string };
-export type Proof = { quote: string; recordId: string; checked: string; url: string };
+export type Proof = {
+  quote: string;
+  recordId: string;
+  checked: string;
+  url: string;
+  /** Whose record this is, set when the reply covers more than one tool. Show it beside the quote, never inside it. */
+  tool?: string;
+};
 /** A follow-up button: its label, and the complete question it asks (single-turn, A2/L15). */
 export type FollowUp = { label: string; question: string };
 
@@ -43,12 +50,17 @@ export type Answer = {
   latencyMs: number;
 };
 
+/** What each reply builder returns; answer() adds the rest. */
+export type Reply = Omit<Answer, "links" | "disclosures">;
+
 /** A2: the "Your setup" panel, one tool slug per dropdown. A missing key is "Not listed / none". */
 export type Setup = { crm?: string; planning?: string; portfolio?: string };
 
+/** A link to a tool's page is written from its tool record, so that record was used. */
+export const pageRecords = (ts: { slug: string }[]): string[] => ts.map((t) => `tool:${t.slug}`);
 export const SITE = "https://bestaiforadvisors.com";
 export const TALK: Citation = { label: "Talk with Best AI for Advisors (free call)", url: `${SITE}/talk/` };
 export const ask = (question: string): FollowUp => ({ label: question, question });
 export const toolPage = (t: { name: string; slug: string }): Citation => ({ label: `${t.name} on Best AI for Advisors`, url: `${SITE}${toolHref("tools", t.slug)}` });
 /** A3: buttons that ask for context use category words only, never a tool name. */
-export const CONTEXT_NEXT: FollowUp[] = [ask("Which meeting notetaker works with my CRM?"), ask("What does a CRM for advisors cost?")];
+export const CONTEXT_NEXT: FollowUp[] = [ask("Which meeting notetaker works with my CRM?"), ask("Which CRM is best for a small firm?")];

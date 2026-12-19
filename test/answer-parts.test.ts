@@ -100,7 +100,7 @@ describe("answer: part 3, where to go on BAFA (A1)", () => {
   });
 
   it("keeps /talk/ within two links when a not-found reply names two tools", async () => {
-    const result = await answer("Does Wealthbox work with GRworks?");
+    const result = await answer("Do Wealthbox and GRworks both have a mobile app?");
 
     expect(result.links.map((l) => l.url)).toEqual(["https://bestaiforadvisors.com/tools/wealthbox/", TALK]);
   });
@@ -125,6 +125,8 @@ describe("answer: part 4, what to ask next (A1)", () => {
 
     expect(result.next.length).toBeGreaterThanOrEqual(2);
     for (const n of result.next) expect(toolsNamedIn(n.question)).toEqual([]);
+    // Each button gets a real answer from code.
+    for (const n of result.next) expect((await answer(n.question)).kind, n.question).toBe("answer");
   });
 
   it("names only cited tools on the AI path", async () => {

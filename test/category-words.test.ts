@@ -18,13 +18,14 @@ describe("answer: category words", () => {
 
   // Review fix 3: phrasings the first list missed.
   it.each([
-    "Best compliance software?",
-    "Any lead gen tools?",
-    "Is there an AI notetaking app?",
-    "A tool to write client emails?",
-    "What tax software reads returns?",
-  ])("recognizes '%s' as a category question", async (question) => {
-    expect((await answer(question)).kind).toBe("not found");
+    // L7 (piece 4): a published ranking now answers these; tax return software has none.
+    ["Best compliance software?", "answer"],
+    ["Any lead gen tools?", "answer"],
+    ["Is there an AI notetaking app?", "answer"],
+    ["A tool to write client emails?", "answer"],
+    ["What tax software reads returns?", "not found"],
+  ])("recognizes '%s' as a category question", async (question, kind) => {
+    expect((await answer(question)).kind).toBe(kind);
   });
 
   it("does not treat the everyday word 'content' as a category", async () => {

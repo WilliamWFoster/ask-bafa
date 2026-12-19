@@ -40,17 +40,17 @@ const recording: Generate = async (prompt) => {
 const result = await answer(fixture.question, { generate: recording });
 console.log(JSON.stringify(result, null, 2));
 
-// answer() hides why it fell back, so name the cause here. The fixture is not changed.
+// answer() hides why the model gave nothing, so name the cause here. The fixture is not changed.
 if (failure) {
   console.error(`The model call failed (${failure}). Check the key, the model name and the network.`);
   process.exit(1);
 }
 if (!reply || reply.text === "") {
-  console.error("The model refused (empty reply), so the answer fell back to the code path.");
+  console.error('The model refused (empty reply), so the user gets the "unavailable" reply (L10).');
   process.exit(1);
 }
 if (result.path !== "C") {
-  console.error("The model reply did not match the reply schema, so the answer fell back to the code path.");
+  console.error('The model reply did not match the reply schema, so the user gets the "unavailable" reply (L10).');
   process.exit(1);
 }
 

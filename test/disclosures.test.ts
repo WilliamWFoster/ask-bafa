@@ -26,10 +26,20 @@ describe("answer: disclosures (L6)", () => {
   });
 
   it("shows only the cited tools' disclosures on the AI path", async () => {
-    const result = await answer("Do Klap and Koyfin work together?", { generate: citing("koyfin") });
+    const result = await answer("Do Klap and Koyfin both have a mobile app?", { generate: citing("koyfin") });
 
     expect(result.path).toBe("C");
     expect(result.disclosures).toEqual([KOYFIN_SHORT_DISCLOSURE]);
+  });
+
+  it("shows a disclosure once when the ranking already quotes it", async () => {
+    const result = await answer("Best tool for investment research?");
+
+    expect(JSON.stringify([result.proof, result.disclosures]).split("Koyfin gave our founder").length - 1).toBe(1);
+  });
+
+  it("shows a disclosure for a ranked pick that the ranking does not quote", async () => {
+    expect((await answer("Top social media tools for advisors")).disclosures).toEqual([commission("OpusClip")]);
   });
 
   it("shows none for a tool without one, or when no tool is cited", async () => {
@@ -53,6 +63,24 @@ describe("answer: never an affiliate URL (L6)", () => {
     );
     const out = JSON.stringify(replies);
     for (const url of affiliateUrls) expect(out).not.toContain(url);
+  });
+
+  // Fresh review of piece 5, fix F: each of these still carries the referral.
+  it.each([
+    ["no scheme", (u: string) => u.replace("https://", "")],
+    ["http", (u: string) => u.replace("https://", "http://")],
+    ["www", (u: string) => u.replace("https://", "www.")],
+    ["upper case", (u: string) => u.toUpperCase()],
+    ["a slash before the query", (u: string) => u.replace(/\/?\?/, "/?")],
+    ["no slash before the query", (u: string) => u.replace(/\/?\?/, "?")],
+    ["another page", (u: string) => u.replace(/\/?\?/, "/pricing?")],
+    ["another query value first", (u: string) => u.replace("?", "?x=1&")],
+  ])("blocks one written with %s", async (_name, change) => {
+    for (const url of affiliateUrls) expect((await answer("Who uses Klap?", { generate: citing("klap", `Sign up at ${change(url)}`) })).blocked, change(url)).toBe(true);
+  });
+
+  it("lets the vendor's plain address through", async () => {
+    expect((await answer("Who uses Klap?", { generate: citing("klap", "Klap is at https://klap.app.") })).blocked).toBeUndefined();
   });
 
   it("blocks a model answer that contains one", async () => {

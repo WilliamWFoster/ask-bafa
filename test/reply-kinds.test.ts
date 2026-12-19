@@ -6,14 +6,13 @@ import { answer, type Generate } from "../src/answer";
 // unless the question names a tool or a category word.
 describe("answer: reply kinds on the code path", () => {
   it("answers a category question with no tool named as not found, with a link to /talk/", async () => {
-    // "Notetaker" is a category word (meeting notes). Rankings (L7) are piece 4, so until then
-    // the code path has nothing to quote for it.
-    const result = await answer("Which notetaker is best?");
+    // "CRM" is a category word, and no ranking answers what one costs (L7, piece 4).
+    const result = await answer("What does a CRM cost?");
 
     expect(result.kind).toBe("not found");
     expect(result.path).toBe("A");
     expect(result.text).toMatch(/not found/i);
-    expect(result.citations).toEqual([expect.objectContaining({ url: "https://bestaiforadvisors.com/talk/" })]);
+    expect(result.citations).toEqual([expect.objectContaining({ url: "https://bestaiforadvisors.com/best/crm/" }), expect.objectContaining({ url: "https://bestaiforadvisors.com/talk/" })]);
     expect(result.costUsd).toBe(0);
   });
 });

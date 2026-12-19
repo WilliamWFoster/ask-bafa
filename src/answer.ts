@@ -1,15 +1,19 @@
 import { tools } from "../snapshot/data/tools";
 import { categories } from "../snapshot/data/categories";
-import { asOfIso, asOfLabel, extraFor } from "../snapshot/data/pricing";
+import { asOfIso, asOfLabel, extraFor, extras } from "../snapshot/data/pricing";
 import { toolHref } from "../snapshot/data/consolidation";
 import { affiliateDisplayName, KOYFIN_SHORT_DISCLOSURE, liveAffiliateSlugs } from "../snapshot/data/relationships";
 import { costUsd } from "./prices";
-import { ask, CONTEXT_NEXT, SITE, TALK, toolPage, type Answer, type Citation, type FollowUp, type Proof, type Setup } from "./shape";
+import { ask, CONTEXT_NEXT, pageRecords, SITE, TALK, toolPage, type Answer, type Citation, type FollowUp, type Proof, type Reply, type Setup } from "./shape";
+import { connect, ONLY_LISTED, parseSetup } from "./connect";
+import { categoryPage, rankingReply } from "./rankings";
 import { daysOld } from "./freshness";
+import { CATEGORY_WORDS, checkedLabel, escapeRe, sentencesOf } from "./text";
 import { SNAPSHOT } from "../snapshot/meta";
 import { site } from "../snapshot/config/site";
 
 export type { Answer, Citation, FollowUp, Proof, Setup } from "./shape";
+export { CATEGORY_WORDS } from "./text";
 
 /** The one seam for model calls (S1). Tests pass a fake; `npm run eval:live` passes the real one. */
 export type Generate = (prompt: { system: string; user: string }) => Promise<{
@@ -39,6 +43,7 @@ const SYSTEM_PROMPT = [
   "List in recordIds the id of every record you used.",
   'If the records do not cover the question, set notFound to true and say "not found".',
   "If the question cannot be answered without knowing more about the asker's firm or which tool they mean, set needsContext to true.",
+  "If the question names more than one tool, or none, do not give any prices.",
   "Do not give investment, legal or compliance advice.",
   "Do not use em dashes.",
 ].join(" ");
@@ -71,10 +76,14 @@ const NEEDS_CONTEXT = {
   citations: [TALK],
   recordIds: [],
 } as const satisfies Partial<Answer>;
-/** A link to a tool's page is written from its tool record, so that record was used. */
-const pageRecords = (ts: { slug: string }[]) => ts.map((t) => `tool:${t.slug}`);
 const costNext = (ts: { name: string }[]) => ts.slice(0, 2).map((t) => ask(`What does ${t.name} cost?`));
-const INVESTMENT_ADVICE = /\bstocks?\b/;
+/** Any mention of a stock is declined, except as a tool's feature ("stock screener") or what a tool works on ("screen stocks"). */
+const STOCK_FEATURE = /\bstock (?:screen(?:er|ers|ing)|research|data|charts?|charting|analysis|tracking|coverage|news|photos?|images?|footage|videos?|music|library)\b/g;
+const WORKS_ON_STOCKS = /\b(?:does|do|can|will)\b.*\b(?:screen|track|chart|cover|analy[sz]e|research|compare|show|support|include|handle)s?\b.*\bstocks\b/;
+const asksInvestmentAdvice = (q: string) => {
+  const rest = q.replace(STOCK_FEATURE, " ");
+  return /\bstocks?\b/.test(rest) && (!WORKS_ON_STOCKS.test(rest) || /\b(?:should|buy|sell|hold|own|invest\w*|recommend\w*|picks?|best|good|(?:which|what) (?:\w+ )?stocks)\b/.test(rest));
+};
 /**
  * Seam 5 (William, Dec 16, 2026): the code path quotes prices only for price questions. Second
  * review fix 2: a list of phrasings that count, not a list of phrases that don't, so a missed
@@ -103,40 +112,38 @@ const AUX = String.raw`\b(?:does|do|did|will|would)\b`;
 // not before the advisor's clients or fees ("charge my clients' fees", "charge advisory fees").
 const ASKED_VERB = new RegExp(
   String.raw`${AUX}\s+((?:(?!${AUX}).){1,80}?)\s+(?:cost\b(?![- ](?:basis|effective))|charge(?=\s*(?:\?|$)|\s+(?:a|an|any|extra|for|per|monthly|annually|yearly)\b))`,
+  "g",
 );
 // "How much is/are <the tool>?": the whole rest of the question is the subject ("how much is automated in X" is not).
 // Review 2 fix 8: or up to a second question ("how much is X and is it ...").
-const HOW_MUCH = /\bhow much (?:is|are)\s+(.{1,80}?)\s*(?:$|[?,]|\band (?:is|are|does|do|can|will|what|how)\b)/;
+const HOW_MUCH = /\bhow much (?:is|are)\s+(.{1,80}?)\s*(?:$|[?,]|\band (?:is|are|does|do|can|will|what|how)\b)/g;
+// Fix E (fresh review of piece 5): "what is the cost of <the tool>", "is there a charge for <the tool>". Only these openings,
+// and only when nothing follows the tool, so "lower the cost of compliance" and "a charge for exporting data" stay out.
+const COST_OF = /(?:^(?:and |then )?(?=(?:the )?costs? of)|\b(?:tell me|show me|what(?:['’]s| is| are)|is there|are there) )(?:(?:the|a|an|any) )?(?:(?:monthly|annual|yearly|total|current) )?(?:cost|charge|fee)s? (?:of|for)\s+(.{1,80}?)\s*(?:$|[?,]|\.(?:\s|$)|\band (?:is|are|does|do|can|will|what|how)\b)/g;
+// Bug 5g: "tell me what X costs", "how much X costs", and a bare "X cost?".
+const TOOL_COSTS = /(?:\b(?:what|how much) |^(?:and |then )?)((?:(?!\b(?:does|do|did|will|would|what|how much)\b).){1,80}?) costs?(?=\s*(?:$|[?,.]|and\b))/g;
+const IS_FREE = /\b(?:is|are) ((?:(?!\b(?:is|are)\b).){1,80}?) (?:really |actually |completely )?free\b(?! (?:of|from|up|to (?!use)))/g;
 const SUBJECT_FILLER = new RegExp(
   String.raw`^(?:\s|['’]s\b|\b(?:and|or|it|they|the|a|an|each|both|plans?|tiers?|also|still|currently|now|subscriptions?|licen[cs]es?|seats?|users?|per|month(?:ly)?|year(?:ly)?|annually)\b)*$`,
 );
-function isPriceQuestion(q: string, named: { name: string; slug: string }[]): boolean {
-  if (PRICE_QUESTION.test(q)) return true;
-  const m = q.match(ASKED_VERB) ?? q.match(HOW_MUCH);
-  if (!m) return false;
-  const subject = withoutNames(m[1], named);
-  // The subject must name a tool or be "it"/"they": "will the plan cost more" may be the client's plan.
-  return SUBJECT_FILLER.test(subject) && (subject !== m[1] || /^\s*(?:it|they)\s*$/.test(m[1]));
+/** What each "does X cost" or "how much is X" in the question is about (tool names, or "it"/"they"), and the phrase itself. */
+function priceSubjects(q: string, named: { name: string; slug: string }[]): { said: string; phrase: string }[] {
+  // "Zocks, Jump and Wealthbox" is one subject: a comma right before a tool's name continues the list.
+  const names = named.flatMap((t) => [t.name.toLowerCase(), t.slug, t.slug.replace(/-/g, " ")]).map(escapeRe);
+  const flat = names.length > 0 ? q.replace(new RegExp(String.raw`,\s*(?=(?:and |or )?(?:${names.join("|")})(?![a-z0-9]))`, "g"), " and ") : q;
+  return [ASKED_VERB, HOW_MUCH, COST_OF, TOOL_COSTS, IS_FREE].flatMap((re) => [...flat.matchAll(re)]).map(([phrase, said]) => ({ said, phrase })).filter(({ said }) => {
+    // "Zocks's Pro plan": a word from that tool's own plan names ("Professional") is part of the subject; "529" is not.
+    const plans = named.filter((t) => withoutNames(said, [t]) !== said).flatMap((t) => (extraFor(t.slug)?.plans ?? []).flatMap((p) => p.name.toLowerCase().split(/[^a-z0-9]+/)));
+    const subject = withoutNames(said, named).replace(/[a-z0-9]{3,}/g, (w) => (plans.some((p) => p.startsWith(w)) ? " " : w));
+    // The subject must name a tool or be "it"/"they": "will the plan cost more" may be the client's plan.
+    return SUBJECT_FILLER.test(subject) && (subject !== said || /^\s*(?:it|they)\s*$/.test(said));
+  });
 }
-
-/**
- * Category words (seam 6, William, Dec 16, 2026): a fixed list per category slug in
- * snapshot/data/categories.ts. With no tool named, code replies "not found" and no model is called;
- * rankings (L7, piece 4) will answer these. A tool named with a category word reaches the model (L9).
- */
-export const CATEGORY_WORDS: Record<string, string[]> = {
-  "general-ai-assistants": ["ai assistant", "chatbot"],
-  "meeting-notes": ["meeting notes", "notetaker", "note-taker", "note taker", "notetaking", "note-taking"],
-  crm: ["crm"],
-  "financial-planning": ["financial planning", "planning software"],
-  "portfolio-analytics": ["portfolio analytics", "proposal", "portfolio software"],
-  compliance: ["compliance review", "compliance software", "compliance tool", "marketing review"],
-  "client-communication": ["client communication", "client email"],
-  "content-marketing": ["social media", "content marketing"],
-  prospecting: ["prospecting", "lead generation", "lead gen"],
-  "document-analysis": ["tax return", "tax software", "document analysis"],
-  "advisor-websites": ["advisor website", "website builder"],
-};
+const isPriceQuestion = (q: string, named: { name: string; slug: string }[]): boolean => PRICE_QUESTION.test(q) || priceSubjects(q, named).length > 0;
+/** "Is the free plan encrypted": the plan is what the question is about, not what it costs. */
+const PLAN_AS_SUBJECT = /\b(?:free|cheap(?:est|er)?|(?:most |least )?expensive) (?:[\w'’.]+ )?(?:plan|trial|version|tier|option)s?(?=\s+(?!(?:and|or|for|to|than|that|available)\b)[a-z])/g;
+/** Comparing needs every tool named. */
+const COMPARES = /\b(?:compar\w*|versus|vs|than|cheaper|cheapest|more|less|better|difference|instead)\b/;
 
 function namesCategory(q: string) {
   return Object.values(CATEGORY_WORDS).some((words) =>
@@ -158,9 +165,46 @@ export const FAMILIES: Record<string, string> = {
  * L8: tool names that are everyday words or phrases (ENGINEERING.md lists the verifier's false
  * blocks for the same words). "advisor-websites" is also a category word.
  */
-export const COMMON_WORDS = new Set(["jump", "vise", "buffer", "fathom", "otter", "warrant", "trust-and-will", "advisor-websites"]);
+export const COMMON_WORDS = new Set(["jump", "vise", "buffer", "fathom", "otter", "warrant", "pave", "conquest", "slant", "vanilla", "nitrogen", "levitate", "luminary", "trust-and-will", "advisor-websites"]);
 
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** Short names people type, each for one tool (William, Dec 19, 2026). Fixed, never fuzzy; a test fails if one could mean two tools. */
+export const SHORT_NAMES: Record<string, string> = {
+  salesforce: "salesforce-financial-services-cloud",
+  linkedin: "linkedin-sales-navigator",
+  copilot: "microsoft-copilot",
+  riskalyze: "nitrogen",
+};
+// What each looks like in a question. Left out: the vendors' other products, "an AI copilot", and LinkedIn the network.
+const SHORT_FORMS: Record<string, RegExp> = {
+  salesforce: /(?<![a-z0-9])salesforce(?: crm| fsc)?(?![a-z0-9]|(?:['’]s)? (?:financial|einstein|agentforce|(?:marketing|sales|service|data|commerce|experience) cloud))/gi,
+  linkedin: /(?<![a-z0-9]|\b(?:on|to|from|into|in|via|through|with|for|my|our|your|a) )linkedin(?![a-z0-9]|(?:['’]s)? (?:sales|posts?|posting|ads?|advertising|outreach|profiles?|messages?|messaging|content|connections?|campaigns?|premium|recruiter|learning|leads?|accounts?|pages?|tools?|automation|marketing|data|integration))/gi,
+  copilot: /(?<![a-z0-9]|\b(?:microsoft 365|microsoft|github|security|a|an|ai|your|my|our|advisor) |(?<!\b(?:what|how|it|that))['’]s )(?:(?:m365|office 365) )?copilot(?![a-z0-9]| (?:studio|for|mode))/gi,
+  riskalyze: /(?<![a-z0-9])riskalyze(?![a-z0-9])/gi,
+};
+/** "Wealthbox's AI Notetaker" is the tool "Wealthbox AI Notetaker". */
+const POSSESSIVE_NAMES = new RegExp(String.raw`(?<![a-z0-9])(?:${tools.flatMap((t) => [t.name, t.slug.replace(/-/g, " ")]).filter((n) => n.includes(" ")).map((n) => n.split(" ").map(escapeRe).join("(?:['’]s)? ")).join("|")})(?![a-z0-9])`, "gi");
+/** The question with short names written out, and what the asker typed for each tool. */
+function withFullNames(typed: string): { question: string; said: Map<string, string> } {
+  const said = new Map<string, string>();
+  let question = typed.replace(POSSESSIVE_NAMES, (name) => name.replace(/['’]s /g, " "));
+  question = question.replace(/\bTrust and Will\b/g, (form) => {
+    said.set("trust-and-will", form);
+    return "Trust & Will";
+  });
+  const others = findTools(typed.toLowerCase());
+  for (const [short, slug] of Object.entries(SHORT_NAMES)) {
+    const tool = tools.find((t) => t.slug === slug);
+    if (!tool) continue;
+    // Beside another tool, "LinkedIn" is the network that tool works with, unless the two are compared.
+    if (short === "linkedin" && others.length > 0 && !COMPARES.test(typed.toLowerCase())) continue;
+    question = question.replace(SHORT_FORMS[short], (form) => {
+      said.set(slug, form);
+      return form === form.toLowerCase() ? tool.name.toLowerCase() : tool.name;
+    });
+  }
+  return { question, said };
+}
+
 const wholeWord = (term: string, flags: string) => new RegExp(`(?<![a-z0-9])${escapeRe(term)}(?![a-z0-9])`, flags);
 /** `q` (lowercase) with the named tools' names taken out. */
 function withoutNames(q: string, named: { name: string; slug: string }[]): string {
@@ -176,19 +220,39 @@ function typedName(question: string, t: (typeof tools)[number]) {
   return undefined;
 }
 
-/** L8: part 1 says which tool a family name or common word was read as; a sibling becomes a button. */
-function readNames(question: string, result: Answer): Answer {
+const W = `(?:${[...COMMON_WORDS].filter((w) => !w.includes("-")).join("|")})`;
+/**
+ * An everyday word in a phrase where it can't be the tool ("worth the jump", "pave the way"). A phrase missing here only adds
+ * a labeled tool to the reply; a wider pattern would drop one the asker named.
+ */
+const EVERYDAY_USE = new RegExp(
+  [
+    String.raw`(?<=\b(?:a|an|the|this|that) )${W}(?=\s*(?:[?.,;!]|$))`,
+    String.raw`(?<=\b(?:i|we|you|they|can['’]?t|cannot|hard to) )${W}\b(?! (?:and|or|vs)\b)`,
+    String.raw`(?<=\bplain[- ])vanilla\b|(?<=\b(?:a|an|any|some) (?:[\w-]+ )?)vanilla(?= (?:ai |meeting )?(?:crm|notetaker|tool|software|app|option|platform|product|system|chatbot)s?\b)`,
+    String.raw`\bpave(?= (?:the|a|our|your|my) (?:way|path|road)\b)|\bjump(?= (?:ship|into|through)\b)|\bbuffer(?= (?:time|zone|period)\b)`,
+    String.raw`(?<!\b(?:is|are|does|do|did|can|will|has|should|and|or|vs|than|with|use|about) |^)\bwarrant(?= (?:the|an?|its|this|that|our|it)\b)`,
+  ].join("|"),
+  "g",
+);
+/** The question in lowercase, without everyday words that only look like a tool. A capital letter makes it the tool. */
+function readable(question: string) {
+  return question.toLowerCase().replace(EVERYDAY_USE, (word, at: number) => (question.slice(at, at + word.length) === word ? " " : word));
+}
+
+/** L8: part 1 says which tool a short name, family name or common word was read as; a sibling becomes a button. */
+function readNames(question: string, shortNames: Map<string, string>, result: Answer): Answer {
   // The verifier's fallback covers no tool, though it links the tools typed.
   if (result.kind === "declined" || result.kind === "needs context" || result.blocked) return result;
-  const named = findTools(question.toLowerCase());
+  const named = findTools(readable(question));
   const lines: string[] = [];
   const buttons: FollowUp[] = [];
   // Only tools the reply covers (their BAFA page is cited), never one merely typed (hard rule).
   const covered = (t: (typeof tools)[number]) => result.citations.some((c) => c.url === `${SITE}${toolHref("tools", t.slug)}`);
   for (const t of named.filter(covered)) {
     const sibling = tools.find((s) => s.slug === FAMILIES[t.slug]);
-    const said = typedName(question, t);
-    if (!said || (sibling ? named.includes(sibling) : !COMMON_WORDS.has(t.slug))) continue;
+    const said = shortNames.get(t.slug) ?? typedName(question, t);
+    if (!said || (shortNames.has(t.slug) ? false : sibling ? named.includes(sibling) : !COMMON_WORDS.has(t.slug))) continue;
     const short = categories.find((c) => c.slug === t.category)?.short ?? t.category;
     lines.push(`Reading "${said}" as ${t.name}, from BAFA's ${short} list.`);
     if (sibling) buttons.push({ label: `Did you mean ${sibling.name}?`, question: question.replace(wholeWord(said, "gi"), sibling.name) });
@@ -235,9 +299,6 @@ function disclosuresFor(recordIds: string[]) {
   ];
 }
 
-/** What each reply builder returns; answer() adds the rest. */
-type Reply = Omit<Answer, "links" | "disclosures">;
-
 export type Opts = {
   generate?: Generate;
   today?: Date;
@@ -247,9 +308,18 @@ export type Opts = {
   aiOff?: boolean;
 };
 
-export async function answer(question: string, opts: Opts = {}): Promise<Answer> {
-  const result = readNames(question, { ...(await reply(question, opts)), links: [] as Citation[], disclosures: [] });
-  result.disclosures = disclosuresFor(result.recordIds);
+export async function answer(typed: string, opts: Opts = {}): Promise<Answer> {
+  const { question, said } = withFullNames(typed);
+  const result = readNames(question, said, { ...(await reply(question, opts)), links: [] as Citation[], disclosures: [] });
+  // Two tools' "Pro: $..." lines look alike, so each proof names its tool.
+  if (result.recordIds.filter((id) => id.startsWith("tool:")).length > 1) {
+    result.proof = result.proof.map((p) => {
+      const t = p.recordId.startsWith("roundup:") ? undefined : tools.find((t) => t.slug === p.recordId.split(":")[1]);
+      return t ? { ...p, tool: t.name } : p;
+    });
+  }
+  // A ranking already quotes some of these beside the pick.
+  result.disclosures = disclosuresFor(result.recordIds).filter((d) => !result.proof.some((p) => p.quote === d));
   const site = result.citations.filter((c) => c.url.startsWith(`${SITE}/`));
   const talk = site.find((c) => c.url === TALK.url);
   const pages = site.filter((c) => c !== talk);
@@ -271,10 +341,10 @@ export async function answer(question: string, opts: Opts = {}): Promise<Answer>
 
 async function reply(question: string, opts: Opts): Promise<Reply> {
   const start = performance.now();
-  const q = question.toLowerCase();
+  const q = readable(question);
 
   // Decline check runs before tool lookup, so naming a tool cannot override it.
-  if (INVESTMENT_ADVICE.test(q)) {
+  if (asksInvestmentAdvice(q)) {
     return {
       kind: "declined",
       text: "Ask BAFA describes what Best AI for Advisors' directory says about AI tools. It does not give investment, legal or compliance advice.",
@@ -291,27 +361,26 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
   }
 
   const named = findTools(q);
-  // L9: no tool and no category word: the A3 template, with no model call.
-  if (named.length === 0 && !namesCategory(q)) {
+  const setup = parseSetup(opts.setup);
+  if (named.length === 0) {
+    // L2 before L7: "compliance software" is a category, but any other compliance word gets the fixed sentence.
+    const rest = CATEGORY_WORDS.compliance.reduce((s, w) => s.replace(w, " "), q);
+    if (COMPLIANCE.test(rest) || ALLOWED.test(rest)) return complianceNoTool(start);
+    const ranking = rankingReply(question, { setup, today: opts.today });
+    if (ranking) return ranking;
+  }
+  const setupTools = Object.values(setup).flatMap((slug) => tools.filter((t) => t.slug === slug));
+  const connection = connectionReply(q, named, setup, opts);
+  if (named.length === 0 && connection) return connection;
+  // L9: no tool, no category word and no setup: the A3 template, with no model call.
+  if (named.length === 0 && !namesCategory(q) && setupTools.length === 0) {
     return { ...NEEDS_CONTEXT, path: "A", costUsd: 0, latencyMs: performance.now() - start };
   }
-  // The code path (A) answers for one tool: the longest name in the question.
-  const tool = named[0];
-  if (!tool) {
-    return {
-      kind: "not found",
-      text: "Not found: BAFA's records don't answer this yet. You can talk it through on a free call:",
-      lead: "Not found: BAFA's records don't answer this yet.",
-      proof: [],
-      warnings: [],
-      next: CONTEXT_NEXT,
-      citations: [TALK],
-      recordIds: [],
-      path: "A",
-      costUsd: 0,
-      latencyMs: performance.now() - start,
-    };
-  }
+  if (named.length === 0 && namesCategory(q)) return notFoundNoTool(q, "Not found: BAFA's records don't answer this yet.", start);
+
+  // With no tool named, a filled setup stands in for the tools, for the model and the links only.
+  if (named.length === 0) return modelReply(question, named, setupTools, opts, start);
+  const subject = askedAbout(q, named);
 
   // L18/L19: Tier 1 questions are answered by code alone, even when a model is passed.
   // L2 first: security, then approval (item 9).
@@ -319,29 +388,189 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
   const asked = withoutNames(q, named);
   const compliance = COMPLIANCE.test(asked) || ALLOWED.test(asked);
   const topics = compliance ? [...TIER1, ...(ALLOWED.test(asked) ? [FIRM_APPROVAL] : [])] : TIER1.filter((t) => t.question.test(asked));
-  if (topics.length > 0) {
-    const quotes = quoteSearch(tool, topics, asked, start, compliance);
-    if (!isPriceQuestion(q, named)) return quotes;
-    // Review 2 fix 8: a price asked in the same question is answered too, first.
-    const price = priceReplies(q, tool, opts, start);
-    return {
-      ...price,
-      text: `${price.text} ${quotes.text}`,
-      lead: `${price.lead} ${quotes.lead}`,
-      proof: [...price.proof, ...quotes.proof],
-      citations: [...price.citations, ...quotes.citations.filter((c) => !price.citations.some((p) => p.url === c.url))],
-      recordIds: [...new Set([...price.recordIds, ...quotes.recordIds])],
-    };
-  }
+  // L19: code alone answers price questions too. Review 2 fix 8: every part of the question is answered, the price first.
+  const priceText = connection || topics.length > 0 ? q.replace(PLAN_AS_SUBJECT, " plan") : q;
+  const aboutMoving = (part: string) => /\b(?:mov(?:e|ing)|switch(?:ing)?|migrat\w+)\b/.test(part) && /\b(?:costs?|pric(?:e|es|ing)|expensive|cheap\w*|charges?|free)\b/.test(part);
+  const clauses = priceText.split(/(?<=[.?!;,])/);
+  const price = clauses.filter((c) => !aboutMoving(c)).join("");
+  const parts = [
+    ...(isPriceQuestion(price, named) && toolsIn(price).length > 0 ? [priceReplies(price, named, subject, opts, start)] : []),
+    ...(clauses.some(aboutMoving) ? [movingCost(subject, start)] : []),
+    ...(connection ? [connection] : []),
+    ...(topics.length > 0 ? subject.map((t) => quoteSearch(t, topics, asked, start, compliance)) : []),
+  ];
+  if (parts.length === 0) return modelReply(question, named, named, opts, start);
+  if (onlySetupNamed(question, q, named)) return notFoundNoTool(q, `Not found: BAFA's records don't answer this yet. ${ONLY_LISTED}`, start);
+  const found = joined(parts);
+  // "Does Zocks connect to Outlook, and what does it cost?": the price alone would hide that Outlook was not checked.
+  const unchecked = !connection && CONNECTION.test(asked) && [...q.matchAll(CONNECTS_TO)].length > 0;
+  if (found.lead.includes(ONLY_LISTED) || !(unchecked || listsUnlisted(question, q, named))) return found;
+  return { ...found, lead: `${ONLY_LISTED} ${found.lead}`, text: `${ONLY_LISTED} ${found.text}` };
+}
 
-  // L19: code alone answers price questions too.
-  if (isPriceQuestion(q, named)) return priceReplies(q, tool, opts, start);
+/** A not-found reply about no listed tool. */
+function notFoundNoTool(q: string, lead: string, start: number): Reply {
+  return {
+    kind: "not found",
+    text: `${lead} You can talk it through on a free call:`,
+    lead,
+    proof: [],
+    warnings: [],
+    next: CONTEXT_NEXT,
+    citations: [categoryPage(q) ?? [], TALK].flat(),
+    recordIds: [],
+    path: "A",
+    costUsd: 0,
+    latencyMs: performance.now() - start,
+  };
+}
 
+/** A plan's price is not what a move costs, so say that was not found. */
+function movingCost(about: (typeof tools)[number][], start: number): Reply {
+  const lead = "Not found: I didn't find a cost for moving from one tool to another in BAFA's records. Ask the vendors.";
+  return {
+    kind: "not found",
+    text: lead + TALK_LINE,
+    lead,
+    proof: [],
+    warnings: [],
+    next: costNext(about),
+    citations: [...about.map(toolPage), TALK],
+    recordIds: pageRecords(about),
+    path: "A",
+    costUsd: 0,
+    latencyMs: performance.now() - start,
+  };
+}
+
+const TALK_LINE = " You can also talk it through on a free call:";
+/** Several code replies to one question as one reply. */
+function joined(parts: Reply[]): Reply {
+  // The fixed compliance sentence comes once, and the line that introduces the links comes last.
+  const first = parts.findIndex((p) => p.lead.includes(COMPLIANCE_LEAD));
+  const once = (s: string, i: number) => (i > first ? s.replace(`${COMPLIANCE_LEAD} `, "") : s);
+  const offersTalk = parts.some((p) => p.text.endsWith(TALK_LINE));
+  return {
+    ...parts[0],
+    kind: parts.some((p) => p.kind === "answer") ? "answer" : parts[0].kind,
+    text: parts.map((p, i) => once(p.text, i).replace(TALK_LINE, "")).join(" ") + (offersTalk ? TALK_LINE : ""),
+    lead: parts.map((p, i) => once(p.lead, i)).join(" "),
+    proof: parts.flatMap((p) => p.proof),
+    warnings: [...new Set(parts.flatMap((p) => p.warnings))],
+    citations: parts.flatMap((p) => p.citations).filter((c, i, all) => all.findIndex((o) => o.url === c.url) === i),
+    recordIds: [...new Set(parts.flatMap((p) => p.recordIds))],
+  };
+}
+
+/** A2: "does X work with Y", about the question without tool names. */
+const CONNECTION = /\bwork(?:s|ing)? (?:\w+ )?(?:with|together|alongside)\b|\bintegrat\w*|\bsync\w*|\bconnect(?:s|ed|ing|ions?|ors?)?\b|\btalk(?:s|ing)? to(?: (?:each other|one another|my|our)\b|\s*(?:\?|,|$))/;
+/** "My CRM" or "my tools": one named tool is checked against the setup only when the question points at it. */
+const OWN_TOOLS = /\b(?:my|our) (?:[\w-]+ )*(?:crm|software|tools?|setup|stack|systems?|platforms?)\b/;
+const DROPDOWN: [keyof Setup, RegExp][] = [["crm", /\bcrm\b/], ["planning", /\bplanning\b/], ["portfolio", /\bportfolio\b/]];
+
+/** What the question asks to connect to: "sync with Outlook and Redtail". */
+const CONNECTS_TO = /\b(?:work|integrat|sync|connect|talk)\w*\b[^.?!;]*?\b(?:with|to|into|alongside)\b([^.?!;]*?)(?=[.?!;]|$|,? (?:(?:and|but|or) )?(?:what|how|which|is|are|does|do|can|will|would)\b)/g;
+const MEANS_NAMED = /\b(?:it|them|they|this|that|these|those|both|either|each other|one another)\b/;
+
+/** Whether a listed tool is what should connect: not in "which notetaker works with X and Y" or "does Calendly work with X and Y". */
+function hasSubject(q: string) {
+  const own = OWN_CLAUSE.exec(q)?.[0] ?? "";
+  const rest = q.replace(own, (clause) => " ".repeat(clause.length));
+  return [...rest.matchAll(CONNECTS_TO)].some((m) => {
+    const before = rest.slice(0, m.index + m[0].length - m[1].length);
+    const clause = before.slice(Math.max(...[...".?!;"].map((end) => before.lastIndexOf(end))) + 1);
+    return toolsIn(clause).length > 0 || OWN_TOOLS.test(clause) || (MEANS_NAMED.test(clause) && toolsIn(own + before).length > 0);
+  });
+}
+
+/** A2: the tools named, or one named tool (or none) with the setup's tools. Undefined when that is fewer than two, or when no tool is what it asks to connect to. */
+function connectionReply(q: string, named: (typeof tools)[number][], setup: Setup, opts: Opts): Reply | undefined {
+  const asked = withoutNames(q, named);
+  if (!CONNECTION.test(asked)) return undefined;
+  const targets = [...q.matchAll(CONNECTS_TO)].map((m) => m[1].replace(/\b(?:either|both) (?=\w)/g, "")).filter((to) => to.trim() !== "");
+  const aTool = targets.some((to) => toolsIn(to).length > 0);
+  const refersBack = targets.length === 0 || targets.some((to) => MEANS_NAMED.test(to) || OWN_TOOLS.test(to));
+  if (!aTool && !refersBack) return undefined;
+  if (targets.length > 0 && named.length > 0 && !hasSubject(q)) return undefined;
+  const typed = inOrder(q, refersBack ? named : withoutSetup(q, named));
+  const unknownToo = aTool && targets.some((to) => to.split(/,|\band\b|\bor\b/).some((item) => item.trim() !== "" && toolsIn(item).length === 0 && !MEANS_NAMED.test(item) && !OWN_TOOLS.test(item)));
+  if (typed.length > 1) return connect(typed, { today: opts.today, unknownToo });
+  if (!OWN_TOOLS.test(asked)) return undefined;
+  const boxes = DROPDOWN.filter(([, re]) => re.test(asked));
+  const own = (boxes.length > 0 ? boxes : DROPDOWN).flatMap(([key]) => tools.filter((t) => t.slug === setup[key]));
+  return connect([...typed, ...own], { today: opts.today });
+}
+
+/** The tools of `named` in the order typed, a longer name read once ("Wealthbox AI Notetaker" is not also "Wealthbox"). */
+function inOrder(q: string, named: (typeof tools)[number][]) {
+  const at = (t: (typeof tools)[number]) => q.indexOf(typedName(q, t) ?? "");
+  return toolsIn(q).filter((t) => named.includes(t)).sort((a, b) => at(a) - at(b));
+}
+
+/** "We use Redtail and Wealthbox", "our CRM is Redtail": a statement of the asker's own tools, up to the next question. */
+const OWN_CLAUSE = /(?<=^|[.?!;,:] |\b(?:and|but|since|because|as|so|currently|today) )(?:(?:we|i)(?:['’](?:re|m|ve))? (?:(?:are|am|have|been|currently|already|now|also) )*(?:use|using|run|running|on)|(?:my|our) (?:[\w-]+ ){1,3}(?:is|are))\b(.*?)(?=[.?!;](?:\s|$)|,? (?:(?:and|but|so) )?(?:is|are|does|do|what|how|can|will|would|should|any)\b|$)/;
+/** "What does it cost to add", "is it safe to put client data in": this "it" is not a tool. */
+const EMPTY_IT = /\bit (?:be )?(?:costs?|takes?|safe|secure|ok|okay|possible|worth|free|hard|easy|expensive|cheap|smart)(?: [\w'’]+){0,3} to ([^.?!;,]*)/g;
+/** The named tools the question is about, in the order typed. */
+const askedAbout = (q: string, named: (typeof tools)[number][]) => inOrder(q, withoutSetup(q, named));
+/** A capital letter inside a sentence: a name. */
+const NAME = /(?<=[\w,'’] )[A-Z][\w.-]*[a-z]/;
+/** True when the only tools named are ones the asker says they use, and the question itself is about something else. */
+function onlySetupNamed(question: string, q: string, named: (typeof tools)[number][]) {
+  const around = (text: string) => {
+    const clause = OWN_CLAUSE.exec(text.toLowerCase());
+    return clause && `${text.slice(0, clause.index)} . ${text.slice(clause.index + clause[0].length)}`;
+  };
+  const rest = around(q)?.replace(EMPTY_IT, " $1 ");
+  if (!rest || !/[a-z]/.test(rest) || toolsIn(rest).some((t) => named.includes(t)) || OWN_TOOLS.test(rest)) return false;
+  const original = around(question) ?? "";
+  if (named.length > 1 && /\bwhich (?:one|of|is|has)\b/.test(rest)) return NAME.test(original);
+  if (!REFERS_BACK.test(rest)) return !NO_NAME.test(rest) || NAME.test(original);
+  // "Is Fireflies certified, and does it train on our data": this "it" is Fireflies.
+  const name = original.search(new RegExp(String.raw`${NAME.source}|\b(?:[Ii]s|[Aa]re|[Dd]oes|[Dd]o|[Cc]an) (?!${NOT_A_NAME})\w`));
+  return name >= 0 && name < original.toLowerCase().search(REFERS_BACK);
+}
+/** "Is there a free trial?", "any discount?": no product is named, so it is about the tool they use. */
+const NO_NAME = /^[\s.,]*(?:(?:is|are) there|any)\b(?!.*\b(?:for|of|with|from|on|in|to)\b)/;
+const REFERS_BACK = /\b(?:it|its|they|them|their|both|either)\b/;
+
+/** What can follow "than" or "or" without being a product ("@" is a listed tool). */
+const NOT_A_NAME = String.raw`(?:@|\W|\d|(?:an?|the|my|our|your|others?|any\w*|it|its|that|this|these|they|most|what|which|who|how|we|i|if|is|are|do|does|did|can|will|would|should|has|have|there|before|last|now|not|more|less|better|average|monthly|yearly|annual\w*)\b)`;
+const JOINED = String.raw`(?:['’]s)?(?:,? (?:and|or|vs\.?|versus)|,) `;
+const BESIDE = new RegExp(String.raw`@${JOINED}(?!(?:What|Which|Who|How|Is|Are|Do|Does|Did|Can|Will|Would|Should|I)\b)[A-Z]|(?<=[\w,] )[A-Z][\w.-]*${JOINED}@`);
+const THAN = String.raw`\b(?:than|vs\.?|versus|compared? (?:to|with))`;
+const THAN_NAME = new RegExp(String.raw`${THAN} (?!${NOT_A_NAME})`, "i");
+const SUBJECTS = new RegExp(String.raw`(?:^|[,.?!] |\b(?:is|are|do|does|can|between) )(?:@ (?:and|or) (?!${NOT_A_NAME})|(?!${NOT_A_NAME})[\w.-]+ (?:and|or) @)`, "i");
+const NAME_THAN = new RegExp(String.raw`(?:^|[.?!] )(?:(?:[Ii]s|[Aa]re|[Dd]oes|[Dd]o) (?!${NOT_A_NAME})[^@.?!]*|[^@.?!]*${NAME.source}[^@.?!]*)${THAN} @`);
+/** "Zocks or Fireflies", "cheaper than Fireflies", "is Fireflies cheaper than Zocks": a name beside a listed tool that BAFA has no record of. */
+function listsUnlisted(question: string, q: string, named: (typeof tools)[number][]) {
+  const marked = named.flatMap((t) => [t.name, t.slug, t.slug.replace(/-/g, " ")]).reduce((s, term) => s.replace(wholeWord(term, "gi"), "@"), question);
+  return BESIDE.test(marked) || SUBJECTS.test(marked) || (COMPARES.test(q) && (THAN_NAME.test(marked) || NAME_THAN.test(marked)));
+}
+/** Leaves out a tool the asker only says they use, when another is asked about, nothing is compared and no "it" may mean the first. */
+function withoutSetup(q: string, named: (typeof tools)[number][]) {
+  const clause = OWN_CLAUSE.exec(q);
+  if (!clause || COMPARES.test(q)) return named;
+  const after = q.slice(clause.index + clause[0].length);
+  const asked = toolsIn(`${q.slice(0, clause.index)} . ${after}`);
+  const others = named.filter((t) => asked.includes(t));
+  if (others.length === 0) return named;
+  const next = after.replace(EMPTY_IT, (it, object) => (toolsIn(object).length > 0 ? object : it));
+  const firstTool = Math.min(...toolsIn(next).map((t) => next.indexOf(typedName(next, t)!)));
+  const it = next.search(/\b(?:it|its|they|them|their)\b/);
+  return it >= 0 && it < firstTool ? named : others;
+}
+
+/**
+ * What code cannot answer: the model's checked answer, or links when it is off, down or not passed.
+ * `about` is the tools whose records it may use: the ones named, or the setup's when none is.
+ */
+async function modelReply(question: string, named: (typeof tools)[number][], about: (typeof tools)[number][], opts: Opts, start: number): Promise<Reply> {
   let spentUsd = 0; // a refused or unparseable reply was still paid for
   // AI path (design C): only when a model adapter is passed (S3) and the model is not switched off (L11).
   if (opts.generate && !opts.aiOff) {
     // The model gets every tool named in the question, not only the longest name (G1).
-    const records = named.flatMap((t) => {
+    const records = about.flatMap((t) => {
       const x = extraFor(t.slug);
       return [{ id: `tool:${t.slug}`, ...pick(t, MODEL_TOOL_FIELDS) }, ...(x ? [{ id: `pricing:${t.slug}`, checked: asOfLabel(t.slug), ...pick(x, MODEL_PRICING_FIELDS) }] : [])];
     });
@@ -365,7 +594,7 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
     if (parsed) {
       // Code, not the model, turns record IDs into links (S2).
       const linkFor: Record<string, Citation> = {};
-      for (const t of named) {
+      for (const t of about) {
         const x = extraFor(t.slug);
         linkFor[`tool:${t.slug}`] = toolPage(t);
         if (x) linkFor[`pricing:${t.slug}`] = { label: x.sourceLabel ?? `${t.name}'s pricing source`, url: x.source };
@@ -374,7 +603,7 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
       const ids = [...new Set(parsed.recordIds)];
       const cited = records.filter((r) => ids.includes(r.id));
       const uncited = cited.length === 0 && !parsed.notFound;
-      if (uncited || cited.length < ids.length || !backedBy(cited, parsed.answer, named)) {
+      if (uncited || cited.length < ids.length || !backedBy(cited, parsed.answer, inOrder(readable(question), named))) {
         return {
           kind: "not found",
           text: "Ask BAFA could not check this answer. See these pages instead:",
@@ -383,8 +612,8 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
           warnings: [],
           // Nothing is cited, so the buttons name no tool (A1 part 4).
           next: CONTEXT_NEXT,
-          citations: [...named.map((t) => linkFor[`tool:${t.slug}`]), TALK],
-          recordIds: pageRecords(named),
+          citations: [...about.map((t) => linkFor[`tool:${t.slug}`]), TALK],
+          recordIds: pageRecords(about),
           blocked: true,
           path: "C",
           costUsd: spentUsd,
@@ -392,12 +621,12 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
         };
       }
       // L13: a "$" price quoted from a cited pricing record checked more than 90 days ago may have changed.
-      const quoted = new Set(parsed.answer.match(PRICE) ?? []);
+      const quoted = new Set(pricesIn(parsed.answer));
       const stale = cited
         .filter((r) => r.id.startsWith("pricing:"))
         .map((r) => r.id.slice("pricing:".length))
         .filter((slug) => daysOld(asOfIso(slug), opts.today ?? new Date()) > 90)
-        .filter((slug) => (JSON.stringify(extraFor(slug)).match(PRICE) ?? []).some((p) => quoted.has(p)))
+        .filter((slug) => pricesIn(JSON.stringify(extraFor(slug))).some((p) => quoted.has(p)))
         .map((slug) => `Price checked ${asOfLabel(slug)}; it may have changed.`);
       // A1 part 2 and L13: the plan line behind each quoted price, with its record's check date.
       const proof = cited
@@ -406,7 +635,7 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
           const slug = r.id.slice("pricing:".length);
           const x = extraFor(slug);
           return (x?.plans ?? [])
-            .filter((p) => (p.price.match(PRICE) ?? []).some((price) => quoted.has(price)))
+            .filter((p) => pricesIn(p.price).some((price) => quoted.has(price)))
             .map((p) => ({ quote: `${p.name}: ${p.price}`, recordId: r.id, checked: asOfLabel(slug), url: p.source ?? x!.source }));
         });
       return {
@@ -442,9 +671,9 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
       lead: UNAVAILABLE,
       proof: [],
       warnings: [],
-      next: costNext(named),
-      citations: [...named.map((t) => toolPage(t)), TALK],
-      recordIds: pageRecords(named),
+      next: costNext(about),
+      citations: [...about.map((t) => toolPage(t)), TALK],
+      recordIds: pageRecords(about),
       path: "A",
       costUsd: spentUsd,
       latencyMs: performance.now() - start,
@@ -452,23 +681,30 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
   }
   return {
     kind: "not found",
-    text: "Not found: Ask BAFA can't answer this from BAFA's records yet. These pages cover the tools you named, or talk it through on a free call:",
+    text: `Not found: Ask BAFA can't answer this from BAFA's records yet. These pages cover the tools ${named.length > 0 ? "you named" : "in your setup"}, or talk it through on a free call:`,
     lead: "Not found: Ask BAFA can't answer this from BAFA's records yet.",
     proof: [],
     warnings: [],
-    next: costNext(named),
-    citations: [...named.map((t) => toolPage(t)), TALK],
-    recordIds: pageRecords(named),
+    next: costNext(about),
+    citations: [...about.map((t) => toolPage(t)), TALK],
+    recordIds: pageRecords(about),
     path: "A",
     costUsd: spentUsd,
     latencyMs: performance.now() - start,
   };
 }
 
-/** Every tool the price is asked of ("what do X and Y cost"), else `tool`. */
-function priceReplies(q: string, tool: (typeof tools)[number], opts: Opts, start: number): Reply {
-  const subject = toolsIn((q.match(ASKED_VERB) ?? q.match(HOW_MUCH))?.[1] ?? "");
-  const replies = (subject.length > 1 ? subject : [tool]).map((t) => priceReply(t, opts, start));
+/** Every tool the price is asked of ("what do X and Y cost"). A tool is left out only when the question asks something else about it. */
+function priceReplies(q: string, named: (typeof tools)[number][], subject: (typeof tools)[number][], opts: Opts, start: number): Reply {
+  const all = inOrder(q, named);
+  const asks = priceSubjects(q, named);
+  const rest = asks.reduce((s, { phrase }) => s.replace(phrase, " "), q);
+  // Only when the rest of the question asks something else is a tool named there left out.
+  const restAsks = withoutNames(rest, named);
+  const otherTopic = !PRICE_QUESTION.test(restAsks) && !/\bhow much\b/.test(restAsks) && [CONNECTION, COMPLIANCE, ...TIER1.map((t) => t.question)].some((re) => re.test(restAsks));
+  const priced = COMPARES.test(q) || !otherTopic ? [] : asks.flatMap(({ said }) => toolsIn(said));
+  const asked = all.filter((t) => (priced.length > 0 ? priced.includes(t) : COMPARES.test(q) || subject.includes(t)));
+  const replies = asked.map((t) => priceReply(t, opts, start, named.length > 1));
   if (replies.length === 1) return replies[0];
   return {
     ...replies[0],
@@ -484,7 +720,7 @@ function priceReplies(q: string, tool: (typeof tools)[number], opts: Opts, start
 }
 
 /** The vendor's published plans for one tool, or that it publishes none. */
-function priceReply(tool: (typeof tools)[number], opts: Opts, start: number): Reply {
+function priceReply(tool: (typeof tools)[number], opts: Opts, start: number, several: boolean): Reply {
   const extra = extraFor(tool.slug);
   if (!extra) throw new Error(`no pricing record for ${tool.slug} (the code path needs one)`);
   const checked = asOfLabel(tool.slug);
@@ -499,7 +735,7 @@ function priceReply(tool: (typeof tools)[number], opts: Opts, start: number): Re
     .map((p) => `${p.name}: ${p.price}${p.note ? ` (${p.note})` : ""}`)
     .join("; ");
   // L13: a price checked more than 90 days ago may have changed. Never refuse because of age.
-  const stale = !unpublished && daysOld(asOfIso(tool.slug), opts.today ?? new Date()) > 90 ? [`Price checked ${checked}; it may have changed.`] : [];
+  const stale = !unpublished && daysOld(asOfIso(tool.slug), opts.today ?? new Date()) > 90 ? [`${several ? `${tool.name} price` : "Price"} checked ${checked}; it may have changed.`] : [];
   const text = unpublished
     ? `${tool.name} pricing: not found. ${tool.name} does not publish a price on its site, as checked on ${checked}. Contact ${tool.name} for a quote.`
     : [`${tool.name} pricing, from ${sourceName} as checked on ${checked}: ${plans}.`, ...stale].join(" ");
@@ -536,22 +772,28 @@ const TRAINS_ON_DATA = new RegExp(
   [
     String.raw`\btrain(?:s|ing)? (?:(?:its|their|the|any|own) )*(?:ai|llms?|models?)\b`,
     String.raw`\btrain(?:(?:s|ed)? (?:on|with|using)|ing (?:on|with|using) (?:my|our|client|customer|user|firm)\S*) (?:[\w'’-]+ ){0,3}data\b(?! (?:entry|import|migration))`,
-    String.raw`\bdata\b[^?]*\b(?:to|for|in) (?:ai |model )?train(?:ing)?\b`,
+    // In the same clause as the data, and not about people ("data to train new staff").
+    String.raw`\bdata\b(?:(?!\band (?:do|does|is|are|can|will|who|what|how)\b)[^?])*\b(?:to|for|in) (?:ai |model )?train(?:ing)?\b(?! (?:\w+ ){0,2}(?:team|staff|employees?|people|users?|hires?|assistants?|advis[eo]rs?)\b)`,
   ].join("|"),
 );
 const TRAINING_SENTENCE = /\btrain(?:s|ed|ing)?\b[^.]*\bon\b|\btrain(?:s|ing)?\b[^.]*\b(?:AI|models?)\b|\b(?:AI|model) training\b/i;
 /** A name an advisor can ask for, how the question says it, and how a sentence says it. */
 type Term = [name: string, asked: RegExp, sentence: RegExp];
 const term = (name: string, re: RegExp): Term => [name, re, re];
+/** "Approved" about who signs off on the tool's own work, not about a regulator or firm approving the tool. */
+const WHO_APPROVES = String.raw`\bauto(?:matically)?[- ]?approved\b|\bapproved (?:automatically|by (?:an? |the )?(?:ai|human|person|people|someone|me|us|advis[eo]r)\b)`;
 /**
  * L18/L19 quote search (William, Dec 17, 2026: "Yes, all 12", items 3-6, 9). Fixed word lists;
  * security comes first (item 9). `notAbout` strips "approv*" phrases that say nothing about the tool
  * waiting for a person before a sentence is tested (item 6).
  */
+/** "Is X secure", "how secure is X", "is it safe to put client data in X". Not "a secure bet" or "a safe choice". */
+const CLIENT_DATA = String.raw`(?:clients?|customers?|our|my)(?:['’]s?)? (?:\w+ )?(?:data|information|info)\b`;
+const ASKS_IF_SECURE = String.raw`\b(?:how|more|less|most) secure\b|\b(?:is|are) (?!there\b)[^?]{1,60}? secure(?=\s*(?:$|[?,.]|and\b|enough\b|for\b))|\bsafe\b[^?]*\b${CLIENT_DATA}|\b${CLIENT_DATA}[^?]*\bsafe\b`;
 const TIER1 = [
   {
     about: "security certifications or data handling",
-    question: new RegExp(String.raw`\b(?:soc ?2|iso ?27001|(?<!social )security|encrypt\w*|privacy|pipeda|gdpr|data residency|certifi\w*)\b|${TRAINS_ON_DATA.source}`),
+    question: new RegExp(String.raw`\b(?:soc ?2|iso ?27001|(?<!social )security|encrypt\w*|privacy|pipeda|gdpr|data residency|certifi\w*)\b|${ASKS_IF_SECURE}|${TRAINS_ON_DATA.source}`),
     sentence: new RegExp(String.raw`SOC ?2|ISO ?\d{5}|encrypt|PIPEDA|GDPR|data residency|zero[- ]data[- ]retention|${TRAINING_SENTENCE.source}`, "i"),
     first: /$^/,
     notAbout: /$^/,
@@ -568,7 +810,7 @@ const TIER1 = [
   {
     about: "a person approving its work before it acts",
     // Not "approved": that is an L2 compliance word.
-    question: /\b(?:approve|approvals?|approves|auto[- ]?approved|review before|humans?[- ]in[- ]the[- ]loop)\b/,
+    question: new RegExp(String.raw`\b(?:approve|approvals?|approves|review before|humans?[- ]in[- ]the[- ]loop)\b|${WHO_APPROVES}`),
     // Review 2 fix 3: not a bare "confirmation" (Slant's "client-consent confirmation") or "human reviewer" (Saifr).
     sentence: /approv|\bsigns? off\b|review before|humans?[- ]in[- ]the[- ]loop|\b(?:advis[eo]r|human) (?:confirmation|authorization|review)\b|\ba person (?:decides|mak(?:es|ing))\b/i,
     // Review 2 fix 6: whether a tool can approve its own work decides any approval question.
@@ -589,19 +831,30 @@ const FIRM_APPROVAL: (typeof TIER1)[number] = {
   terms: [],
 };
 
-const sentencesOf = (s: string | undefined) => (s ?? "").split(/(?<=[.!?]"?)\s+(?=[A-Z"])/).filter(Boolean);
-
-const DATE = String.raw`(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}`;
-/** Review 2 fix 5: the date a sentence says it was checked, or of the vendor email it rests on. Not launch or report dates. */
-const OWN_DATE = new RegExp(String.raw`(?:\bchecked|\bemail\b[^.;()]*?|\bstill live on),? (${DATE})`, "i");
-const ownDate = (sentence: string) => OWN_DATE.exec(sentence)?.[1];
-
 /** L2 (William, Dec 15, 2026): compliance words take the code path only, even when a model is passed. */
 // Review fix 6 (William, Dec 17, 2026): not "allowed" ("how many users are allowed").
-const COMPLIANCE = /\b(?:compliant|compliance|sec|finra|reg s-p|(?<!auto[- ]?)approved|audit)\b/;
+const COMPLIANCE = new RegExp(String.raw`\b(?:compliant|compliance|sec|finra|reg s-p|audit)\b|(?!${WHO_APPROVES})\b(?<!\bauto(?:matically)?[- ]?)approved\b`);
 // Review fix 3 (William, Dec 17, 2026): the quote is BAFA's record, not the vendor's words (item 4).
 const COMPLIANCE_LEAD = "Whether a tool is compliant for your firm is your compliance officer's call. BAFA can't make it.";
 const CHECKLIST: Citation = { label: "BAFA's AI tool due-diligence checklist", url: `${SITE}/ai-tool-checklist/` };
+
+/** L2 with no tool named: the fixed sentence and the checklist, and no ranking that could read as a claim. */
+function complianceNoTool(start: number): Reply {
+  const lead = `${COMPLIANCE_LEAD} Name a tool and I'll quote what BAFA's record of it says.`;
+  return {
+    kind: "not found",
+    lead,
+    text: `${lead} You can also talk it through on a free call:`,
+    proof: [],
+    warnings: [],
+    next: CONTEXT_NEXT,
+    citations: [CHECKLIST, TALK],
+    recordIds: [],
+    path: "A",
+    costUsd: 0,
+    latencyMs: performance.now() - start,
+  };
+}
 
 /** Quotes for each topic in order, up to three, for `asked` (the question without tool names); `compliance` adds the L2 template and checklist link. */
 function quoteSearch(tool: (typeof tools)[number], topics: (typeof TIER1)[number][], asked: string, start: number, compliance = false): Reply {
@@ -609,8 +862,8 @@ function quoteSearch(tool: (typeof tools)[number], topics: (typeof TIER1)[number
   const page: Citation = toolPage(tool);
   // Item 3: the tool's own sentences and each pricing highlight, never BAFA's considerations or notes.
   const units: Proof[] = [
-    ...[tool.oneLine, tool.details].flatMap(sentencesOf).map((quote) => ({ quote, recordId: `tool:${tool.slug}`, checked: ownDate(quote) ?? site.lastVerifiedLabel, url: page.url })),
-    ...(x?.highlights ?? []).map((quote) => ({ quote, recordId: `pricing:${tool.slug}`, checked: ownDate(quote) ?? asOfLabel(tool.slug), url: x!.source })),
+    ...[tool.oneLine, tool.details].flatMap(sentencesOf).map((quote) => ({ quote, recordId: `tool:${tool.slug}`, checked: checkedLabel(quote, site.lastVerifiedLabel), url: page.url })),
+    ...(x?.highlights ?? []).map((quote) => ({ quote, recordId: `pricing:${tool.slug}`, checked: checkedLabel(quote, asOfLabel(tool.slug)), url: x!.source })),
   ];
   const found = topics.map((t) => units.filter((u) => t.sentence.test(u.quote.replace(t.notAbout, ""))));
   // Review 2 fix 6: the sentences that decide the question first, then one per topic asked, then the rest in order.
@@ -654,6 +907,28 @@ function quoteSearch(tool: (typeof tools)[number], topics: (typeof TIER1)[number
 /** A size word is part of the figure, so "$67 million" is never read as a "$67" price. */
 const PRICE = /\$\d+(?:,\d{3})*(?:\.\d+)?(?:[\s-]?(?:k|m|mm|b|bn|t|thousand|million|billion|trillion)\b)?/gi;
 
+const BARE_NUMBER = String.raw`(?<![\d$£€.,])(\d[\d,]*(?:\.\d+)?)`;
+/** What the pricing records bill by: "$10/channel/month", "per credit". The fixed words are ones a model may use instead. */
+const UNITS = [
+  ...new Set([
+    ...["month", "mo", "year", "yr", "user", "seat", "advisor", "adviser", "person", "license", "licence", "household", "client"],
+    ...[...JSON.stringify(extras).matchAll(/\bper (?!the\b|your\b)([a-z]+)|\$\d[\d.,]*((?:\/[a-z]+)+)/gi)].flatMap(([, per, slashes]) => (per ?? slashes).toLowerCase().split("/").filter(Boolean)),
+  ]),
+].join("|");
+/**
+ * "90 dollars", "USD 90", "$ 90", "90 per month" and "90/user" are prices too.
+ * shortcut: a number in words ("ninety dollars") is missed, add it if a model writes one.
+ */
+const BARE_PRICE = new RegExp(
+  [
+    String.raw`(?:\busd|\$) ?${BARE_NUMBER}`,
+    String.raw`${BARE_NUMBER}(?=[\s-]?(?:(?:us )?(?:dollars?|bucks)|usd)\b|\s?(?:\/|(?:per|an?|each|every) )\s?(?:${UNITS})\b|\s(?:monthly|annually|yearly)\b)`,
+  ].join("|"),
+  "g",
+);
+/** Every price in `text`, each written like "$67". */
+const pricesIn = (text: string): string[] => text.toLowerCase().replace(BARE_PRICE, (_, after, before) => `$${after ?? before}`).match(PRICE) ?? [];
+
 /** Every tool named in `text`, a longer name read once ("Wealthbox AI Notetaker" is not also "Wealthbox"). */
 function toolsIn(text: string) {
   let rest = text.toLowerCase();
@@ -664,27 +939,22 @@ function toolsIn(text: string) {
   });
 }
 
-const SENTENCE_END = /(?<=[.!?]["”')]*)\s+|\n+/;
-const CLAUSE_END = /[,;]\s+|\s+(?:and|but|while|whereas)\s+/;
-/** Words that can point at a tool other than the one named beside them. */
-const POINTS_ELSEWHERE = /\b(?:it|they|former|latter|other|unlike|than|compared|versus|vs)\b/i;
-
-/** L14: every "$" figure is in the cited pricing record of the one tool it is said about; unclear means false. */
+/**
+ * L14, failing safe: a "$" figure passes only when the question names one tool, the answer names no other, and the figure
+ * is in that tool's cited pricing record. Reading which tool a sentence means let wrong prices through.
+ */
 function pricesBacked(cited: { id: string }[], answerText: string, asked: { slug: string }[]) {
-  const inRecord = (slug: string, price: string) =>
-    JSON.stringify(cited.find((r) => r.id === `pricing:${slug}`) ?? "").toLowerCase().match(PRICE)?.includes(price);
-  const all = toolsIn(answerText);
-  // An answer about one tool: every price is that tool's, "it" included.
-  const only = all.length === 1 ? all[0] : all.length === 0 && asked.length === 1 ? asked[0] : undefined;
-  return answerText.split(SENTENCE_END).every((sentence) =>
-    (toolsIn(sentence).length > 1 ? sentence.split(CLAUSE_END) : [sentence]).every((part) => {
-      const prices = part.toLowerCase().match(PRICE) ?? [];
-      if (prices.length === 0) return true;
-      const here = toolsIn(part);
-      const about = only ?? (here.length === 1 && !POINTS_ELSEWHERE.test(part) ? here[0] : undefined);
-      return about !== undefined && prices.every((p) => inRecord(about.slug, p));
-    }),
-  );
+  const prices = pricesIn(answerText);
+  if (prices.length === 0) return true;
+  if (asked.length !== 1 || toolsIn(answerText).some((t) => t.slug !== asked[0].slug)) return false;
+  const inRecord = pricesIn(JSON.stringify(cited.find((r) => r.id === `pricing:${asked[0].slug}`) ?? ""));
+  return prices.every((p) => inRecord.includes(p));
+}
+
+/** The part of an affiliate URL that carries the referral ("via=..."), however the rest is written; without a query, its address. */
+function referralOf(url: string) {
+  const { host, pathname, search } = new URL(url);
+  return (search ? search.slice(1) : `${host.replace(/^www\./, "")}${pathname.replace(/\/$/, "")}`).toLowerCase();
 }
 
 /**
@@ -692,8 +962,10 @@ function pricesBacked(cited: { id: string }[], answerText: string, asked: { slug
  * and every price is backed by its own tool's record. Its limits are listed once, in
  * docs/ENGINEERING.md (Hard rule).
  */
-function backedBy(cited: { id: string }[], answerText: string, asked: { slug: string }[]) {
-  const citedText = JSON.stringify(cited).toLowerCase();
+function backedBy(cited: { id: string }[], written: string, asked: { slug: string }[]) {
+  // "Salesforce" is the tool, in the answer and in a record alike.
+  const answerText = withFullNames(written).question;
+  const citedText = withFullNames(JSON.stringify(cited)).question.toLowerCase();
   const allowed = new Set([...cited.map((r) => r.id.split(":")[1]), ...findTools(citedText).map((t) => t.slug)]);
   return (
     // L2 item 8: these words only inside a quoted sentence, never in Ask BAFA's own words.
@@ -701,7 +973,7 @@ function backedBy(cited: { id: string }[], answerText: string, asked: { slug: st
     findTools(answerText.toLowerCase(), false).every((t) => allowed.has(t.slug)) &&
     pricesBacked(cited, answerText, asked) &&
     // L6: never an affiliate URL, even one the asker pasted into the question.
-    !liveAffiliateSlugs().some((slug) => answerText.includes(site.affiliateLinks[slug]))
+    !liveAffiliateSlugs().some((slug) => written.toLowerCase().includes(referralOf(site.affiliateLinks[slug])))
   );
 }
 

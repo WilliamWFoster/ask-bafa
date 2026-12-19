@@ -44,7 +44,7 @@ describe("answer: compliance questions (L2)", () => {
   it("keeps the category reply when no tool is named", async () => {
     const result = await answer("Which compliance software should I use?");
 
-    expect(result.kind).toBe("not found");
+    expect(result.kind).toBe("answer"); // L7 (piece 4): the published compliance ranking
     expect(result.lead).not.toContain(TEMPLATE);
   });
 });

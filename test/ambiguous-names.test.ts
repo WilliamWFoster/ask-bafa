@@ -52,7 +52,7 @@ describe("answer: family names, more cases (L8)", () => {
 // the reply covers, never a tool named in the question but not cited (hard rule).
 describe("answer: reading sentences name only covered tools (L8)", () => {
   it("does not read 'Jump' when the code path answers for Zocks", async () => {
-    const result = await answer("What does Jump cost compared to Zocks?");
+    const result = await answer("We use Jump. What does Zocks cost?");
 
     expect(result.lead).not.toContain("Jump");
   });
@@ -64,7 +64,7 @@ describe("answer: reading sentences name only covered tools (L8)", () => {
       outputTokens: 1,
     });
 
-    const result = await answer("Does Jump work with Redtail?", { generate });
+    const result = await answer("Do Jump and Redtail both have a mobile app?", { generate });
 
     expect(result.path).toBe("C");
     expect(result.lead).not.toContain("Jump");

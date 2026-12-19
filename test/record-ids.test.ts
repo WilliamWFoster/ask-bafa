@@ -5,7 +5,7 @@ import { answer, type Generate } from "../src/answer";
 // A link to a tool's page is written from its tool record, so it counts as used.
 describe("answer: recordIds", () => {
   const replying = (reply: object): Generate => async () => ({ text: JSON.stringify(reply), inputTokens: 1, outputTokens: 1 });
-  const TWO = "Does Zocks work with Redtail?";
+  const TWO = "Do Zocks and Redtail both have a mobile app?";
 
   it.each([
     ["a price answer", "What does Zocks cost?", ["tool:zocks", "pricing:zocks"]],
@@ -13,7 +13,7 @@ describe("answer: recordIds", () => {
     ["a price and security answer", "What does Zocks cost and is it SOC 2?", ["tool:zocks", "pricing:zocks"]],
     ["a not-found-yet reply", TWO, ["tool:redtail", "tool:zocks"]],
     ["a needs-context reply", "What should I focus on this year?", []],
-    ["a category question", "Which notetaker is best?", []],
+    ["a category question", "Which notetaker is best?", ["roundup:meeting-notetakers", "tool:jump", "tool:zocks", "tool:wealthbox-ai-notetaker"]],
     ["a declined question", "Which stock should I buy?", []],
   ])("lists them for %s", async (_name, question, ids) => {
     expect((await answer(question)).recordIds.sort()).toEqual([...ids].sort());

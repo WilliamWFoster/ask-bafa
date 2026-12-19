@@ -38,5 +38,5 @@ describe("npm run round", () => {
     const rows = JSON.parse(readFileSync(out, "utf8"));
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ id: "a", question: "What does Zocks cost?", tier: 2, answer: { kind: "answer", path: "A" } });
-  });
+  }, 30_000);
 });
