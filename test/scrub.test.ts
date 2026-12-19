@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import { scrub } from "../src/scrub";
+
+// Q4 and L5: emails, phone numbers, SSN-like and account-like numbers go before storage and before the model.
+// Every detail below is made up.
+describe("scrub: planted fake details are removed", () => {
+  it.each([
+    ["Can Zocks email jane.doe+ira@example.com for me?", "jane.doe"],
+    ["Write to jane.doe at example dot com about Jump", "example"],
+    ["Text her at (312) 555-0187 from Jump", "0187"],
+    ["Text her at 312.555.0187", "0187"],
+    ["Call +1 312 555 0187 ext. 44", "0187"],
+    ["Call 3125550187", "0187"],
+    ["Call +44 20 7946 0958", "0958"],
+    ["Call 555-0187 today", "0187"],
+    ["Her SSN is 123-45-6789", "6789"],
+    ["Her SSN is 123 45 6789", "6789"],
+    ["Her SSN is 123\u201345\u20136789", "6789"],
+    ["Her SSN is 123456789", "6789"],
+    ["last four of her SSN: 6789", "6789"],
+    ["Move account 48213377 into Wealthbox", "48213377"],
+    ["Move account number 4821 into Wealthbox", "4821"],
+    ["Move account ending in 4821 into Wealthbox", "4821"],
+    ["Schwab acct #1234-5678", "5678"],
+    ["Fidelity Z12-345678 in Wealthbox", "345678"],
+    ["Client AB12CD3456 in Wealthbox", "3456"],
+    ["Card 4111 1111 1111 1111", "1111"],
+    ["Card xxxx-4821", "4821"],
+    ["Our EIN 12-3456789", "3456789"],
+  ])("%s", (question, detail) => {
+    const r = scrub(question);
+    expect(r.text).not.toContain(detail);
+    expect(r.text).toContain("[removed]");
+  });
+});
+
+describe("scrub: normal questions come through unchanged", () => {
+  it.each([
+    "Which CRM fits a firm with $125,000 in revenue and $1,250,000,000 AUM?",
+    "Is Zocks SOC 2 and ISO 27001 certified, or ISO27001:2022?",
+    "Does Reg S-P or rule 206(4)-7 apply to Jump? What about 275.204-2?",
+    "Can Holistiplan read Form 1099 and a 1040 from 2025?",
+    "Does Advisor360 handle 401(k), 403(b) and 529 plans?",
+    "What is best for a 3-advisor RIA with 500 households?",
+    "We have 500-1000 households and 100-2000 clients, is Wealthbox ok?",
+    "What changed in 2025-2026, or between 2024 2025 2026?",
+    "Was the price checked 2026-12-17 or 12/17/2026 or 12-17-2026?",
+    "We manage 250000 to 1500000 per client. Does Vise fit?",
+    "Does Zocks cost $67/user/month or $1,499.00 a year, or $150000?",
+    "Does a client account under 500 households need Wealthbox?",
+    "Is Asset-Map 10x faster, 24/7, with 99.9% uptime?",
+  ])("%s", (question) => {
+    expect(scrub(question)).toEqual({ text: question, sure: true });
+  });
+});
+
+describe("scrub: not sure", () => {
+  it.each([
+    "Her number is five five five zero one eight seven",
+    "Look up 12 34 56 78 9 in Wealthbox",
+    "Is @janedoe in Redtail?",
+    "Call 555 0187",
+    "Her SSN is \uff11\uff12\uff13\uff14",
+  ])("%s", (question) => {
+    expect(scrub(question).sure).toBe(false);
+  });
+});
+
+describe("scrub: a hostile question cannot stall it", () => {
+  it.each(["x", "1-", "one ", "account number: ", "a.", "1 ", "at ", "last 4 "])("%j repeated", (unit) => {
+    const start = performance.now();
+    scrub(unit.repeat(Math.floor(250 / unit.length))); // the first version's masked-card pattern doubled its time with every two x's
+    scrub(`${unit.repeat(Math.floor(250 / unit.length))}@${unit.repeat(Math.floor(250 / unit.length))}`);
+    expect(performance.now() - start).toBeLessThan(50);
+  });
+});
