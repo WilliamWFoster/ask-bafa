@@ -119,7 +119,9 @@ const ASKED_VERB = new RegExp(
 const HOW_MUCH = /\bhow much (?:is|are)\s+(.{1,80}?)\s*(?:$|[?,]|\band (?:is|are|does|do|can|will|what|how)\b)/g;
 // Fix E (fresh review of piece 5): "what is the cost of <the tool>", "is there a charge for <the tool>". Only these openings,
 // and only when nothing follows the tool, so "lower the cost of compliance" and "a charge for exporting data" stay out.
-const COST_OF = /\b(?:what(?:['’]s| is| are)|is there|are there) (?:(?:the|a|an|any) )?(?:(?:monthly|annual|yearly|total|current) )?(?:cost|charge|fee)s? (?:of|for)\s+(.{1,80}?)\s*(?:$|[?,]|\band (?:is|are|does|do|can|will|what|how)\b)/g;
+const COST_OF = /(?:^(?:and |then )?(?=(?:the )?costs? of)|\b(?:tell me|show me|what(?:['’]s| is| are)|is there|are there) )(?:(?:the|a|an|any) )?(?:(?:monthly|annual|yearly|total|current) )?(?:cost|charge|fee)s? (?:of|for)\s+(.{1,80}?)\s*(?:$|[?,]|\.(?:\s|$)|\band (?:is|are|does|do|can|will|what|how)\b)/g;
+// Bug 5g: "tell me what X costs", "how much X costs", and a bare "X cost?".
+const TOOL_COSTS = /(?:\b(?:what|how much) |^(?:and |then )?)((?:(?!\b(?:does|do|did|will|would|what|how much)\b).){1,80}?) costs?(?=\s*(?:$|[?,.]|and\b))/g;
 const SUBJECT_FILLER = new RegExp(
   String.raw`^(?:\s|['’]s\b|\b(?:and|or|it|they|the|a|an|each|both|plans?|tiers?|also|still|currently|now|subscriptions?|licen[cs]es?|seats?|users?|per|month(?:ly)?|year(?:ly)?|annually)\b)*$`,
 );
@@ -128,7 +130,7 @@ function priceSubjects(q: string, named: { name: string; slug: string }[]): stri
   // "Zocks, Jump and Wealthbox" is one subject: a comma right before a tool's name continues the list.
   const names = named.flatMap((t) => [t.name.toLowerCase(), t.slug, t.slug.replace(/-/g, " ")]).map(escapeRe);
   const flat = names.length > 0 ? q.replace(new RegExp(String.raw`,\s*(?=(?:and |or )?(?:${names.join("|")})(?![a-z0-9]))`, "g"), " and ") : q;
-  return [ASKED_VERB, HOW_MUCH, COST_OF].flatMap((re) => [...flat.matchAll(re)]).map((m) => m[1]).filter((said) => {
+  return [ASKED_VERB, HOW_MUCH, COST_OF, TOOL_COSTS].flatMap((re) => [...flat.matchAll(re)]).map((m) => m[1]).filter((said) => {
     // "Zocks's Pro plan": a word from that tool's own plan names ("Professional") is part of the subject; "529" is not.
     const plans = named.filter((t) => withoutNames(said, [t]) !== said).flatMap((t) => (extraFor(t.slug)?.plans ?? []).flatMap((p) => p.name.toLowerCase().split(/[^a-z0-9]+/)));
     const subject = withoutNames(said, named).replace(/[a-z0-9]{3,}/g, (w) => (plans.some((p) => p.startsWith(w)) ? " " : w));

@@ -70,6 +70,11 @@ describe("answer: which questions are price questions, code path", () => {
     "Does Jump cut the cost of Redtail data entry?",
     "What are the advisory fees for Altruist clients?",
     "Is there a charge for closing an account at Altruist?",
+    // Near misses for 5g.
+    "Can you tell me what compliance costs Zocks cuts?",
+    "Does Zocks show what each meeting costs?",
+    "Can RightCapital show clients what retirement costs?",
+    "Does Altruist report cost?",
     // Sixth review fix 2 (William, Dec 17, 2026: "Yes, all three").
     "Can Zocks help small firms do it cost-effectively?",
     // Piece 3 routing eval set (William, Dec 17, 2026: "Yes, all 12", item 2): the 8 questions the
@@ -118,6 +123,12 @@ describe("answer: which questions are price questions, code path", () => {
     "What does Zocks's Pro plan cost?",
     "What does the Zocks Essentials plan cost?",
     "How much is Zocks's Professional tier?",
+    // Round 1, bug 5g.
+    "Then tell me what Zocks costs.",
+    "Do you know how much Zocks costs?",
+    "Tell me the cost of Zocks.",
+    "Zocks cost?",
+    "Cost of Zocks?",
   ])(
     "quotes Zocks's plans for %s",
     async (question) => {
