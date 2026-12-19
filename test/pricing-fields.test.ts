@@ -27,7 +27,7 @@ describe("answer: pricing records sent to the model", () => {
       };
     };
 
-    await answer("What does Zocks cost?", { generate });
+    await answer("Is Zocks right for a small firm?", { generate });
 
     expect(sentToModel).toContain('"id":"pricing:zocks"');
     expect(sentToModel).toContain("$67/user/month");
