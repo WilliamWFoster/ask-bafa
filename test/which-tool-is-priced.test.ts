@@ -60,3 +60,43 @@ describe("answer: a proof line names its tool when the reply covers several (fix
     expect((await answer("What does Klap cost?")).proof.every((p) => p.tool === undefined)).toBe(true);
   });
 });
+
+// "We use Redtail" is the asker's setup, not what they ask about.
+describe("answer: a tool the asker already uses is not the one asked about", () => {
+  it.each([
+    ["We use Redtail. Is Zocks free?", ["pricing:zocks"]],
+    ["We currently use Redtail CRM and Wealthbox, is Zocks expensive?", ["pricing:zocks"]],
+    ["I'm on Redtail. Any free trial for Zocks?", ["pricing:zocks"]],
+    ["Is Zocks free? We use Redtail.", ["pricing:zocks"]],
+    ["We use Redtail. Is it free, and does it sync with Zocks?", ["pricing:redtail"]],
+    ["We use Redtail. Is Zocks cheaper?", ["pricing:redtail", "pricing:zocks"]],
+    ["We use Zocks. Is it free?", ["pricing:zocks"]],
+    ["Can we use Zocks and Redtail for free?", ["pricing:redtail", "pricing:zocks"]],
+  ])("prices the right tools for '%s'", async (question, ids) => {
+    expect(await priced(question)).toEqual(ids);
+  });
+
+  it("quotes the security record of the tool asked about", async () => {
+    const result = await answer("We use Redtail CRM. Is Marloo SOC 2 certified?");
+
+    expect(result.proof[0].recordId).toBe("tool:marloo");
+  });
+
+  it("still connects the two", async () => {
+    expect((await answer("We use Redtail. Does Income Lab sync with it?")).lead).toContain("Redtail CRM and Income Lab");
+  });
+});
+
+describe("answer: an old price's warning names its tool when the reply covers several (L13)", () => {
+  const today = new Date(2027, 5, 1);
+
+  it("names each tool", async () => {
+    const { warnings } = await answer("What do Zocks and Jump cost?", { today });
+
+    expect(warnings.filter((w) => /^(?:Zocks|Jump) price checked .*; it may have changed\.$/.test(w))).toHaveLength(2);
+  });
+
+  it("names the one priced tool when another is covered too", async () => {
+    expect((await answer("What does Zocks cost and does it work with Redtail?", { today })).warnings[0]).toMatch(/^Zocks price checked /);
+  });
+});

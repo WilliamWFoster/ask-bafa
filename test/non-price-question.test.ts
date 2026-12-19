@@ -70,6 +70,8 @@ describe("answer: which questions are price questions, code path", () => {
     "Does Jump cut the cost of Redtail data entry?",
     "What are the advisory fees for Altruist clients?",
     "Is there a charge for closing an account at Altruist?",
+    "Is Zocks free of bugs?",
+    "Is Zocks free to share notes with clients?",
     // Near misses for 5g.
     "Can you tell me what compliance costs Zocks cuts?",
     "Does Zocks show what each meeting costs?",
@@ -128,6 +130,7 @@ describe("answer: which questions are price questions, code path", () => {
     "Do you know how much Zocks costs?",
     "Tell me the cost of Zocks.",
     "Zocks cost?",
+    "Is Zocks free, or is there a fee?",
     "Cost of Zocks?",
   ])(
     "quotes Zocks's plans for %s",

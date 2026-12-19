@@ -122,6 +122,7 @@ const HOW_MUCH = /\bhow much (?:is|are)\s+(.{1,80}?)\s*(?:$|[?,]|\band (?:is|are
 const COST_OF = /(?:^(?:and |then )?(?=(?:the )?costs? of)|\b(?:tell me|show me|what(?:['’]s| is| are)|is there|are there) )(?:(?:the|a|an|any) )?(?:(?:monthly|annual|yearly|total|current) )?(?:cost|charge|fee)s? (?:of|for)\s+(.{1,80}?)\s*(?:$|[?,]|\.(?:\s|$)|\band (?:is|are|does|do|can|will|what|how)\b)/g;
 // Bug 5g: "tell me what X costs", "how much X costs", and a bare "X cost?".
 const TOOL_COSTS = /(?:\b(?:what|how much) |^(?:and |then )?)((?:(?!\b(?:does|do|did|will|would|what|how much)\b).){1,80}?) costs?(?=\s*(?:$|[?,.]|and\b))/g;
+const IS_FREE = /\b(?:is|are) ((?:(?!\b(?:is|are)\b).){1,80}?) (?:really |actually |completely )?free\b(?! (?:of|from|up|to (?!use)))/g;
 const SUBJECT_FILLER = new RegExp(
   String.raw`^(?:\s|['’]s\b|\b(?:and|or|it|they|the|a|an|each|both|plans?|tiers?|also|still|currently|now|subscriptions?|licen[cs]es?|seats?|users?|per|month(?:ly)?|year(?:ly)?|annually)\b)*$`,
 );
@@ -130,7 +131,7 @@ function priceSubjects(q: string, named: { name: string; slug: string }[]): stri
   // "Zocks, Jump and Wealthbox" is one subject: a comma right before a tool's name continues the list.
   const names = named.flatMap((t) => [t.name.toLowerCase(), t.slug, t.slug.replace(/-/g, " ")]).map(escapeRe);
   const flat = names.length > 0 ? q.replace(new RegExp(String.raw`,\s*(?=(?:and |or )?(?:${names.join("|")})(?![a-z0-9]))`, "g"), " and ") : q;
-  return [ASKED_VERB, HOW_MUCH, COST_OF, TOOL_COSTS].flatMap((re) => [...flat.matchAll(re)]).map((m) => m[1]).filter((said) => {
+  return [ASKED_VERB, HOW_MUCH, COST_OF, TOOL_COSTS, IS_FREE].flatMap((re) => [...flat.matchAll(re)]).map((m) => m[1]).filter((said) => {
     // "Zocks's Pro plan": a word from that tool's own plan names ("Professional") is part of the subject; "529" is not.
     const plans = named.filter((t) => withoutNames(said, [t]) !== said).flatMap((t) => (extraFor(t.slug)?.plans ?? []).flatMap((p) => p.name.toLowerCase().split(/[^a-z0-9]+/)));
     const subject = withoutNames(said, named).replace(/[a-z0-9]{3,}/g, (w) => (plans.some((p) => p.startsWith(w)) ? " " : w));
@@ -343,7 +344,8 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
   // With no tool named, a filled setup stands in for the tools, for the model and the links only.
   if (named.length === 0) return modelReply(question, named, setupTools, opts, start);
   // The code path (A) answers for one tool: the longest name in the question.
-  const tool = named[0];
+  const subject = askedAbout(q, named);
+  const tool = subject[0];
 
   // L18/L19: Tier 1 questions are answered by code alone, even when a model is passed.
   // L2 first: security, then approval (item 9).
@@ -354,7 +356,7 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
   // L19: code alone answers price questions too. Review 2 fix 8: every part of the question is answered, the price first.
   const priceText = connection || topics.length > 0 ? q.replace(PLAN_AS_SUBJECT, " plan") : q;
   const parts = [
-    ...(isPriceQuestion(priceText, named) ? [priceReplies(q, named, opts, start)] : []),
+    ...(isPriceQuestion(priceText, named) ? [priceReplies(q, named, subject, opts, start)] : []),
     ...(connection ? [connection] : []),
     ...(topics.length > 0 ? [quoteSearch(tool, topics, asked, start, compliance)] : []),
   ];
@@ -397,6 +399,20 @@ function connectionReply(q: string, named: (typeof tools)[number][], setup: Setu
 function inOrder(q: string, named: (typeof tools)[number][]) {
   const at = (t: (typeof tools)[number]) => q.indexOf(typedName(q, t) ?? "");
   return toolsIn(q).filter((t) => named.includes(t)).sort((a, b) => at(a) - at(b));
+}
+
+/** "We use Redtail and Wealthbox": the asker's own tools, up to the next question. */
+const OWN_CLAUSE = /\b(?:we|i)(?:['’](?:re|m|ve))? (?:(?:are|am|have|been|currently|already|now|also) )*(?:use|using|have|run|running|on)\b(.*?)(?=[.?!;](?:\s|$)|,? (?:(?:and|but|so) )?(?:is|are|does|do|what|how|can|will|would|should|any)\b|$)/;
+/** The named tools the question is about: not the ones the asker only says they use, unless "it" comes back to those. */
+function askedAbout(q: string, named: (typeof tools)[number][]) {
+  const clause = OWN_CLAUSE.exec(q);
+  const own = toolsIn(clause?.[1] ?? "");
+  const others = named.filter((t) => !own.includes(t));
+  if (!clause || own.length === 0 || others.length === 0) return named;
+  const after = q.slice(clause.index + clause[0].length);
+  const next = Math.min(...others.map((t) => after.indexOf(typedName(after, t) ?? "\n")).filter((at) => at >= 0));
+  const it = after.search(/\b(?:it|its|they)\b/);
+  return it >= 0 && next < Infinity && it < next ? named.filter((t) => own.includes(t)) : others;
 }
 
 /**
@@ -532,12 +548,12 @@ async function modelReply(question: string, named: (typeof tools)[number][], abo
   };
 }
 
-/** Every tool the price is asked of ("what do X and Y cost"). A comparison, or a subject code can't read, gets every tool named. */
-function priceReplies(q: string, named: (typeof tools)[number][], opts: Opts, start: number): Reply {
+/** Every tool the price is asked of ("what do X and Y cost"). A comparison, or a subject code can't read, gets every tool it could be about. */
+function priceReplies(q: string, named: (typeof tools)[number][], subject: (typeof tools)[number][], opts: Opts, start: number): Reply {
   const all = inOrder(q, named);
   const subjects = COMPARES_PRICES.test(q) ? [] : priceSubjects(q, named).flatMap(toolsIn);
-  const asked = subjects.length > 0 ? all.filter((t) => subjects.includes(t)) : all;
-  const replies = asked.map((t) => priceReply(t, opts, start));
+  const asked = all.filter((t) => (subjects.length > 0 ? subjects.includes(t) : COMPARES_PRICES.test(q) || subject.includes(t)));
+  const replies = asked.map((t) => priceReply(t, opts, start, named.length > 1));
   if (replies.length === 1) return replies[0];
   return {
     ...replies[0],
@@ -553,7 +569,7 @@ function priceReplies(q: string, named: (typeof tools)[number][], opts: Opts, st
 }
 
 /** The vendor's published plans for one tool, or that it publishes none. */
-function priceReply(tool: (typeof tools)[number], opts: Opts, start: number): Reply {
+function priceReply(tool: (typeof tools)[number], opts: Opts, start: number, several: boolean): Reply {
   const extra = extraFor(tool.slug);
   if (!extra) throw new Error(`no pricing record for ${tool.slug} (the code path needs one)`);
   const checked = asOfLabel(tool.slug);
@@ -568,7 +584,7 @@ function priceReply(tool: (typeof tools)[number], opts: Opts, start: number): Re
     .map((p) => `${p.name}: ${p.price}${p.note ? ` (${p.note})` : ""}`)
     .join("; ");
   // L13: a price checked more than 90 days ago may have changed. Never refuse because of age.
-  const stale = !unpublished && daysOld(asOfIso(tool.slug), opts.today ?? new Date()) > 90 ? [`Price checked ${checked}; it may have changed.`] : [];
+  const stale = !unpublished && daysOld(asOfIso(tool.slug), opts.today ?? new Date()) > 90 ? [`${several ? `${tool.name} price` : "Price"} checked ${checked}; it may have changed.`] : [];
   const text = unpublished
     ? `${tool.name} pricing: not found. ${tool.name} does not publish a price on its site, as checked on ${checked}. Contact ${tool.name} for a quote.`
     : [`${tool.name} pricing, from ${sourceName} as checked on ${checked}: ${plans}.`, ...stale].join(" ");
