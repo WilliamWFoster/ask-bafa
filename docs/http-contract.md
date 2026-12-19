@@ -22,7 +22,7 @@ A `200` reply is always an answer to show, whatever its `kind`:
 | Field | What it is |
 |---|---|
 | `id` | Send it back in a report. `null` means there is nothing to report on: hide the Report button. |
-| `kind` | `answer`, `not found`, `needs context`, `declined`, `unavailable` (only the AI could answer, and it is off), `rate limited` or `paused`. |
+| `kind` | `answer`, `not found`, `needs context`, `declined`, `unavailable` (only the AI could answer, and it can't right now; see below), `rate limited` or `paused`. |
 | `lead` | The straight answer, one friendly sentence. Show it first. |
 | `proof` | Quotes: `quote`, `recordId`, `checked` (a date to show with the quote) and `url`. Can be empty. |
 | `links` | BAFA pages: `label` and `url`. Can be empty. |
@@ -31,6 +31,8 @@ A `200` reply is always an answer to show, whatever its `kind`:
 | `disclosures` | Disclosure sentences for the tools cited. Show every one under the answer. |
 | `citations` | Every source link, for a page that shows `text` instead of the parts. |
 | `text` | The whole answer as one block. Show this or the parts, not both. |
+
+`unavailable` covers the AI being switched off or over its limit, a failed or refused AI call, and a question that may hold a private detail the server could not be sure it removed (that question never goes to the AI). The reply is the same in every case, so don't tell the visitor which one it was.
 
 All text is plain text, not HTML. Put it on the page as text.
 
@@ -101,7 +103,7 @@ A real reply to "What does Jump cost?" (December 19, 2026 snapshot):
 
 `reason` is exactly one of `Wrong or misleading`, `Out of date`, `Didn't help`. Send no other text.
 
-The reply is `204` with no body. An unknown id or reason also gets `204` and is ignored, so thank the visitor without claiming more.
+The reply is `204` with no body. It does not mean the report was saved. These also get `204` and are dropped: an unknown id or reason, a visitor's reports past 10 a minute, and any report while the log store is down. So thank the visitor without claiming more.
 
 ## Errors
 
