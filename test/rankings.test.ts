@@ -138,8 +138,9 @@ describe("rankingReply: BAFA's published order, quoted", () => {
   it("adds a quoted line for each pick whose record mentions the advisor's tools, and says which of them none mentions", () => {
     const r = rank("Which meeting notetaker works with my CRM?", { crm: "wealthbox", planning: "emoney" });
 
-    expect(r.proof.map((p) => p.recordId)).toEqual(["roundup:meeting-notetakers", "roundup:meeting-notetakers", "roundup:meeting-notetakers", "tool:wealthbox-ai-notetaker"]);
-    expect(r.proof[3].quote).toBe("AI notetaker built inside Wealthbox CRM that preps, captures and writes meeting notes and tasks to the client record.");
+    expect(r.proof.map((p) => p.recordId)).toEqual([...Array(4).fill("roundup:meeting-notetakers"), "tool:wealthbox-ai-notetaker"]);
+    expect(r.proof[1].quote).toContain("compare Jump and Zocks, which both connect to Wealthbox");
+    expect(r.proof[4].quote).toBe("AI notetaker built inside Wealthbox CRM that preps, captures and writes meeting notes and tasks to the client record.");
     expect(r.lead).toContain("BAFA's records of these picks don't mention eMoney Advisor. Ask the vendors.");
     expect(r.citations.map((c) => c.url)).toContain(`${SITE}/tools/wealthbox-ai-notetaker/`);
   });

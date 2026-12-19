@@ -72,11 +72,12 @@ describe("answer: security, approval and 'avoid' questions with no tool named", 
 });
 
 describe("answer: a ranking with the advisor's setup (L7, A2)", () => {
-  it("says so when no pick's record mentions the advisor's CRM", async () => {
+  it("quotes BAFA's ranking pages when no pick's own record mentions the advisor's CRM", async () => {
     const result = await answer("Which notetaker is best?", { setup: { crm: "redtail" } });
 
-    expect(result.lead).toContain("BAFA's records of these picks don't mention Redtail CRM. Ask the vendors.");
-    expect(result.proof.every((p) => p.recordId === "roundup:meeting-notetakers")).toBe(true);
+    expect(result.lead).not.toContain("don't mention");
+    expect(result.proof.filter((p) => p.quote.includes("can write notes and tasks into Redtail"))).toHaveLength(1);
+    expect(result.proof.every((p) => p.recordId.startsWith("roundup:"))).toBe(true);
   });
 
   it("quotes the pick whose record does", async () => {

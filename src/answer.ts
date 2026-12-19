@@ -472,6 +472,9 @@ const DROPDOWN: [keyof Setup, RegExp][] = [["crm", /\bcrm\b/], ["planning", /\bp
 const CONNECTS_TO = /\b(?:work|integrat|sync|connect|talk)\w*\b[^.?!;]*?\b(?:with|to|into|alongside)\b([^.?!;]*?)(?=[.?!;]|$|,? (?:(?:and|but|or) )?(?:what|how|which|is|are|does|do|can|will|would)\b)/g;
 const MEANS_NAMED = /\b(?:it|them|they|this|that|these|those|both|either|each other|one another)\b/;
 
+/** "A notetaker that works with both": this "that" is the notetaker. In "does that work with", it is a tool named before. */
+const WHICH_THAT = /(?<!\b(?:is|are|do|does|did|can|could|will|would|should|if|and|but)(?:n['’]t)? )\bthat\b/g;
+
 /** Whether a listed tool is what should connect: not in "which notetaker works with X and Y" or "does Calendly work with X and Y". */
 function hasSubject(q: string) {
   const own = OWN_CLAUSE.exec(q)?.[0] ?? "";
@@ -479,7 +482,7 @@ function hasSubject(q: string) {
   return [...rest.matchAll(CONNECTS_TO)].some((m) => {
     const before = rest.slice(0, m.index + m[0].length - m[1].length);
     const clause = before.slice(Math.max(...[...".?!;"].map((end) => before.lastIndexOf(end))) + 1);
-    return toolsIn(clause).length > 0 || OWN_TOOLS.test(clause) || (MEANS_NAMED.test(clause) && toolsIn(own + before).length > 0);
+    return toolsIn(clause).length > 0 || OWN_TOOLS.test(clause) || (MEANS_NAMED.test(clause.replace(WHICH_THAT, " ")) && toolsIn(own + before).length > 0);
   });
 }
 
@@ -525,13 +528,21 @@ function onlySetupNamed(question: string, q: string, named: (typeof tools)[numbe
   if (!rest || !/[a-z]/.test(rest) || toolsIn(rest).some((t) => named.includes(t)) || OWN_TOOLS.test(rest)) return false;
   const original = around(question) ?? "";
   if (named.length > 1 && /\bwhich (?:one|of|is|has)\b/.test(rest)) return NAME.test(original);
-  if (!REFERS_BACK.test(rest)) return !NO_NAME.test(rest) || NAME.test(original);
+  if (!REFERS_BACK.test(rest)) return rest.replace(COMMON, " ").search(/[a-z]/) >= 0;
   // "Is Fireflies certified, and does it train on our data": this "it" is Fireflies.
   const name = original.search(new RegExp(String.raw`${NAME.source}|\b(?:[Ii]s|[Aa]re|[Dd]oes|[Dd]o|[Cc]an) (?!${NOT_A_NAME})\w`));
   return name >= 0 && name < original.toLowerCase().search(REFERS_BACK);
 }
-/** "Is there a free trial?", "any discount?": no product is named, so it is about the tool they use. */
-const NO_NAME = /^[\s.,]*(?:(?:is|are) there|any)\b(?!.*\b(?:for|of|with|from|on|in|to)\b)/;
+/** Words of a price, security, approval or connection question. A word left over may be a product ("any Fireflies discount?"). */
+const COMMON = new RegExp(
+  String.raw`(?<![\w])(?:${[
+    "what(?:['’]s)?|which|how|when|is|are|do|does|can|will|would|should|there|an?|the|any|about|of|for|to|on|in|with|per|and|or|by|from|we|i|you|us|our|my|your|have|has|get|got|pay|now|much|many|two|each|other|together",
+    "pric(?:e|es|ing)|costs?|fees?|plans?|tiers?|free|trials?|discounts?|month(?:ly)?|year(?:ly)?|annual(?:ly)?|users?|seats?|advis[eo]rs?|people|team|firm|small|solo|contracts?|setup",
+    "soc|iso|type|ii|gdpr|hipaa|sec|finra|certifi(?:ed|cations?)|complian(?:t|ce)|secur(?:e|ity)|safe|encrypt(?:ed|ion)|data|client|privacy|private|train(?:s|ed|ing)?|ai|models?|stored?",
+    "human|approv(?:e|es|ed|al)|review(?:s|ed)?|before|sends?|sent|emails?|integrat(?:e|es|ions?)|connect(?:s|ions?)?|sync(?:s|ing)?|work",
+  ].join("|")})(?![\w])`,
+  "g",
+);
 const REFERS_BACK = /\b(?:it|its|they|them|their|both|either)\b/;
 
 /** What can follow "than" or "or" without being a product ("@" is a listed tool). */

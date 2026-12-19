@@ -22,8 +22,10 @@ const DETAILS = [
   // Masked: "xxxx-4821", "***4821".
   /[x*•]{2}[x*• -]{0,30}\d{3,}/gi,
 ];
-const MONTH = String.raw`(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]{0,6}\.?`;
-const DATE = String.raw`(?:\d{1,4}[-./]\d{1,2}[-./]\d{1,4}|\b${MONTH}\s+\d{1,2}(?:st|nd|rd|th)?\b(?:,?\s+\d{4})?|\b\d{1,2}(?:st|nd|rd|th)?\s+${MONTH}(?![a-z])(?:,?\s+\d{4})?)`;
+const MONTH = String.raw`(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?![a-z])\.?`;
+const GAP = String.raw`[-./,\s]{1,3}`;
+const DAY = String.raw`\d{1,2}(?:st|nd|rd|th)?\b`;
+const DATE = String.raw`(?:\d{1,4}${GAP}\d{1,2}${GAP}\d{1,4}|\b${MONTH}${GAP}(?:the )?${DAY}(?:${GAP}\d{4})?|\b${DAY}(?:${GAP}| of )${MONTH}(?:${GAP}\d{4})?)`;
 const BIRTH = String.raw`\b(?:born|d\.?o\.?b|birth ?dates?|date of birth|birthday)\b`;
 /** A date counts only beside a word about birth, so "checked 12/17/2026" stays. */
 const BIRTH_DATES = [new RegExp(String.raw`(${BIRTH}[^\d?!,;]{0,30}?)${DATE}`, "gi"), new RegExp(String.raw`()${DATE}(?=[\s(,-]{1,3}(?:(?:is|was) )?(?:(?:her|his|their|the) )?${BIRTH})`, "gi")];

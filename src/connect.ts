@@ -134,6 +134,16 @@ function pageQuotes(a: Tool, b: Tool): Proof[] {
   );
 }
 
+/** The most telling sentence on a ranked pick and the asker's own tool: a limit, then the pick's record, then a ranking page. */
+export function bestLine(pick: Tool, own: Tool): Proof[] {
+  const pages = pageQuotes(pick, own);
+  return [...pages.filter((p) => onlyInside(p.quote, pick, own)), ...mentions(pick, own), ...pages].slice(0, 1);
+}
+
+/** How a quote is introduced in the one-block text. */
+export const quoted = (p: Proof, owner?: Tool) =>
+  p.recordId.startsWith("roundup:") || !owner ? `From BAFA's page "${sourceOf(p)[0].label}": "${p.quote}" (updated ${p.checked})` : `From BAFA's record of ${owner.name}: "${p.quote}" (checked ${p.checked})`;
+
 /** One pair's quotes: limits, then the best from each tool's record, then the rest, then BAFA's ranking pages. */
 function pairQuotes(a: Tool, b: Tool): Proof[] {
   const [fromA, fromB, pages] = [mentions(a, b), mentions(b, a), pageQuotes(a, b)];
@@ -176,7 +186,7 @@ export function connect(asked: Tool[], opts: { today?: Date; unknownToo?: boolea
     lead,
     text: [
       lead,
-      ...proof.map((p) => (owner(p) ? `From BAFA's record of ${owner(p)!.name}: "${p.quote}" (checked ${p.checked})` : `From BAFA's page "${sourceOf(p)[0].label}": "${p.quote}" (updated ${p.checked})`)),
+      ...proof.map((p) => quoted(p, owner(p))),
       ...warnings,
       ...(missing.length > 0 ? ["You can also talk it through on a free call:"] : []),
     ].join(" "),

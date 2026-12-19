@@ -70,7 +70,7 @@ const DETAILS: Record<string, (r: R) => [typed: string, secret: string]> = {
   "birth date": (r) => {
     const [m, d, y] = [r.int(1, 12), r.int(1, 28), r.int(1930, 2009)];
     const month = ["January", "Feb", "March", "Apr.", "May", "June", "Jul", "August", "Sept", "October", "Nov.", "December"][m - 1];
-    const date = r.pick([`${m}/${d}/${y}`, `${m}/${d}/${String(y).slice(2)}`, `${m}-${d}-${y}`, `${m}.${d}.${y}`, `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`, `${month} ${d}, ${y}`, `${month} ${d}`, `${d} ${month} ${y}`, `${month} ${d}th, ${y}`]);
+    const date = r.pick([`${m}/${d}/${y}`, `${m}/${d}/${String(y).slice(2)}`, `${m}-${d}-${y}`, `${m}.${d}.${y}`, `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`, `${month} ${d}, ${y}`, `${month} ${d}`, `${d} ${month} ${y}`, `${month} ${d}th, ${y}`, `the ${d}th of ${month} ${y}`, `${m} ${d} ${y}`, `${d}-${month.slice(0, 3)}-${y}`]);
     return [r.pick([`born ${date}`, `born on ${date}`, `DOB ${date}`, `DOB: ${date}`, `D.O.B. ${date}`, `date of birth ${date}`, `birthdate is ${date}`, `birthday ${date}`, `${date} (DOB)`]), date];
   },
   account: (r) => {

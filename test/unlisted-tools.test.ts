@@ -38,6 +38,9 @@ describe("answer: the setup tool does not stand in for one BAFA doesn't list", (
     ["I'm on Redtail, how much is it?", "pricing:redtail"],
     ["We use Zocks and Finmate. Which one is SOC 2 certified?", "tool:finmate"],
     ["We use Zocks and Jump. Which is cheaper?", "pricing:jump"],
+    ["We use Finmate. What about SOC 2 certification?", "tool:finmate"],
+    ["We use Wealthbox. What's the pricing for 10 users?", "pricing:wealthbox"],
+    ["We use Mili and Redtail. Do the two integrate?", "tool:mili"],
   ])("still answers '%s'", async (question, id) => {
     expect(await priced(question)).toContain(id);
   });

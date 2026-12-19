@@ -2,7 +2,7 @@
 import { roundupBySlug, roundupForCategory } from "../snapshot/data/roundups";
 import { categoryBySlug } from "../snapshot/data/categories";
 import { toolBySlug } from "../snapshot/data/tools";
-import { list, mentions, pageOf, plain, priceAge, pricesBacked, sourceOf } from "./connect";
+import { bestLine, list, pageOf, quoted, plain, priceAge, pricesBacked, sourceOf } from "./connect";
 import { ask, CONTEXT_NEXT, pageRecords, SITE, TALK, toolPage, type Citation, type Proof, type Reply, type Setup } from "./shape";
 import { CATEGORY_WORDS, sentencesOf } from "./text";
 
@@ -117,7 +117,7 @@ export function rankingReply(question: string, opts: { setup?: Setup; today?: Da
   const setup = Object.values(opts.setup ?? {}).flatMap((slug) => toolBySlug[slug] ?? []);
   const fromPage = (quote: string): Proof => ({ quote, recordId: `roundup:${r.slug}`, checked: r.updated.label, url: page.url });
   const shown = picks.map((p, i) => {
-    const lines = setup.filter((s) => s !== p.t).flatMap((s) => mentions(p.t, s).slice(0, 1));
+    const lines = setup.filter((s) => s !== p.t).flatMap((s) => bestLine(p.t, s));
     return {
       t: p.t,
       reason: fromPage(`${i + 1}. ${p.t.name}: ${reason(p.tool, p.why)}`),
@@ -126,7 +126,10 @@ export function rankingReply(question: string, opts: { setup?: Setup; today?: Da
       setupLines: lines.filter((l, j) => lines.findIndex((o) => o.quote === l.quote) === j),
     };
   });
-  const unmentioned = setup.filter((s) => !picks.some((p) => p.t === s || mentions(p.t, s).length > 0));
+  // A ranking page sentence can be about two picks: shown once, after the first.
+  const said = new Set<string>();
+  for (const s of shown) s.setupLines = s.setupLines.filter((l) => !said.has(l.quote) && said.add(l.quote));
+  const unmentioned = setup.filter((s) => !picks.some((p) => p.t === s || bestLine(p.t, s).length > 0));
   const warnings = priceAge(
     shown.flatMap((s) => [s.reason, ...s.setupLines].map((p) => ({ tool: s.t, quote: p.quote }))),
     opts.today ?? new Date(),
@@ -143,7 +146,7 @@ export function rankingReply(question: string, opts: { setup?: Setup; today?: Da
     lead,
     text: [
       lead,
-      ...shown.flatMap((s) => [s.reason.quote, ...s.disclosure.map((d) => d.quote), ...s.setupLines.map((l) => `From BAFA's record of ${s.t.name}: "${l.quote}" (checked ${l.checked})`)]),
+      ...shown.flatMap((s) => [s.reason.quote, ...s.disclosure.map((d) => d.quote), ...s.setupLines.map((l) => quoted(l, s.t))]),
       ...warnings,
     ].join(" "),
     proof: shown.flatMap((s) => [s.reason, ...s.disclosure, ...s.setupLines]),
