@@ -1,0 +1,141 @@
+import { describe, expect, it } from "vitest";
+import { connect } from "../src/connect";
+import { tools, toolBySlug } from "../snapshot/data/tools";
+
+// Checklist piece 4 (A2). Expected sentences are copied from the 2026-12-19 snapshot, not from the code.
+const talk = (slugs: string[], today = new Date("2026-12-19T12:00:00")) => connect(slugs.map((s) => toolBySlug[s]), { today })!;
+const quotes = (slugs: string[]) => talk(slugs).proof.map((p) => p.quote);
+
+describe("connect: can they talk to each other?", () => {
+  it("quotes a record that mentions the other tool, with its ID, link and date, and never answers yes itself", () => {
+    const r = talk(["income-lab", "redtail"]);
+
+    expect(r.kind).toBe("answer");
+    expect(r.proof).toEqual([
+      {
+        quote: "It lists CRM sync with Redtail, Wealthbox and Salesforce and says it is SOC 2 Type II.",
+        recordId: "tool:income-lab",
+        checked: "October 21, 2026",
+        url: "https://bestaiforadvisors.com/tools/income-lab/",
+      },
+    ]);
+    expect(r.lead).toBe("Here's what BAFA's records say about Income Lab and Redtail CRM, quoted as written. Check with both vendors before you rely on it.");
+    expect(r.text).toContain(`From BAFA's record of Income Lab: "It lists CRM sync with Redtail, Wealthbox and Salesforce and says it is SOC 2 Type II." (checked October 21, 2026)`);
+  });
+
+  it.each([
+    ["nothing recorded", "holistiplan", "wealthbox", "BAFA's records don't mention a connection between Holistiplan and Wealthbox. Ask both vendors."],
+    ["only listed as alternatives", "fathom", "otter", "BAFA's records don't mention a connection between Fathom and Otter.ai. Ask both vendors."],
+    ["only compared", "hootsuite", "buffer", "BAFA's records don't mention a connection between Hootsuite and Buffer. Ask both vendors."],
+    ["only compared in who should skip it", "fp-alpha", "holistiplan", "BAFA's records don't mention a connection between FP Alpha and Holistiplan. Ask both vendors."],
+    ["a family name is not its sibling", "income-lab", "wealthbox-ai-notetaker", "BAFA's records don't mention a connection between Income Lab and Wealthbox AI Notetaker. Ask both vendors."],
+    ["nor the other way round", "cais", "orion", "BAFA's records don't mention a connection between CAIS and Orion. Ask both vendors."],
+    ["Orion is not Orion Risk Intelligence", "koyfin", "orion-risk-intelligence", "BAFA's records don't mention a connection between Koyfin and Orion Risk Intelligence. Ask both vendors."],
+    ["posting to LinkedIn is not Sales Navigator", "klap", "linkedin-sales-navigator", "BAFA's records don't mention a connection between Klap and LinkedIn Sales Navigator. Ask both vendors."],
+    ["a Trust Center is not Trust & Will", "warrant", "trust-and-will", "BAFA's records don't mention a connection between Warrant and Trust & Will. Ask both vendors."],
+  ])("says the records don't mention it: %s", (_why, x, y, lead) => {
+    const r = talk([x, y]);
+
+    expect(r).toMatchObject({ kind: "not found", lead, proof: [] });
+    expect(r.text).toContain(lead);
+    expect(r.citations.map((c) => c.url)).toContain("https://bestaiforadvisors.com/talk/");
+  });
+
+  it.each([
+    ["Claude, though its record also says Claude for Financial Advisors", "addepar", "claude", "available in Claude"],
+    ["Claude for Financial Advisors", "icapital", "claude-for-financial-advisors", "with a Claude for Financial Advisors connector"],
+    ["Wealthbox from its own AI Notetaker", "wealthbox-ai-notetaker", "wealthbox", "built inside Wealthbox CRM"],
+    ["Orion", "koyfin", "orion", "Interactive Brokers, Orion, Black Diamond or Addepar"],
+    ["Salesforce", "nevis", "salesforce-financial-services-cloud", "native connections to Zoom, Salesforce"],
+    ["eMoney", "vanilla", "emoney", "integrates with eMoney, Orion"],
+    ["GReminders, GRworks' old name", "investipal", "greminders", "Redtail, GReminders, Vega Minds"],
+    ["Microsoft Copilot", "performativ", "microsoft-copilot", "Gemini, Microsoft Copilot, Grok"],
+    ["a workflow item", "greminders", "redtail", "CRMs such as Redtail"],
+  ])("reads the name a record uses: %s", (_why, x, y, words) => {
+    expect(quotes([x, y]).join("\n")).toContain(words);
+    // The order the tools are named in does not matter.
+    expect(quotes([y, x]).join("\n")).toContain(words);
+  });
+
+  it("quotes a negative sentence first, once, with its own check date, and the lead implies no yes", () => {
+    const r = talk(["warrant", "wealthbox"]);
+
+    expect(r.proof).toEqual([
+      {
+        quote: "No Wealthbox, Redtail or Orion integration is stated on the integrations page; HubSpot and Salesforce are listed as coming soon (https://www.hellowarrant.com/platform/integrations/, checked November 21, 2026).",
+        recordId: "tool:warrant",
+        checked: "November 21, 2026",
+        url: "https://bestaiforadvisors.com/tools/warrant/",
+      },
+    ]);
+    expect(r.lead).toBe("Here's what BAFA's records say about Warrant and Wealthbox, quoted as written. Check with both vendors before you rely on it.");
+    expect(quotes(["verlo", "redtail"])[0]).toContain("Verlo does not sync with Redtail");
+  });
+
+  it("finds a sentence that only the pricing record has", () => {
+    expect(talk(["greenboard", "smarsh"]).proof).toEqual([
+      expect.objectContaining({
+        quote: "No public Orion, Wealthbox or Smarsh integration was found (checked November 11, 2026); ask how it connects to your CRM and portfolio system",
+        recordId: "pricing:greenboard",
+        checked: "November 11, 2026",
+      }),
+    ]);
+    expect(quotes(["finturk", "orion"])[0]).toContain("portfolio and account data arrives through Orion");
+    expect(quotes(["greminders", "advyzon"])).toEqual(["Salesforce, Microsoft Dynamics and Advyzon integrations are on the Business plan"]);
+  });
+
+  it("does not cut a sentence at initials (J.P. Morgan)", () => {
+    const [p] = talk(["claude-for-financial-advisors", "jump"]).proof;
+
+    expect(p.quote).toMatch(/^Anthropic's article was updated October 27, 2026 .* J\.P\. Morgan Asset Management \(55ip\), Jump, MSCI and Nevis/);
+    expect(p.checked).toBe("November 28, 2026");
+  });
+
+  it("never dates a sentence earlier than the event it reports", () => {
+    const p = talk(["cais", "claude"]).proof.find((x) => x.quote.startsWith("CAIS launched as an MCP server"));
+
+    expect(p?.checked).toBe("on or after October 27, 2026");
+  });
+
+  it("leaves out a sentence whose $ figure is not in that tool's pricing record (L14)", () => {
+    const r = talk(["vise", "altruist"]);
+
+    expect(r.proof.map((p) => p.recordId)).toEqual(["pricing:vise"]);
+    expect(r.text).not.toContain("$152B");
+  });
+
+  it("warns when a quoted price was checked more than 90 days ago (L13)", () => {
+    expect(talk(["catchlight", "redtail"]).warnings).toEqual([]);
+    const late = talk(["catchlight", "redtail"], new Date("2027-06-01T12:00:00"));
+    expect(late.warnings).toEqual(["Catchlight price checked December 7, 2026; it may have changed."]);
+    expect(late.text).toContain(late.warnings[0]);
+  });
+
+  it("answers each pair of three tools, and names the pair it has nothing on", () => {
+    const r = talk(["jump", "wealthbox", "income-lab"]);
+
+    expect(r.lead).toBe(
+      "Here's what BAFA's records say about Wealthbox and Income Lab, quoted as written. Check with both vendors before you rely on it. " +
+        "BAFA's records don't mention a connection between Jump and Wealthbox. Ask both vendors. " +
+        "BAFA's records don't mention a connection between Jump and Income Lab. Ask both vendors.",
+    );
+    expect(r.kind).toBe("answer");
+    expect(r.citations.slice(0, 3).map((c) => c.url)).toEqual(["jump", "wealthbox", "income-lab"].map((s) => `https://bestaiforadvisors.com/tools/${s}/`));
+    expect(r.next.map((n) => n.question)).toEqual(["What does Jump cost?", "What does Wealthbox cost?", "What does Income Lab cost?"]);
+  });
+
+  it("needs two different tools, and says so when it only looked at the first three", () => {
+    expect(connect([toolBySlug["jump"], toolBySlug["jump"]])).toBeUndefined();
+    expect(talk(["jump", "zocks", "wealthbox", "redtail"]).lead).toContain("I checked the first three tools you named.");
+  });
+
+  it("never says yes, not compatible or compliant in its own words, for any two tools", () => {
+    for (const x of tools) for (const y of tools) {
+      if (x.slug >= y.slug) continue;
+      const r = talk([x.slug, y.slug]);
+      expect(r.lead).not.toMatch(/\byes\b|compatib|compliant|approved|\u2014/i);
+      expect(r.proof.length).toBeLessThanOrEqual(3);
+      for (const p of r.proof) expect(p.url).toMatch(/^https:/);
+    }
+  });
+});
