@@ -2,9 +2,9 @@
 import { roundupBySlug, roundupForCategory, roundupHref, type Roundup } from "../snapshot/data/roundups";
 import { categoryBySlug } from "../snapshot/data/categories";
 import { toolBySlug } from "../snapshot/data/tools";
-import { CATEGORY_WORDS } from "./answer";
-import { list, mentions, priceAge, pricesBacked, sentencesOf, sourceOf } from "./connect";
+import { list, mentions, priceAge, pricesBacked, sourceOf } from "./connect";
 import { ask, CONTEXT_NEXT, SITE, TALK, toolPage, type Answer, type Citation, type Proof, type Setup } from "./shape";
+import { CATEGORY_WORDS, sentencesOf } from "./text";
 
 type Reply = Omit<Answer, "links" | "recordIds" | "disclosures">;
 

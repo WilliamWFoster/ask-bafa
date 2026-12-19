@@ -6,10 +6,12 @@ import { affiliateDisplayName, KOYFIN_SHORT_DISCLOSURE, liveAffiliateSlugs } fro
 import { costUsd } from "./prices";
 import { ask, CONTEXT_NEXT, SITE, TALK, toolPage, type Answer, type Citation, type FollowUp, type Proof, type Setup } from "./shape";
 import { daysOld } from "./freshness";
+import { CATEGORY_WORDS, escapeRe, ownDate, sentencesOf } from "./text";
 import { SNAPSHOT } from "../snapshot/meta";
 import { site } from "../snapshot/config/site";
 
 export type { Answer, Citation, FollowUp, Proof, Setup } from "./shape";
+export { CATEGORY_WORDS } from "./text";
 
 /** The one seam for model calls (S1). Tests pass a fake; `npm run eval:live` passes the real one. */
 export type Generate = (prompt: { system: string; user: string }) => Promise<{
@@ -119,25 +121,6 @@ function isPriceQuestion(q: string, named: { name: string; slug: string }[]): bo
   return SUBJECT_FILLER.test(subject) && (subject !== m[1] || /^\s*(?:it|they)\s*$/.test(m[1]));
 }
 
-/**
- * Category words (seam 6, William, Dec 16, 2026): a fixed list per category slug in
- * snapshot/data/categories.ts. With no tool named, code replies "not found" and no model is called;
- * rankings (L7, piece 4) will answer these. A tool named with a category word reaches the model (L9).
- */
-export const CATEGORY_WORDS: Record<string, string[]> = {
-  "general-ai-assistants": ["ai assistant", "chatbot"],
-  "meeting-notes": ["meeting notes", "notetaker", "note-taker", "note taker", "notetaking", "note-taking"],
-  crm: ["crm"],
-  "financial-planning": ["financial planning", "planning software"],
-  "portfolio-analytics": ["portfolio analytics", "proposal", "portfolio software"],
-  compliance: ["compliance review", "compliance software", "compliance tool", "marketing review"],
-  "client-communication": ["client communication", "client email"],
-  "content-marketing": ["social media", "content marketing"],
-  prospecting: ["prospecting", "lead generation", "lead gen"],
-  "document-analysis": ["tax return", "tax software", "document analysis"],
-  "advisor-websites": ["advisor website", "website builder"],
-};
-
 function namesCategory(q: string) {
   return Object.values(CATEGORY_WORDS).some((words) =>
     words.some((w) => new RegExp(`(?<![a-z0-9])${w}s?(?![a-z0-9])`).test(q)),
@@ -160,7 +143,6 @@ export const FAMILIES: Record<string, string> = {
  */
 export const COMMON_WORDS = new Set(["jump", "vise", "buffer", "fathom", "otter", "warrant", "trust-and-will", "advisor-websites"]);
 
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const wholeWord = (term: string, flags: string) => new RegExp(`(?<![a-z0-9])${escapeRe(term)}(?![a-z0-9])`, flags);
 /** `q` (lowercase) with the named tools' names taken out. */
 function withoutNames(q: string, named: { name: string; slug: string }[]): string {
@@ -588,13 +570,6 @@ const FIRM_APPROVAL: (typeof TIER1)[number] = {
   notAbout: /$^/,
   terms: [],
 };
-
-const sentencesOf = (s: string | undefined) => (s ?? "").split(/(?<=[.!?]"?)\s+(?=[A-Z"])/).filter(Boolean);
-
-const DATE = String.raw`(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}`;
-/** Review 2 fix 5: the date a sentence says it was checked, or of the vendor email it rests on. Not launch or report dates. */
-const OWN_DATE = new RegExp(String.raw`(?:\bchecked|\bemail\b[^.;()]*?|\bstill live on),? (${DATE})`, "i");
-const ownDate = (sentence: string) => OWN_DATE.exec(sentence)?.[1];
 
 /** L2 (William, Dec 15, 2026): compliance words take the code path only, even when a model is passed. */
 // Review fix 6 (William, Dec 17, 2026): not "allowed" ("how many users are allowed").

@@ -5,6 +5,7 @@ import { site } from "../snapshot/config/site";
 import { SNAPSHOT } from "../snapshot/meta";
 import { daysOld } from "./freshness";
 import { ask, TALK, toolPage, type Answer, type Citation, type Proof, type Setup } from "./shape";
+import { DATE, escapeRe, ownDate, sentencesOf } from "./text";
 
 type Tool = (typeof tools)[number];
 type Reply = Omit<Answer, "links" | "recordIds" | "disclosures">;
@@ -18,7 +19,6 @@ const ALIASES: Record<string, string[]> = {
   "orion-risk-intelligence": ["Risk Intelligence", "HiddenLevers"],
 };
 
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const word = (term: string, flags = "") => new RegExp(`(?<![A-Za-z0-9])${escapeRe(term)}(?![A-Za-z0-9])`, flags);
 
 /**
@@ -36,14 +36,9 @@ function namesTool(t: Tool) {
   };
 }
 
-// Not after initials: "J.P. Morgan" is one name.
-export const sentencesOf = (s: string | undefined) => (s ?? "").split(/(?<=[.!?]"?)(?<!\b[A-Z]\.)\s+(?=[A-Z"])/).filter(Boolean);
-
-const DATE = String.raw`(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}`;
-const OWN_DATE = new RegExp(String.raw`(?:\bchecked|\bemail\b[^.;()]*?|\bstill live on),? (${DATE})`, "i");
 /** The sentence's own check date, else its record's. A sentence about a later event was checked on that day or after it. */
 function checkedLabel(sentence: string, recordLabel: string): string {
-  const own = OWN_DATE.exec(sentence)?.[1];
+  const own = ownDate(sentence);
   if (own) return own;
   const later = (sentence.match(new RegExp(DATE, "g")) ?? [])
     .filter((d) => Date.parse(d) > Date.parse(recordLabel) && Date.parse(d) <= Date.parse(`${SNAPSHOT.date}T23:59:59`))
