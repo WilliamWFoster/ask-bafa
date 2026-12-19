@@ -53,6 +53,43 @@ describe("answer: connection questions are answered by code (A2)", () => {
   });
 });
 
+// Third review item 9: the quotes are about the tool asked to connect to, or there are none.
+describe("answer: what the question asks to connect to", () => {
+  it.each([
+    "We use Redtail. Does Zocks sync with Outlook?",
+    "We use Redtail. Can I connect Zocks to my calendar?",
+    "Do Zocks and Jump integrate with Outlook?",
+    "Does Zocks connect to Outlook, and does Jump?",
+  ])("says '%s' is not found instead of connecting two other tools", async (question) => {
+    const result = await answer(question);
+
+    expect(result.kind).toBe("not found");
+    expect(result.lead).toContain("Not found: Ask BAFA can't answer this from BAFA's records yet.");
+    expect(result.proof).toEqual([]);
+  });
+
+  it.each([
+    "We use Redtail. Does Income Lab sync with it?",
+    "Our CRM is Redtail. Does Income Lab work with our CRM?",
+    "We use Redtail. Does Income Lab integrate?",
+    "Does Income Lab sync with Redtail, and what does it cost?",
+    "We use Redtail and Income Lab. Do they talk to each other?",
+    "We use Orion. Does Income Lab sync with Redtail?",
+  ])("still connects the two tools in '%s'", async (question) => {
+    const { lead } = await answer(question);
+
+    expect(lead).toMatch(/what BAFA's records say about (?:Income Lab and Redtail CRM|Redtail CRM and Income Lab)/);
+    expect(lead).not.toContain("Orion");
+  });
+
+  it("says it only checked the directory's tools when the question also names something else", async () => {
+    const { lead } = await answer("Does Income Lab sync with Outlook and Redtail?");
+
+    expect(lead).toContain("Income Lab and Redtail CRM");
+    expect(lead).toContain("I can only check tools in BAFA's directory.");
+  });
+});
+
 describe("answer: connection questions with the advisor's setup (A2)", () => {
   it("connects one named tool to the setup's tools", async () => {
     const result = await answer("Does Wealthbox AI Notetaker work with my tools?", { setup: SETUP, generate: neverCalled });

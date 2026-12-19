@@ -433,12 +433,21 @@ const CONNECTION = /\bwork(?:s|ing)? (?:\w+ )?(?:with|together|alongside)\b|\bin
 const OWN_TOOLS = /\b(?:my|our) (?:[\w-]+ )*(?:crm|software|tools?|setup|stack|systems?|platforms?)\b/;
 const DROPDOWN: [keyof Setup, RegExp][] = [["crm", /\bcrm\b/], ["planning", /\bplanning\b/], ["portfolio", /\bportfolio\b/]];
 
-/** A2: the tools named, or one named tool (or none) with the setup's tools. Undefined when that is fewer than two. */
+/** What the question asks to connect to: "sync with Outlook and Redtail". */
+const CONNECTS_TO = /\b(?:work|integrat|sync|connect|talk)\w*\b[^.?!;]*?\b(?:with|to|into|alongside)\b([^.?!;]*?)(?=[.?!;]|$|,? (?:(?:and|but|or) )?(?:what|how|which|is|are|does|do|can|will|would)\b)/g;
+const MEANS_NAMED = /\b(?:it|them|they|this|that|these|those|both|each other|one another)\b/;
+
+/** A2: the tools named, or one named tool (or none) with the setup's tools. Undefined when that is fewer than two, or when no tool is what it asks to connect to. */
 function connectionReply(q: string, named: (typeof tools)[number][], setup: Setup, opts: Opts): Reply | undefined {
   const asked = withoutNames(q, named);
   if (!CONNECTION.test(asked)) return undefined;
-  const typed = inOrder(q, named);
-  if (typed.length > 1) return connect(typed, { today: opts.today });
+  const targets = [...q.matchAll(CONNECTS_TO)].map((m) => m[1]).filter((to) => to.trim() !== "");
+  const aTool = targets.some((to) => toolsIn(to).length > 0);
+  const refersBack = targets.length === 0 || targets.some((to) => MEANS_NAMED.test(to) || OWN_TOOLS.test(to));
+  if (!aTool && !refersBack) return undefined;
+  const typed = inOrder(q, refersBack ? named : withoutSetup(q, named));
+  const unknownToo = aTool && targets.some((to) => to.split(/,|\band\b|\bor\b/).some((item) => item.trim() !== "" && toolsIn(item).length === 0 && !MEANS_NAMED.test(item) && !OWN_TOOLS.test(item)));
+  if (typed.length > 1) return connect(typed, { today: opts.today, unknownToo });
   if (!OWN_TOOLS.test(asked)) return undefined;
   const boxes = DROPDOWN.filter(([, re]) => re.test(asked));
   const own = (boxes.length > 0 ? boxes : DROPDOWN).flatMap(([key]) => tools.filter((t) => t.slug === setup[key]));

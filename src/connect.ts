@@ -137,7 +137,7 @@ export function sourceOf(p: Proof): Citation[] {
 export const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")}, and ${xs.at(-1)}`);
 
 /** A2's answer for two or three tools. Undefined with fewer than two different tools: there is no pair to look up. */
-export function connect(asked: Tool[], opts: { today?: Date } = {}): Reply | undefined {
+export function connect(asked: Tool[], opts: { today?: Date; unknownToo?: boolean } = {}): Reply | undefined {
   const start = performance.now();
   const distinct = [...new Set(asked)];
   if (distinct.length < 2) return undefined;
@@ -151,6 +151,7 @@ export function connect(asked: Tool[], opts: { today?: Date } = {}): Reply | und
   const warnings = priceAge(proof.flatMap((p) => { const tool = owner(p); return tool ? [{ tool, quote: p.quote }] : []; }), opts.today ?? new Date());
   const lead = [
     ...(distinct.length > 3 ? ["I checked the first three tools you named."] : []),
+    ...(opts.unknownToo ? ["I can only check tools in BAFA's directory."] : []),
     ...(found.length > 0 ? [`Here's what BAFA's records say about ${list(found.map((p) => `${p.a.name} and ${p.b.name}`))}, quoted as written. Check with both vendors before you rely on it.`] : []),
     ...missing.map((p) => `BAFA's records don't mention a connection between ${p.a.name} and ${p.b.name}. Ask both vendors.`),
   ].join(" ");
