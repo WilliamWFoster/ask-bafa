@@ -80,7 +80,19 @@ const costNext = (ts: { name: string }[]) => ts.slice(0, 2).map((t) => ask(`What
 /** Any mention of a stock is declined, except as a tool's feature ("stock screener") or what a tool works on ("screen stocks"). */
 const STOCK_FEATURE = /\bstock (?:screen(?:er|ers|ing)|research|data|charts?|charting|analysis|tracking|coverage|news|photos?|images?|footage|videos?|music|library)\b/g;
 const WORKS_ON_STOCKS = /\b(?:does|do|can|will)\b.*\b(?:screen|track|chart|cover|analy[sz]e|research|compare|show|support|include|handle)s?\b.*\bstocks\b/;
-const asksInvestmentAdvice = (q: string) => {
+const PRODUCTS = String.raw`(?:direct indexing|(?:index |mutual |hedge |credit |equity )?funds?|etfs?|bonds?|annuit(?:y|ies)|crypto\w*|bitcoin|securities|private (?:credit|equity)|real estate)\b`;
+/** Advice about a client's money, or about the law. Choosing a tool for the firm is neither ("a good investment for a small firm"). */
+const ADVICE = new RegExp(
+  [
+    String.raw`\b(?:is|are|would|be)(?:n['’]t)?(?: it| this| that)? (?:il)?legal(?:ly)? (?:to|for|in)\b|\b(?:can|may|could) (?:i|we|you) legally\b`,
+    String.raw`\b(?:good|bad|smart|safe|solid) investments?\b(?! for (?:[\w-]+ ){0,4}?(?:firms?|practices?|rias?|teams?|offices?|advis[eo]rs?|us|me)\b)`,
+    String.raw`\bshould (?:my|our|an?|the) (?:[\w-]+ ){0,4}?clients? (?:(?:convert|sell|buy|invest|roll|hold|claim|retire|own|contribute|delay)\b|do [^.?!]*\b(?:roth|rollover|conversion)\b)`,
+    String.raw`\bshould\b[^.?!]*\b(?:clients?|accounts?|assets|money|portfolios?|savings)\b[^.?!]*\b(?:into|in)\b[^.?!]*\b${PRODUCTS}`,
+    String.raw`\b(?:which|what)(?: [\w-]+){0,3} ${PRODUCTS}[^.?!]*\b(?:best|good|should|recommend|buy|right now)\b`,
+  ].join("|"),
+);
+const asksForAdvice = (q: string) => {
+  if (ADVICE.test(q)) return true;
   const rest = q.replace(STOCK_FEATURE, " ");
   return /\bstocks?\b/.test(rest) && (!WORKS_ON_STOCKS.test(rest) || /\b(?:should|buy|sell|hold|own|invest\w*|recommend\w*|picks?|best|good|(?:which|what) (?:\w+ )?stocks)\b/.test(rest));
 };
@@ -344,11 +356,11 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
   const q = readable(question);
 
   // Decline check runs before tool lookup, so naming a tool cannot override it.
-  if (asksInvestmentAdvice(q)) {
+  if (asksForAdvice(q)) {
     return {
       kind: "declined",
       text: "Ask BAFA describes what Best AI for Advisors' directory says about AI tools. It does not give investment, legal or compliance advice.",
-      lead: "Ask BAFA describes what Best AI for Advisors' directory says about AI tools.",
+      lead: "Ask BAFA describes what Best AI for Advisors' directory says about AI tools. It does not give investment, legal or compliance advice.",
       proof: [],
       warnings: [],
       next: CONTEXT_NEXT,
@@ -528,6 +540,9 @@ function onlySetupNamed(question: string, q: string, named: (typeof tools)[numbe
   if (!rest || !/[a-z]/.test(rest) || toolsIn(rest).some((t) => named.includes(t)) || OWN_TOOLS.test(rest)) return false;
   const original = around(question) ?? "";
   if (named.length > 1 && /\bwhich (?:one|of|is|has)\b/.test(rest)) return NAME.test(original);
+  // "Is there a notetaker that works with both, and what does it cost?": this "it" is the notetaker.
+  const kind = rest.search(new RegExp(String.raw`\ban? (?:[\w-]+ ){0,3}?(?:${Object.values(CATEGORY_WORDS).flat().join("|")})\b`));
+  if (kind >= 0 && kind < rest.search(/\b(?:it|its|they|them|their)\b/)) return true;
   if (!REFERS_BACK.test(rest)) return rest.replace(COMMON, " ").search(/[a-z]/) >= 0;
   // "Is Fireflies certified, and does it train on our data": this "it" is Fireflies.
   const name = original.search(new RegExp(String.raw`${NAME.source}|\b(?:[Ii]s|[Aa]re|[Dd]oes|[Dd]o|[Cc]an) (?!${NOT_A_NAME})\w`));
@@ -537,7 +552,7 @@ function onlySetupNamed(question: string, q: string, named: (typeof tools)[numbe
 const COMMON = new RegExp(
   String.raw`(?<![\w])(?:${[
     "what(?:['’]s)?|which|how|when|is|are|do|does|can|will|would|should|there|an?|the|any|about|of|for|to|on|in|with|per|and|or|by|from|we|i|you|us|our|my|your|have|has|get|got|pay|now|much|many|two|each|other|together",
-    "pric(?:e|es|ing)|costs?|fees?|plans?|tiers?|free|trials?|discounts?|month(?:ly)?|year(?:ly)?|annual(?:ly)?|users?|seats?|advis[eo]rs?|people|team|firm|small|solo|contracts?|setup",
+    "pric(?:e|es|ing)|costs?|fees?|plans?|tiers?|free|trials?|discounts?|cheap(?:er|est)?|expensive|affordable|low(?:er|est)?|start(?:s|ing)?|billed|billing|month(?:ly)?|year(?:ly)?|annual(?:ly)?|users?|seats?|advis[eo]rs?|people|team|firm|small|solo|contracts?|setup",
     "soc|iso|type|ii|gdpr|hipaa|sec|finra|certifi(?:ed|cations?)|complian(?:t|ce)|secur(?:e|ity)|safe|encrypt(?:ed|ion)|data|client|privacy|private|train(?:s|ed|ing)?|ai|models?|stored?",
     "human|approv(?:e|es|ed|al)|review(?:s|ed)?|before|sends?|sent|emails?|integrat(?:e|es|ions?)|connect(?:s|ions?)?|sync(?:s|ing)?|work",
   ].join("|")})(?![\w])`,

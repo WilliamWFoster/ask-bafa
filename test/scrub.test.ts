@@ -72,6 +72,7 @@ describe("scrub: normal questions come through unchanged", () => {
     "Does Wealthbox send birthday emails, and was its price checked on 12/17/2026?",
     "Which CRM stores date of birth fields for 500 households in 2026?",
     "Which CRM sends birthday emails to 10 marketing lists?",
+    "Does Wealthbox send birthday emails, and was its price checked on December 17, 2026?",
     // Second review of piece 6, findings 3 and 5.
     "Does Wealthbox give me a client 360 view?",
     "Can Jump track client 401ks?",
@@ -153,6 +154,8 @@ describe("scrub: details the first version let through", () => {
     ["She was born on the 12th of April 1961", "April"],
     ["DOB 04 12 1961", "04 12"],
     ["DOB 2-Apr-1961", "Apr"],
+    ["Client born in Dallas, Texas on 04/12/1961. Is RightCapital ok?", "04/12"],
+    ["04/12/1961 is my client's birthday", "04/12"],
     // Found by test/scrub-generated.test.ts.
     ["Can Orion look up 3774 963264 88010?", "88010"],
     ["Email tom.garcia at mail dot example dot org", "tom.garcia"],

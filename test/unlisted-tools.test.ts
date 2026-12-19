@@ -39,6 +39,7 @@ describe("answer: the setup tool does not stand in for one BAFA doesn't list", (
     ["We use Zocks and Finmate. Which one is SOC 2 certified?", "tool:finmate"],
     ["We use Zocks and Jump. Which is cheaper?", "pricing:jump"],
     ["We use Finmate. What about SOC 2 certification?", "tool:finmate"],
+    ["We use Zocks. What is the cheapest plan?", "pricing:zocks"],
     ["We use Wealthbox. What's the pricing for 10 users?", "pricing:wealthbox"],
     ["We use Mili and Redtail. Do the two integrate?", "tool:mili"],
   ])("still answers '%s'", async (question, id) => {

@@ -27,8 +27,10 @@ const GAP = String.raw`[-./,\s]{1,3}`;
 const DAY = String.raw`\d{1,2}(?:st|nd|rd|th)?\b`;
 const DATE = String.raw`(?:\d{1,4}${GAP}\d{1,2}${GAP}\d{1,4}|\b${MONTH}${GAP}(?:the )?${DAY}(?:${GAP}\d{4})?|\b${DAY}(?:${GAP}| of )${MONTH}(?:${GAP}\d{4})?)`;
 const BIRTH = String.raw`\b(?:born|d\.?o\.?b|birth ?dates?|date of birth|birthday)\b`;
+/** A 2020s date is a price check or a meeting, not a client's birth. */
+const THIS_DECADE = String.raw`(?!\S*202\d\b|[a-z]+\.? \d{1,2},? 202\d\b)`;
 /** A date counts only beside a word about birth, so "checked 12/17/2026" stays. */
-const BIRTH_DATES = [new RegExp(String.raw`(${BIRTH}[^\d?!,;]{0,30}?)${DATE}`, "gi"), new RegExp(String.raw`()${DATE}(?=[\s(,-]{1,3}(?:(?:is|was) )?(?:(?:her|his|their|the) )?${BIRTH})`, "gi")];
+const BIRTH_DATES = [new RegExp(String.raw`(${BIRTH}[^\d?!]{0,60}?)${THIS_DECADE}${DATE}`, "gi"), new RegExp(String.raw`()${DATE}(?=[\s(,-]{1,3}(?:(?:is|was) )?(?:(?:her|his|their|the|my|our|a) )?(?:[\w-]+['’]s? )?${BIRTH})`, "gi")];
 /** A short number counts only right after words that say what it is ("account number 4821", "last four: 6789"). */
 const NAMED_NUMBER =
   /\b((?:accounts?|acct|loan|ira|routing|policy|member|client|customer|ssn|social security|card)\b\.?(?:\s*(?:numbers?|num|no\.?|id|#|ending(?: in)?|ends(?: in)?|is|:))+\s*\(?|(?:ssn|social security)\b[\s.:#-]*|card\s*\.{2,}\s*|last (?:four|4)\b(?! (?!digits|numbers|was|ends|reads|shows)[a-z]{2,}s\b)[^\d?]{0,30})#?(?!\$)[a-z]{0,4}\d[\d-]{2,}(?![\d,]*\s*(?:households|clients|advisors|users|seats))/gi;
