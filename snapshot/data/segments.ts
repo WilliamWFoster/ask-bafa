@@ -1,4 +1,4 @@
-// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/segments.ts at origin/main c8b6117, taken 2026-12-17.
+// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/segments.ts at origin/main 9d3b557, taken 2026-12-19.
 // Do not edit. Re-run `npm run snapshot` to refresh.
 
 // "Best AI tools for [segment]" pages (/best-ai-tools-for/<slug>/).
@@ -13,6 +13,8 @@ export type Segment = {
   picks: { tool: string; why: string }[];
   checks: string[];
   faq: { q: string; a: string }[];
+  /** External pages the copy relies on, listed at the end of the page. */
+  sources?: { label: string; url: string }[];
 };
 
 export const segments: Segment[] = [
@@ -211,9 +213,18 @@ export const segments: Segment[] = [
     slug: "financial-planners",
     name: "financial planners",
     title: "Best AI Tools for Financial Planners",
-    description: "An end-to-end AI stack for financial planners: meeting notes, planning software, client visuals and follow-up, with vendor pricing.",
-    shortAnswer: "A practical planner stack is an advisor notetaker (Jump, Zocks or Finmate) to capture meetings, planning software (RightCapital, eMoney or MoneyGuide) for the plan, Asset-Map to make it visual, and a writing assistant (Claude or Grammarly) to turn it into a clear client summary.",
-    intro: "Planning work runs on a loop: discovery meeting, plan, presentation, follow-up. AI can take on the notes and the follow-up so you spend the time on the plan itself. This page covers that whole loop; for tax, estate and insurance document review, see our CFP page.",
+    description: "AI tools for financial planners at each step of a planning meeting: discovery, notes, plan data entry, client visuals and follow-up, with dated prices.",
+    // Refresh, December 14, 2026. Vendor claims not already in tools.ts or pricing.ts were read on these pages that day:
+    //   Jump: https://jump.ai/ ("Auto-generated meeting brief", "Automate CRM & planning updates", "Follow-up emails and action items generated automatically")
+    //   Zocks: https://www.zocks.io/ ("Zocks updates hundreds of fields in your planning tool", "writes a follow up email")
+    //   RightCapital: https://www.rightcapital.com/ ("Communicate plans clearly to clients")
+    //   Rule 204-2(a)(7) and (e)(1): https://www.law.cornell.edu/cfr/text/17/275.204-2
+    //   FINRA Regulatory Notice 24-09 (June 27, 2024): https://www.finra.org/rules-guidance/notices/24-09
+    //   SEC proposal S7-2026-42 (December 10, 2026), as cited in the recordkeeping guide; page read December 18, 2026: https://www.sec.gov/rules-regulations/2026/12/s7-2026-42
+    //   Finmate, read December 18, 2026: https://finmate.ai/llms.txt (planning tools "connect through PreciseFP")
+    // Prices and free-trial claims come from pricing.ts and carry that entry's check date. Feature claims keep the date they were read.
+    shortAnswer: "For most financial planners, the useful AI setup is an advisor notetaker for discovery and review meetings, planning software (RightCapital, eMoney or MoneyGuide) for the plan, and Asset-Map to show it visually. Jump and Zocks say they move meeting data into your CRM and planning software, Finmate lists CRM integrations and says planning tools connect through PreciseFP, and a general assistant such as Claude can draft the client summary. AI does the data entry and first drafts; you check every number and own every recommendation.",
+    intro: "A planning engagement runs on four jobs, and AI helps with the paperwork around each one, not the advice. Discovery: you gather goals, accounts and documents. Jump says it produces an auto-generated meeting brief (checked December 14, 2026), Zocks says it automates meeting prep (checked November 26, 2026), and Asset-Map says it maps a client's financial life on one page (checked November 25, 2026). Plan build: you enter the data and test scenarios. Zocks says it \"updates hundreds of fields in your planning tool\" after a meeting or a new document, Jump says it automates CRM and planning updates (both checked December 14, 2026), and RightCapital lists Smart Import and OCR (checked November 25, 2026). Presentation: you walk the client through the plan. RightCapital says it helps you \"communicate plans clearly to clients\" (checked December 14, 2026), and eMoney says its client-facing tools show the impact of decisions (checked November 25, 2026). Follow-up: you send the recap and assign tasks. Jump and Zocks say they draft the follow-up email (checked December 14, 2026), Finmate lists AI meeting summaries and tasks (checked November 26, 2026), and a general assistant such as Claude can help you turn approved notes into a plain-English letter. You review each draft before it goes out.",
     picks: [
       { tool: "jump", why: "Meeting prep, notes, follow-up emails and sync to CRM or financial planning tools." },
       { tool: "zocks", why: "Automates meeting prep, notes and financial-plan data entry." },
@@ -229,10 +240,28 @@ export const segments: Segment[] = [
       "How much plan data still needs manual entry?",
       "Does the client see a portal, a PDF or both?",
       "Who reviews AI-drafted follow-ups before they go out?",
+      "Which AI outputs (recording, transcript, summary, sent email) does your firm keep as records, and where?",
     ],
     faq: [
-      { q: "Can AI build a financial plan?", a: "AI can gather data, pre-fill planning software and draft summaries. The plan and recommendations remain your professional responsibility." },
-      { q: "Which planning software has published pricing?", a: "RightCapital, MoneyGuide and Asset-Map publish prices. eMoney asks you to contact sales." },
+      { q: "What is the best AI for financial planning?", a: "For a planning practice, there isn't one tool that does the whole job. A common setup combines an advisor notetaker (Jump, Zocks or Finmate) for meetings, planning software (RightCapital, eMoney or MoneyGuide) for the plan, Asset-Map for a one-page visual, and a general assistant such as Claude for written summaries. Start with the step that takes you the most time each week." },
+      { q: "What does AI financial planning software do for advisors?", a: "It takes on data gathering and entry, not the plan. Jump and Zocks say they move meeting data into planning software (checked December 14, 2026), and RightCapital lists Smart Import and OCR for bringing client data in (checked November 25, 2026). The assumptions, the plan and the recommendations remain your professional responsibility, so check every figure an AI tool enters against the source document." },
+      { q: "Which AI meeting notes software for financial advisors sends data into planning software?", a: "Zocks says it \"updates hundreds of fields in your planning tool\" after a client meeting or a new document, and Jump says it automates CRM and planning updates (both checked December 14, 2026 on each vendor's home page). Finmate lists CRM integrations (checked November 26, 2026) and says planning tools such as eMoney, MoneyGuidePro and RightCapital connect through PreciseFP (checked December 18, 2026). Ask each vendor which planning software it writes to, and which fields, before you buy." },
+      { q: "Is an AI meeting note taker SEC regulated?", a: "Your firm's existing recordkeeping rules apply to what a notetaker produces. For SEC-registered advisers, Rule 204-2(a)(7) requires keeping written communications sent that relate to advice given or proposed, generally for five years, so a sent AI-drafted recap of your recommendations is a record (checked December 14, 2026). For FINRA member firms (broker-dealers), Regulatory Notice 24-09 (June 27, 2024) says FINRA's rules are intended to be technology neutral and apply to generative AI as to any other tool. On December 10, 2026 the SEC proposed an off-channel communications safe harbor with IA recordkeeping changes (File No. S7-2026-42); it is a proposal, not a final rule, so current Rule 204-2 still applies. Decide with your CCO whether internal summaries and transcripts are kept too." },
+      { q: "How much do AI meeting notes tools cost?", a: "Published list prices checked December 17, 2026: Finmate Standard is $39/month billed annually, Zocks Essentials is $67/user/month billed annually, and Jump Meet is $100/advisor/month billed annually ($120 billed monthly). Higher Zocks plans cost more, and Jump add-ons are priced on top of Meet." },
+      { q: "How do I get a financial planning software quote?", a: "Three of the four planning tools on this page publish list prices, checked December 17, 2026: RightCapital starts at $149.95/advisor/month with an annual commitment for the first year, MoneyGuide is $2,000/advisor/year (or $175/month on an annual subscription), and Asset-Map Professional is $149/month or $1,699/year. eMoney lists no prices on its site, so ask its sales team for a quote." },
+      { q: "What are good financial planning and visualization tools?", a: "Asset-Map says it maps a client's financial life on one page (checked November 25, 2026), and we list it for discovery and review meetings. RightCapital says it helps you \"communicate plans clearly to clients\" (checked December 14, 2026), and eMoney says its client-facing tools show the impact of decisions (checked November 25, 2026). If you need deep cash-flow or estate modeling, pair Asset-Map with full planning software." },
+      { q: "What is the best free AI for financial planning?", a: "No free tool does planning work end to end. Claude has a free plan (checked December 15, 2026), useful for drafting letters and explaining concepts without client data. Jump, Zocks, Finmate and RightCapital offer free trials (checked December 17, 2026). Check your firm's policy before putting any client information into a free or consumer plan." },
+    ],
+    sources: [
+      { label: "Jump (checked December 14, 2026)", url: "https://jump.ai/" },
+      { label: "Zocks (checked November 26 and December 14, 2026)", url: "https://www.zocks.io/" },
+      { label: "Finmate on integrations (checked December 18, 2026)", url: "https://finmate.ai/llms.txt" },
+      { label: "RightCapital (checked November 25 and December 14, 2026)", url: "https://www.rightcapital.com/" },
+      { label: "Asset-Map (checked November 25, 2026)", url: "https://www.asset-map.com/" },
+      { label: "eMoney Advisor (checked November 25, 2026)", url: "https://emoneyadvisor.com/" },
+      { label: "17 CFR 275.204-2, SEC books and records rule (LII copy, checked December 14, 2026)", url: "https://www.law.cornell.edu/cfr/text/17/275.204-2" },
+      { label: "FINRA Regulatory Notice 24-09 (checked December 14, 2026)", url: "https://www.finra.org/rules-guidance/notices/24-09" },
+      { label: "SEC proposal, File No. S7-2026-42, proposed December 10, 2026 (checked December 18, 2026)", url: "https://www.sec.gov/rules-regulations/2026/12/s7-2026-42" },
     ],
   },
 ];

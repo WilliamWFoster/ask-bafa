@@ -1,4 +1,4 @@
-// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/types.ts at origin/main c8b6117, taken 2026-12-17.
+// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/types.ts at origin/main 9d3b557, taken 2026-12-19.
 // Do not edit. Re-run `npm run snapshot` to refresh.
 
 // Shape of an in-depth "best AI for ..." roundup.

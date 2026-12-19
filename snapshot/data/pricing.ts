@@ -1,4 +1,4 @@
-// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/pricing.ts at origin/main c8b6117, taken 2026-12-17.
+// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/pricing.ts at origin/main 9d3b557, taken 2026-12-19.
 // Do not edit. Re-run `npm run snapshot` to refresh.
 
 // Pricing and review notes per tool, captured from each vendor's own pricing page (source URL)
@@ -10,7 +10,7 @@
 export const PRICING_AS_OF = "2026-10-21";
 export const PRICING_AS_OF_LABEL = "October 21, 2026";
 
-export type Plan = { name: string; price: string; note?: string; source?: string };
+export type Plan = { name: string; price: string; note?: string; source?: string; maxPeople?: number };
 export type ToolExtra = {
   /** Date this entry was checked, when later than PRICING_AS_OF (ISO date + display label). */
   checked?: { iso: string; label: string };
@@ -384,7 +384,7 @@ export const extras: Record<string, ToolExtra> = {
   warrant: {
     checked: { iso: "2026-12-16", label: "December 16, 2026" }, model: "contact", startingAt: C, plans: [], source: "https://www.hellowarrant.com/",
     notes: [
-      "Warrant does not publish list prices, plan limits or contract terms; pricing depends on the modules and seats a firm needs (vendor email from Daisy Akinbo, November 20, 2026).",
+      "Warrant does not publish list prices, plan limits or contract terms; pricing depends on the modules and seats a firm needs (vendor email, November 20, 2026).",
       "https://www.hellowarrant.com/pricing and https://www.hellowarrant.com/plans returned not found on December 16, 2026. No dollar figures are published here.",
     ],
     highlights: [
@@ -469,9 +469,9 @@ export const extras: Record<string, ToolExtra> = {
     skipIf: "You only post to one or two accounts.",
   },
   descript: {
-    checked: { iso: "2026-12-07", label: "December 7, 2026" }, model: "published", startingAt: "Free; from $16/person/mo", fromMonthly: 16, free: "Free plan available.",
-    plans: [{ name: "Free", price: "$0", note: "60 media minutes/month" }, { name: "Hobbyist", price: "$16/person/month billed annually (or $24 monthly)", note: "10 media hours; 400 AI credits" }, { name: "Creator", price: "$24/person/month billed annually", note: "30 media hours; 800 AI credits; scale to 3" }, { name: "Business", price: "$50/person/month billed annually", note: "40 media hours; 1,500 AI credits; scale to 5" }, { name: "Enterprise", price: C }],
-    notes: ["Descript says annual billing saves up to 35% over monthly. Hobbyist/Creator/Business prices above are the annual rates shown on descript.com/pricing December 7, 2026."],
+    checked: { iso: "2026-12-18", label: "December 18, 2026" }, model: "published", startingAt: "Free; from $16/person/mo", fromMonthly: 16, free: "Free plan available.",
+    plans: [{ name: "Free", price: "$0", note: "60 media minutes/month" }, { name: "Hobbyist", price: "$16/person/month billed annually (or $24 monthly)", note: "one person only; 10 media hours; 400 AI credits", maxPeople: 1 }, { name: "Creator", price: "$24/person/month billed annually", note: "30 media hours; 800 AI credits; scale to 3", maxPeople: 3 }, { name: "Business", price: "$50/person/month billed annually", note: "40 media hours; 1,500 AI credits; scale to 5", maxPeople: 5 }, { name: "Enterprise", price: C }],
+    notes: ["Descript says annual billing saves up to 35% over monthly. Hobbyist/Creator/Business prices above are the annual rates shown on descript.com/pricing December 18, 2026."],
     source: "https://www.descript.com/pricing",
     highlights: ["Edit video and audio by editing the transcript", "Underlord AI co-editor, Studio Sound, filler-word removal and Create Clips", "SOC 2 Type II; Enterprise adds SSO/SCIM and AI training opt-out"],
     considerations: ["Annual billing saves up to 35%, per Descript", "Review AI voice and avatar features against your marketing policy", "Keep compliance-approved versions of published videos"],
