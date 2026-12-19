@@ -523,9 +523,10 @@ function onlySetupNamed(question: string, q: string, named: (typeof tools)[numbe
   };
   const rest = around(q)?.replace(EMPTY_IT, " $1 ");
   if (!rest || !/[a-z]/.test(rest) || toolsIn(rest).some((t) => named.includes(t)) || OWN_TOOLS.test(rest)) return false;
+  const original = around(question) ?? "";
+  if (named.length > 1 && /\bwhich (?:one|of|is|has)\b/.test(rest)) return NAME.test(original);
   if (!REFERS_BACK.test(rest)) return true;
   // "Is Fireflies certified, and does it train on our data": this "it" is Fireflies.
-  const original = around(question) ?? "";
   const name = original.search(new RegExp(String.raw`${NAME.source}|\b(?:[Ii]s|[Aa]re|[Dd]oes|[Dd]o|[Cc]an) (?!${NOT_A_NAME})\w`));
   return name >= 0 && name < original.toLowerCase().search(REFERS_BACK);
 }

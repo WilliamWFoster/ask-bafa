@@ -20,6 +20,7 @@ describe("answer: the setup tool does not stand in for one BAFA doesn't list", (
     "What's Fireflies' pricing? We use Redtail.",
     "We use Redtail. What does it cost to add Fireflies, is there a free plan?",
     "We use Mili. Is Fireflies SEC compliant?",
+    "We use Zocks and Jump. Which is cheaper, Fireflies or Calendly?",
     "we use redtail. does fireflies connect to calendly and what does it cost?",
   ])("says '%s' is not found", async (question) => {
     const result = await answer(question, { generate: neverCalled });
@@ -35,6 +36,8 @@ describe("answer: the setup tool does not stand in for one BAFA doesn't list", (
     ["Our CRM is Redtail. What does our CRM cost, is it free?", "pricing:redtail"],
     ["We use Finmate. Is it SOC 2 certified?", "tool:finmate"],
     ["I'm on Redtail, how much is it?", "pricing:redtail"],
+    ["We use Zocks and Finmate. Which one is SOC 2 certified?", "tool:finmate"],
+    ["We use Zocks and Jump. Which is cheaper?", "pricing:jump"],
   ])("still answers '%s'", async (question, id) => {
     expect(await priced(question)).toContain(id);
   });
