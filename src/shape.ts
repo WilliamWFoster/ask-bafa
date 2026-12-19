@@ -2,7 +2,14 @@
 import { toolHref } from "../snapshot/data/consolidation";
 
 export type Citation = { label: string; url: string };
-export type Proof = { quote: string; recordId: string; checked: string; url: string };
+export type Proof = {
+  quote: string;
+  recordId: string;
+  checked: string;
+  url: string;
+  /** Whose record this is, set when the reply covers more than one tool. Show it beside the quote, never inside it. */
+  tool?: string;
+};
 /** A follow-up button: its label, and the complete question it asks (single-turn, A2/L15). */
 export type FollowUp = { label: string; question: string };
 

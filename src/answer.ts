@@ -234,6 +234,13 @@ export type Opts = {
 
 export async function answer(question: string, opts: Opts = {}): Promise<Answer> {
   const result = readNames(question, { ...(await reply(question, opts)), links: [] as Citation[], disclosures: [] });
+  // Two tools' "Pro: $..." lines look alike, so each proof names its tool.
+  if (result.recordIds.filter((id) => id.startsWith("tool:")).length > 1) {
+    result.proof = result.proof.map((p) => {
+      const t = p.recordId.startsWith("roundup:") ? undefined : tools.find((t) => t.slug === p.recordId.split(":")[1]);
+      return t ? { ...p, tool: t.name } : p;
+    });
+  }
   // A ranking already quotes some of these beside the pick.
   result.disclosures = disclosuresFor(result.recordIds).filter((d) => !result.proof.some((p) => p.quote === d));
   const site = result.citations.filter((c) => c.url.startsWith(`${SITE}/`));

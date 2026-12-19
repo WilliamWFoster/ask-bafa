@@ -43,3 +43,20 @@ describe("answer: prices every tool in a comparison or a list (fix B, bug 5d)", 
     expect(await priced("How much is Zocks, for a team of 5?")).toEqual(["pricing:zocks"]);
   });
 });
+
+describe("answer: a proof line names its tool when the reply covers several (fix D)", () => {
+  const namesOf = async (question: string) => [...new Set((await answer(question)).proof.map((p) => `${p.recordId.split(":")[1]}=${p.tool}`))].sort();
+
+  it("names the tool beside the quote, and leaves the vendor's words alone", async () => {
+    expect(await namesOf("What do Klap and OpusClip cost?")).toEqual(["klap=Klap", "opus-clip=OpusClip"]);
+    expect((await answer("What do Klap and OpusClip cost?")).proof.every((p) => !/Klap|OpusClip/.test(p.quote))).toBe(true);
+  });
+
+  it("names the tool whose record mentions the other", async () => {
+    expect(await namesOf("Does Income Lab work with Redtail?")).toEqual(["income-lab=Income Lab"]);
+  });
+
+  it("adds no name when the reply covers one tool", async () => {
+    expect((await answer("What does Klap cost?")).proof.every((p) => p.tool === undefined)).toBe(true);
+  });
+});

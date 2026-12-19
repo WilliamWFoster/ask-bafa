@@ -10,7 +10,7 @@ if (!question) {
 
 const a = await answer(question);
 console.log(`\n${a.lead}\n`);
-for (const p of a.proof) console.log(`  "${p.quote}" (${p.recordId}, ${p.checked}, ${p.url})`);
+for (const p of a.proof) console.log(`  ${p.tool ? `${p.tool}: ` : ""}"${p.quote}" (${p.recordId}, ${p.checked}, ${p.url})`);
 for (const w of a.warnings) console.log(`  Note: ${w}`);
 for (const d of a.disclosures) console.log(`  ${d}`);
 console.log(`\nOn BAFA: ${a.links.map((l) => `${l.label} ${l.url}`).join(" | ")}`);
