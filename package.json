@@ -12,7 +12,8 @@
     "check": "npm run typecheck && npm test",
     "snapshot": "node scripts/snapshot.mjs",
     "eval:live": "tsx scripts/eval-live.ts",
-    "ask": "tsx scripts/ask.ts"
+    "ask": "tsx scripts/ask.ts",
+    "round": "tsx scripts/round.ts"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
