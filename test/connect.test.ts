@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { connect } from "../src/connect";
+import { connect, parseSetup, SETUP_OPTIONS } from "../src/connect";
 import { tools, toolBySlug } from "../snapshot/data/tools";
 
 // Checklist piece 4 (A2). Expected sentences are copied from the 2026-12-19 snapshot, not from the code.
@@ -137,5 +137,29 @@ describe("connect: can they talk to each other?", () => {
       expect(r.proof.length).toBeLessThanOrEqual(3);
       for (const p of r.proof) expect(p.url).toMatch(/^https:/);
     }
+  });
+});
+
+describe("the Your setup panel", () => {
+  it("lists every CRM, planning and portfolio tool by slug and name, A to Z", () => {
+    expect(SETUP_OPTIONS.crm).toContainEqual({ slug: "redtail", name: "Redtail CRM" });
+    expect(SETUP_OPTIONS.planning).toContainEqual({ slug: "emoney", name: "eMoney Advisor" });
+    expect(SETUP_OPTIONS.portfolio).toContainEqual({ slug: "orion", name: "Orion" });
+    expect(SETUP_OPTIONS.planning.map((o) => o.name)).toEqual([
+      "Asset-Map", "bQuest", "Conquest Planning", "DeepVest", "eMoney Advisor", "Healthspan Wealth", "Income Lab", "Kerdora", "MoneyGuide", "RightCapital",
+    ]);
+  });
+
+  it.each([
+    ["a full setup", { crm: "redtail", planning: "emoney", portfolio: "orion" }, { crm: "redtail", planning: "emoney", portfolio: "orion" }],
+    ["an unknown slug", { crm: "nope", planning: "emoney" }, { planning: "emoney" }],
+    ["a slug from the wrong category", { crm: "emoney", planning: "jump" }, {}],
+    ["extra keys and wrong types", { crm: ["redtail"], planning: 7, portfolio: null, note: "client data" }, {}],
+    ["a built-in property name", JSON.parse('{"crm":"constructor","__proto__":{"crm":"redtail"}}'), {}],
+    ["nothing", undefined, {}],
+    ["text", "redtail", {}],
+    ["null", null, {}],
+  ])("keeps only listed tools from untrusted input: %s", (_why, input, expected) => {
+    expect(parseSetup(input)).toEqual(expected);
   });
 });

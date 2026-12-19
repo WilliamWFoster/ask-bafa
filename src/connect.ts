@@ -4,7 +4,7 @@ import { asOfIso, asOfLabel, extraFor } from "../snapshot/data/pricing";
 import { site } from "../snapshot/config/site";
 import { SNAPSHOT } from "../snapshot/meta";
 import { daysOld } from "./freshness";
-import { ask, TALK, toolPage, type Answer, type Citation, type Proof } from "./shape";
+import { ask, TALK, toolPage, type Answer, type Citation, type Proof, type Setup } from "./shape";
 
 type Tool = (typeof tools)[number];
 type Reply = Omit<Answer, "links" | "recordIds" | "disclosures">;
@@ -144,4 +144,28 @@ export function connect(asked: Tool[], opts: { today?: Date } = {}): Reply | und
     costUsd: 0,
     latencyMs: performance.now() - start,
   };
+}
+
+const optionsFor = (category: string) =>
+  tools
+    .filter((t) => t.category === category)
+    .map(({ slug, name }) => ({ slug, name }))
+    .sort((a, b) => a.name.localeCompare(b.name, "en"));
+
+/** The three dropdown lists for the page, A to Z so the order favors no tool. */
+export const SETUP_OPTIONS: Record<keyof Setup, { slug: string; name: string }[]> = {
+  crm: optionsFor("crm"),
+  planning: optionsFor("financial-planning"),
+  portfolio: optionsFor("portfolio-analytics"),
+};
+
+/** Untrusted input to a Setup: anything that is not a listed slug in its own dropdown is dropped. */
+export function parseSetup(input: unknown): Setup {
+  const setup: Setup = {};
+  if (typeof input !== "object" || input === null) return setup;
+  for (const key of ["crm", "planning", "portfolio"] as const) {
+    const slug = Object.hasOwn(input, key) ? (input as Record<string, unknown>)[key] : undefined;
+    if (SETUP_OPTIONS[key].some((o) => o.slug === slug)) setup[key] = slug as string;
+  }
+  return setup;
 }
