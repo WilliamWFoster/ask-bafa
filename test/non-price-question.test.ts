@@ -49,21 +49,27 @@ describe("answer: which questions are price questions, code path", () => {
     "Does Zocks put anyone in charge of onboarding?",
     // Fifth review fix A (William, Dec 17, 2026: "Yes, all three"): "the cost of"/"a charge for"
     // also follows words that are not about the tool's price, so those phrasings stay "not found"
-    // (fail safe), the noun form included.
+    // (fail safe). Fresh review of piece 5, fix E: "the cost of <the tool>" itself is now caught below.
     "Does Zocks lower the cost of compliance?",
     "What is the cost of switching from Redtail to Zocks?",
     "Is there a charge for exporting data from Zocks?",
-    "What is the cost of Zocks?",
-    "Is there a charge for Zocks?",
     // Fifth review fix C (William, Dec 17, 2026: "Yes, all three"): a tool's name is removed only
     // as a whole word, so "Sofia" is not read as "SOFI" plus "a". Contrived; no real phrasing found.
     "What does SOFI Sofia cost?",
     // Sixth review fix 1 (William, Dec 17, 2026: "Yes, all three"): any word before "plan" is not
-    // filler, so a client's plan is not read as the tool's plan. "Pro plan" fails safe with them.
+    // filler, so a client's plan is not read as the tool's plan.
     "Does a 529 plan charge fees when held at Altruist?",
     "Will our plan cost more if we add Zocks?",
     "Does the retirement plan charge clients more with RightCapital?",
-    "What does Zocks's Pro plan cost?",
+    // Fix E: near misses for the new wordings.
+    "What does a 529 plan cost with Altruist?",
+    "What does Altruist's 529 plan cost?",
+    "What does RightCapital's retirement plan cost clients?",
+    "What is the cost of compliance with Zocks?",
+    "What is the cost of Zocks mistakes to my clients?",
+    "Does Jump cut the cost of Redtail data entry?",
+    "What are the advisory fees for Altruist clients?",
+    "Is there a charge for closing an account at Altruist?",
     // Sixth review fix 2 (William, Dec 17, 2026: "Yes, all three").
     "Can Zocks help small firms do it cost-effectively?",
     // Piece 3 routing eval set (William, Dec 17, 2026: "Yes, all 12", item 2): the 8 questions the
@@ -104,6 +110,14 @@ describe("answer: which questions are price questions, code path", () => {
     "How much is Zocks per month?",
     "How much is Zocks per user?",
     "Does Zocks charge monthly?",
+    // Fresh review of piece 5, fix E.
+    "What is the cost of Zocks?",
+    "What's the monthly cost of Zocks?",
+    "What are the fees for Zocks?",
+    "Is there a charge for Zocks?",
+    "What does Zocks's Pro plan cost?",
+    "What does the Zocks Essentials plan cost?",
+    "How much is Zocks's Professional tier?",
   ])(
     "quotes Zocks's plans for %s",
     async (question) => {
