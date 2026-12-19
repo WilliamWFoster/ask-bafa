@@ -124,3 +124,19 @@ describe("answer: no sentence is shown as checked before the event it reports (5
     }
   });
 });
+
+// Read-through: the price was answered and the security half was dropped without a word.
+describe("answer: 'secure' and 'safe for client data' are security questions", () => {
+  const ABOUT = "security certifications or data handling";
+
+  it.each(["Is Marloo secure?", "Is Zocks more secure than Jump, and what do they cost?", "How secure is Verlo?", "Is it safe to put client data in ChatGPT?", "Is my clients' information safe with Zocks?", "Is Zocks secure enough for an RIA?"])(
+    "answers '%s' from the record",
+    async (question) => {
+      expect((await answer(question)).lead).toContain(ABOUT);
+    },
+  );
+
+  it.each(["Is Zocks a secure bet for growth?", "Is Zocks a safe choice?", "Does Wealth.com have a secure vault?", "Can Jump help me secure new clients?"])("leaves '%s' alone", async (question) => {
+    expect((await answer(question)).lead).not.toContain(ABOUT);
+  });
+});

@@ -690,10 +690,13 @@ const WHO_APPROVES = String.raw`\bauto(?:matically)?[- ]?approved\b|\bapproved (
  * security comes first (item 9). `notAbout` strips "approv*" phrases that say nothing about the tool
  * waiting for a person before a sentence is tested (item 6).
  */
+/** "Is X secure", "how secure is X", "is it safe to put client data in X". Not "a secure bet" or "a safe choice". */
+const CLIENT_DATA = String.raw`(?:clients?|customers?|our|my)(?:['’]s?)? (?:\w+ )?(?:data|information|info)\b`;
+const ASKS_IF_SECURE = String.raw`\b(?:how|more|less|most) secure\b|\b(?:is|are) (?!there\b)[^?]{1,60}? secure(?=\s*(?:$|[?,.]|and\b|enough\b|for\b))|\bsafe\b[^?]*\b${CLIENT_DATA}|\b${CLIENT_DATA}[^?]*\bsafe\b`;
 const TIER1 = [
   {
     about: "security certifications or data handling",
-    question: new RegExp(String.raw`\b(?:soc ?2|iso ?27001|(?<!social )security|encrypt\w*|privacy|pipeda|gdpr|data residency|certifi\w*)\b|${TRAINS_ON_DATA.source}`),
+    question: new RegExp(String.raw`\b(?:soc ?2|iso ?27001|(?<!social )security|encrypt\w*|privacy|pipeda|gdpr|data residency|certifi\w*)\b|${ASKS_IF_SECURE}|${TRAINS_ON_DATA.source}`),
     sentence: new RegExp(String.raw`SOC ?2|ISO ?\d{5}|encrypt|PIPEDA|GDPR|data residency|zero[- ]data[- ]retention|${TRAINING_SENTENCE.source}`, "i"),
     first: /$^/,
     notAbout: /$^/,
