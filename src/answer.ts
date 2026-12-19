@@ -4,7 +4,9 @@ import { asOfIso, asOfLabel, extraFor } from "../snapshot/data/pricing";
 import { toolHref } from "../snapshot/data/consolidation";
 import { affiliateDisplayName, KOYFIN_SHORT_DISCLOSURE, liveAffiliateSlugs } from "../snapshot/data/relationships";
 import { costUsd } from "./prices";
-import { ask, CONTEXT_NEXT, SITE, TALK, toolPage, type Answer, type Citation, type FollowUp, type Proof, type Setup } from "./shape";
+import { ask, CONTEXT_NEXT, pageRecords, SITE, TALK, toolPage, type Answer, type Citation, type FollowUp, type Proof, type Reply, type Setup } from "./shape";
+import { parseSetup } from "./connect";
+import { categoryPage, rankingReply } from "./rankings";
 import { daysOld } from "./freshness";
 import { CATEGORY_WORDS, escapeRe, ownDate, sentencesOf } from "./text";
 import { SNAPSHOT } from "../snapshot/meta";
@@ -73,8 +75,6 @@ const NEEDS_CONTEXT = {
   citations: [TALK],
   recordIds: [],
 } as const satisfies Partial<Answer>;
-/** A link to a tool's page is written from its tool record, so that record was used. */
-const pageRecords = (ts: { slug: string }[]) => ts.map((t) => `tool:${t.slug}`);
 const costNext = (ts: { name: string }[]) => ts.slice(0, 2).map((t) => ask(`What does ${t.name} cost?`));
 const INVESTMENT_ADVICE = /\bstocks?\b/;
 /**
@@ -217,9 +217,6 @@ function disclosuresFor(recordIds: string[]) {
   ];
 }
 
-/** What each reply builder returns; answer() adds the rest. */
-type Reply = Omit<Answer, "links" | "disclosures">;
-
 export type Opts = {
   generate?: Generate;
   today?: Date;
@@ -273,6 +270,14 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
   }
 
   const named = findTools(q);
+  const setup = parseSetup(opts.setup);
+  if (named.length === 0) {
+    // L2 before L7: "compliance software" is a category, but any other compliance word gets the fixed sentence.
+    const rest = CATEGORY_WORDS.compliance.reduce((s, w) => s.replace(w, " "), q);
+    if (COMPLIANCE.test(rest) || ALLOWED.test(rest)) return complianceNoTool(start);
+    const ranking = rankingReply(question, { setup, today: opts.today });
+    if (ranking) return ranking;
+  }
   // L9: no tool and no category word: the A3 template, with no model call.
   if (named.length === 0 && !namesCategory(q)) {
     return { ...NEEDS_CONTEXT, path: "A", costUsd: 0, latencyMs: performance.now() - start };
@@ -287,7 +292,7 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
       proof: [],
       warnings: [],
       next: CONTEXT_NEXT,
-      citations: [TALK],
+      citations: [categoryPage(q) ?? [], TALK].flat(),
       recordIds: [],
       path: "A",
       costUsd: 0,
@@ -577,6 +582,24 @@ const COMPLIANCE = /\b(?:compliant|compliance|sec|finra|reg s-p|(?<!auto[- ]?)ap
 // Review fix 3 (William, Dec 17, 2026): the quote is BAFA's record, not the vendor's words (item 4).
 const COMPLIANCE_LEAD = "Whether a tool is compliant for your firm is your compliance officer's call. BAFA can't make it.";
 const CHECKLIST: Citation = { label: "BAFA's AI tool due-diligence checklist", url: `${SITE}/ai-tool-checklist/` };
+
+/** L2 with no tool named: the fixed sentence and the checklist, and no ranking that could read as a claim. */
+function complianceNoTool(start: number): Reply {
+  const lead = `${COMPLIANCE_LEAD} Name a tool and I'll quote what BAFA's record of it says.`;
+  return {
+    kind: "not found",
+    lead,
+    text: `${lead} You can also talk it through on a free call:`,
+    proof: [],
+    warnings: [],
+    next: CONTEXT_NEXT,
+    citations: [CHECKLIST, TALK],
+    recordIds: [],
+    path: "A",
+    costUsd: 0,
+    latencyMs: performance.now() - start,
+  };
+}
 
 /** Quotes for each topic in order, up to three, for `asked` (the question without tool names); `compliance` adds the L2 template and checklist link. */
 function quoteSearch(tool: (typeof tools)[number], topics: (typeof TIER1)[number][], asked: string, start: number, compliance = false): Reply {

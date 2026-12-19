@@ -3,10 +3,8 @@ import { roundupBySlug, roundupForCategory, roundupHref, type Roundup } from "..
 import { categoryBySlug } from "../snapshot/data/categories";
 import { toolBySlug } from "../snapshot/data/tools";
 import { list, mentions, priceAge, pricesBacked, sourceOf } from "./connect";
-import { ask, CONTEXT_NEXT, SITE, TALK, toolPage, type Answer, type Citation, type Proof, type Setup } from "./shape";
+import { ask, CONTEXT_NEXT, pageRecords, SITE, TALK, toolPage, type Citation, type Proof, type Reply, type Setup } from "./shape";
 import { CATEGORY_WORDS, sentencesOf } from "./text";
-
-type Reply = Omit<Answer, "links" | "recordIds" | "disclosures">;
 
 /** How many published picks a reply quotes. William has not confirmed 3 yet. */
 export const PICKS_SHOWN = 3;
@@ -62,6 +60,13 @@ function topicOf(q: string): { category: string } | { roundup: string } | undefi
   const general = GENERAL.find(([, re]) => re.test(q));
   return general && { roundup: general[0] };
 }
+
+/** The BAFA page for the category a question names. */
+export function categoryPage(question: string): Citation | undefined {
+  const topic = topicOf(question.toLowerCase());
+  return topic && "category" in topic ? pageOfCategory(topic.category) : undefined;
+}
+const pageOfCategory = (slug: string): Citation => ({ label: `${categoryBySlug[slug].name} on Best AI for Advisors`, url: `${SITE}/best/${slug}/` });
 
 /** The site's markdown as a reader sees it: "[text](url)" is its text, "[[slug]]" the tool's name. */
 const plain = (s: string) => s.replace(/\[\[([^\]]+)\]\]/g, (_, slug) => toolBySlug[slug]?.name ?? slug).replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
@@ -127,6 +132,8 @@ export function rankingReply(question: string, opts: { setup?: Setup; today?: Da
     warnings,
     next: picks.slice(0, 3).map((p) => ask(`What does ${p.t.name} cost?`)),
     citations: citations.filter((c, i) => citations.findIndex((o) => o.url === c.url) === i),
+    // Each pick's name comes from its tool record, so its disclosures (L6) apply.
+    recordIds: [...new Set([`roundup:${r.slug}`, ...pageRecords(picks.map((p) => p.t)), ...shown.flatMap((s) => s.setupLines.map((l) => l.recordId))])],
     path: "A",
     costUsd: 0,
     latencyMs: performance.now() - start,
@@ -137,7 +144,7 @@ export function rankingReply(question: string, opts: { setup?: Setup; today?: Da
 function noRanking(category: string, free: boolean, start: number): Reply {
   const closest = free ? CLOSEST_FREE : CLOSEST[category];
   const r = closest && roundupBySlug[closest.roundup];
-  const { short, name } = categoryBySlug[category];
+  const { short } = categoryBySlug[category];
   const lead = `BAFA hasn't published a ranking for ${free ? "free " : ""}${short}.${r ? ` The closest one it has is "${r.title}".` : ""}`;
   return {
     kind: "not found",
@@ -146,7 +153,8 @@ function noRanking(category: string, free: boolean, start: number): Reply {
     proof: [],
     warnings: [],
     next: closest ? [ask(closest.question), ...CONTEXT_NEXT] : CONTEXT_NEXT,
-    citations: [...(r ? [pageOf(r)] : []), ...(free ? [] : [{ label: `${name} on Best AI for Advisors`, url: `${SITE}/best/${category}/` }]), TALK],
+    citations: [...(r ? [pageOf(r)] : []), ...(free ? [] : [pageOfCategory(category)]), TALK],
+    recordIds: r ? [`roundup:${r.slug}`] : [],
     path: "A",
     costUsd: 0,
     latencyMs: performance.now() - start,

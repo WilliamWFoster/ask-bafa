@@ -4,11 +4,10 @@ import { asOfIso, asOfLabel, extraFor } from "../snapshot/data/pricing";
 import { site } from "../snapshot/config/site";
 import { SNAPSHOT } from "../snapshot/meta";
 import { daysOld } from "./freshness";
-import { ask, TALK, toolPage, type Answer, type Citation, type Proof, type Setup } from "./shape";
+import { ask, pageRecords, TALK, toolPage, type Citation, type Proof, type Reply, type Setup } from "./shape";
 import { DATE, escapeRe, ownDate, sentencesOf } from "./text";
 
 type Tool = (typeof tools)[number];
-type Reply = Omit<Answer, "links" | "recordIds" | "disclosures">;
 
 const QUOTES_PER_PAIR = 3;
 
@@ -135,6 +134,7 @@ export function connect(asked: Tool[], opts: { today?: Date } = {}): Reply | und
     warnings,
     next: ts.map((t) => ask(`What does ${t.name} cost?`)),
     citations: citations.filter((c, i) => citations.findIndex((o) => o.url === c.url) === i),
+    recordIds: [...new Set([...pageRecords(ts), ...proof.map((p) => p.recordId)])],
     path: "A",
     costUsd: 0,
     latencyMs: performance.now() - start,

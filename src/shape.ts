@@ -43,9 +43,14 @@ export type Answer = {
   latencyMs: number;
 };
 
+/** What each reply builder returns; answer() adds the rest. */
+export type Reply = Omit<Answer, "links" | "disclosures">;
+
 /** A2: the "Your setup" panel, one tool slug per dropdown. A missing key is "Not listed / none". */
 export type Setup = { crm?: string; planning?: string; portfolio?: string };
 
+/** A link to a tool's page is written from its tool record, so that record was used. */
+export const pageRecords = (ts: { slug: string }[]): string[] => ts.map((t) => `tool:${t.slug}`);
 export const SITE = "https://bestaiforadvisors.com";
 export const TALK: Citation = { label: "Talk with Best AI for Advisors (free call)", url: `${SITE}/talk/` };
 export const ask = (question: string): FollowUp => ({ label: question, question });
