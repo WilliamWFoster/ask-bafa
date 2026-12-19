@@ -31,6 +31,12 @@ describe("answer: a price belongs to the tool it is said about (L14)", () => {
     ["a correct comparison in two sentences", "Zocks starts at $67/user/month billed annually or $80 monthly. Jump starts at $100, or $120 billed monthly."],
     ["a correct price beside the other tool's name", "Unlike Jump, Zocks starts at $67."],
     ["correct prices in brackets", "Zocks ($67) and Jump ($100) both write notes."],
+    // Third review item 7: a price written without "$" still counts.
+    ["dollars spelled out", "Zocks is 90 dollars; Jump is 40 dollars."],
+    ["US dollars", "Zocks is 90 US dollars and Jump is USD 40."],
+    ["a number per month", "Zocks is 90 per month and Jump is 40 a month."],
+    ["a number per user", "Zocks is 90/user and Jump is 40 per advisor."],
+    ["a space after the sign", "Zocks is $ 90."],
     ["a correct price when only one of the two tools is named", "Zocks writes notes. It starts at $67."],
   ])("blocks %s", async (_name, text) => {
     expect((await compare(text)).blocked).toBe(true);
@@ -39,7 +45,7 @@ describe("answer: a price belongs to the tool it is said about (L14)", () => {
   describe("when the question names one tool", () => {
     const one = (text: string, recordIds = ["pricing:zocks"]) => ask("Is Zocks right for a small firm?", text, recordIds);
 
-    it.each(["It starts at $67.", "Zocks starts at $67/user/month billed annually or $80 monthly."])("lets its own price through: %s", async (text) => {
+    it.each(["It starts at $67.", "Zocks starts at $67/user/month billed annually or $80 monthly.", "It starts at 67 dollars, or 80 a month.", "It holds 30 meetings per month."])("lets its own price through: %s", async (text) => {
       const result = await one(text);
 
       expect(result.blocked).toBeUndefined();
@@ -50,6 +56,9 @@ describe("answer: a price belongs to the tool it is said about (L14)", () => {
       ["a price its record lacks", "It starts at $100."],
       ["any price once the answer names another tool", "Zocks starts at $67, unlike Jump."],
       ["a price for a tool the question never named", "Jump starts at $100."],
+      ["a price beside another tool's short name", "It starts at $67, same as Salesforce."],
+      ["a wrong price in dollars", "It starts at 90 dollars."],
+      ["a wrong price per month", "It starts at 90 per user per month."],
     ])("blocks %s", async (_name, text) => {
       expect((await one(text)).blocked).toBe(true);
     });
@@ -57,6 +66,11 @@ describe("answer: a price belongs to the tool it is said about (L14)", () => {
     it("blocks its price when its pricing record is not cited", async () => {
       expect((await one("It starts at $67.", ["tool:zocks"])).blocked).toBe(true);
     });
+  });
+
+  it("reads a tool's short name in the answer and in the cited record alike", async () => {
+    expect((await ask("Is Zocks right for a small firm?", "Zocks was once called Riskalyze.", ["tool:zocks"])).blocked).toBe(true);
+    expect((await ask("Is Income Lab right for a small firm?", "Income Lab lists CRM sync with Salesforce.", ["tool:income-lab"])).blocked).toBeUndefined();
   });
 
   it("blocks every price when the question names no tool, only a setup", async () => {

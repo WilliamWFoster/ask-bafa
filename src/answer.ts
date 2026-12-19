@@ -531,12 +531,12 @@ async function modelReply(question: string, named: (typeof tools)[number][], abo
         };
       }
       // L13: a "$" price quoted from a cited pricing record checked more than 90 days ago may have changed.
-      const quoted = new Set(parsed.answer.match(PRICE) ?? []);
+      const quoted = new Set(pricesIn(parsed.answer));
       const stale = cited
         .filter((r) => r.id.startsWith("pricing:"))
         .map((r) => r.id.slice("pricing:".length))
         .filter((slug) => daysOld(asOfIso(slug), opts.today ?? new Date()) > 90)
-        .filter((slug) => (JSON.stringify(extraFor(slug)).match(PRICE) ?? []).some((p) => quoted.has(p)))
+        .filter((slug) => pricesIn(JSON.stringify(extraFor(slug))).some((p) => quoted.has(p)))
         .map((slug) => `Price checked ${asOfLabel(slug)}; it may have changed.`);
       // A1 part 2 and L13: the plan line behind each quoted price, with its record's check date.
       const proof = cited
@@ -545,7 +545,7 @@ async function modelReply(question: string, named: (typeof tools)[number][], abo
           const slug = r.id.slice("pricing:".length);
           const x = extraFor(slug);
           return (x?.plans ?? [])
-            .filter((p) => (p.price.match(PRICE) ?? []).some((price) => quoted.has(price)))
+            .filter((p) => pricesIn(p.price).some((price) => quoted.has(price)))
             .map((p) => ({ quote: `${p.name}: ${p.price}`, recordId: r.id, checked: asOfLabel(slug), url: p.source ?? x!.source }));
         });
       return {
@@ -817,6 +817,21 @@ function quoteSearch(tool: (typeof tools)[number], topics: (typeof TIER1)[number
 /** A size word is part of the figure, so "$67 million" is never read as a "$67" price. */
 const PRICE = /\$\d+(?:,\d{3})*(?:\.\d+)?(?:[\s-]?(?:k|m|mm|b|bn|t|thousand|million|billion|trillion)\b)?/gi;
 
+const BARE_NUMBER = String.raw`(?<![\d$£€.,])(\d[\d,]*(?:\.\d+)?)`;
+/**
+ * "90 dollars", "USD 90", "$ 90", "90 per month" and "90/user" are prices too.
+ * shortcut: a number in words ("ninety dollars") is missed, add it if a model writes one.
+ */
+const BARE_PRICE = new RegExp(
+  [
+    String.raw`(?:\busd|\$) ?${BARE_NUMBER}`,
+    String.raw`${BARE_NUMBER}(?=[\s-]?(?:(?:us )?(?:dollars?|bucks)|usd)\b|\s?(?:\/|(?:per|an?|each|every) )\s?(?:month|mo|year|yr|user|seat|advis[eo]r|person|licen[cs]e|household|client)\b|\s(?:monthly|annually|yearly)\b)`,
+  ].join("|"),
+  "g",
+);
+/** Every price in `text`, each written like "$67". */
+const pricesIn = (text: string): string[] => text.toLowerCase().replace(BARE_PRICE, (_, after, before) => `$${after ?? before}`).match(PRICE) ?? [];
+
 /** Every tool named in `text`, a longer name read once ("Wealthbox AI Notetaker" is not also "Wealthbox"). */
 function toolsIn(text: string) {
   let rest = text.toLowerCase();
@@ -832,10 +847,10 @@ function toolsIn(text: string) {
  * is in that tool's cited pricing record. Reading which tool a sentence means let wrong prices through.
  */
 function pricesBacked(cited: { id: string }[], answerText: string, asked: { slug: string }[]) {
-  const prices = answerText.toLowerCase().match(PRICE) ?? [];
+  const prices = pricesIn(answerText);
   if (prices.length === 0) return true;
   if (asked.length !== 1 || toolsIn(answerText).some((t) => t.slug !== asked[0].slug)) return false;
-  const inRecord: string[] = JSON.stringify(cited.find((r) => r.id === `pricing:${asked[0].slug}`) ?? "").toLowerCase().match(PRICE) ?? [];
+  const inRecord = pricesIn(JSON.stringify(cited.find((r) => r.id === `pricing:${asked[0].slug}`) ?? ""));
   return prices.every((p) => inRecord.includes(p));
 }
 
@@ -850,8 +865,10 @@ function referralOf(url: string) {
  * and every price is backed by its own tool's record. Its limits are listed once, in
  * docs/ENGINEERING.md (Hard rule).
  */
-function backedBy(cited: { id: string }[], answerText: string, asked: { slug: string }[]) {
-  const citedText = JSON.stringify(cited).toLowerCase();
+function backedBy(cited: { id: string }[], written: string, asked: { slug: string }[]) {
+  // "Salesforce" is the tool, in the answer and in a record alike.
+  const answerText = withFullNames(written).question;
+  const citedText = withFullNames(JSON.stringify(cited)).question.toLowerCase();
   const allowed = new Set([...cited.map((r) => r.id.split(":")[1]), ...findTools(citedText).map((t) => t.slug)]);
   return (
     // L2 item 8: these words only inside a quoted sentence, never in Ask BAFA's own words.
@@ -859,7 +876,7 @@ function backedBy(cited: { id: string }[], answerText: string, asked: { slug: st
     findTools(answerText.toLowerCase(), false).every((t) => allowed.has(t.slug)) &&
     pricesBacked(cited, answerText, asked) &&
     // L6: never an affiliate URL, even one the asker pasted into the question.
-    !liveAffiliateSlugs().some((slug) => answerText.toLowerCase().includes(referralOf(site.affiliateLinks[slug])))
+    !liveAffiliateSlugs().some((slug) => written.toLowerCase().includes(referralOf(site.affiliateLinks[slug])))
   );
 }
 
