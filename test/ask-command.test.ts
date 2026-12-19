@@ -16,4 +16,10 @@ describe("npm run ask", () => {
     expect(out).toContain("What is Zocks best for?");
     expect(out).toContain("path A, $0");
   });
+
+  it("prints the site's disclosures (L6)", () => {
+    const out = execFileSync(process.execPath, ["--import", "tsx", "scripts/ask.ts", "What does Koyfin cost?"], { encoding: "utf8" });
+
+    expect(out).toContain("Disclosure: Koyfin gave our founder");
+  });
 });

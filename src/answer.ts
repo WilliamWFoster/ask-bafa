@@ -228,7 +228,8 @@ export type Opts = {
 
 export async function answer(question: string, opts: Opts = {}): Promise<Answer> {
   const result = readNames(question, { ...(await reply(question, opts)), links: [] as Citation[], disclosures: [] });
-  result.disclosures = disclosuresFor(result.recordIds);
+  // A ranking already quotes some of these beside the pick.
+  result.disclosures = disclosuresFor(result.recordIds).filter((d) => !result.proof.some((p) => p.quote === d));
   const site = result.citations.filter((c) => c.url.startsWith(`${SITE}/`));
   const talk = site.find((c) => c.url === TALK.url);
   const pages = site.filter((c) => c !== talk);

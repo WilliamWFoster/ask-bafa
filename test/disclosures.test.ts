@@ -32,6 +32,16 @@ describe("answer: disclosures (L6)", () => {
     expect(result.disclosures).toEqual([KOYFIN_SHORT_DISCLOSURE]);
   });
 
+  it("shows a disclosure once when the ranking already quotes it", async () => {
+    const result = await answer("Best tool for investment research?");
+
+    expect(JSON.stringify([result.proof, result.disclosures]).split("Koyfin gave our founder").length - 1).toBe(1);
+  });
+
+  it("shows a disclosure for a ranked pick that the ranking does not quote", async () => {
+    expect((await answer("Top social media tools for advisors")).disclosures).toEqual([commission("OpusClip")]);
+  });
+
   it("shows none for a tool without one, or when no tool is cited", async () => {
     expect((await answer("What does Zocks cost?")).disclosures).toEqual([]);
     expect((await answer("What should I focus on this year?")).disclosures).toEqual([]);
