@@ -75,11 +75,27 @@ describe("rankingReply: BAFA's published order, quoted", () => {
     "Which notetaker needs my approval before it writes?",
     "Best notetaker without a bot?",
     "Which CRMs are the least reliable?",
+    // Fourth review item 1: a fact about tools, which the published order would answer with a list of offenders.
+    "Which notetaker has had a data breach?",
+    "Which notetakers sell client data?",
+    "Which CRM has the most complaints?",
+    "What are the top CRM complaints?",
+    "Any CRMs that got sued?",
+    "Which CRM is best known for outages?",
+    "Which CRM has the best reviews?",
+    "What CRM do most advisors leave?",
+    "Which notetaker suggests trades?",
+    "Is there a CRM that lost client records?",
+    "Which CRMs would you not recommend?",
+    "Which CRM should I consider risky?",
   ])("does not answer with a ranking: %s", (question) => {
     expect(rankingReply(question, { today })).toBeUndefined();
   });
 
-  it.each(["We don't have a CRM. Which one is best?", "I don't know which notetaker to pick", "What is the best planning software for Social Security?"])("still answers '%s' with the ranking", (question) => {
+  it.each(["We don't have a CRM. Which one is best?", "I don't know which notetaker to pick", "What is the best planning software for Social Security?",
+    "Which CRM is best for a small firm?", "Which CRM works with my notetaker?", "Any notetaker for a solo advisor?", "We need a CRM for our firm", "We're a 5-person RIA. What notetaker should we get?",
+    "What CRMs do you cover?", "Any recommendations for a CRM?", "Can you suggest a notetaker?", "What's a good CRM for a growing firm?", "Best notetaker that works with our CRM?", "What are the top 3 CRMs?",
+    "What's the best AI meeting notetaker for financial advisors?", "What's the top-rated CRM out there?", "Best CRM with AI?", "Which CRM should I switch to?"])("still answers '%s' with the ranking", (question) => {
     expect(rank(question).kind).toBe("answer");
   });
 

@@ -30,22 +30,42 @@ const CLOSEST: Record<string, { roundup: string; question: string }> = {
 };
 const CLOSEST_FREE = { roundup: "free-ai-tools", question: "What are the best free AI tools?" };
 
-// Like price questions in answer.ts: a list of phrasings that count, so a missed one fails safe.
-const THING = String.raw`(?:tools?|software|crms?|apps?|notetakers?|platforms?|ai)\b`;
-const ASKS_FOR_PICKS = new RegExp(
+// Like price questions in answer.ts: a list of phrasings that count, so a missed one fails safe. "Which CRM had a data breach?"
+// asks for a fact, and the published order would read as a list of offenders. "#" stands for the kind of tool asked about.
+const THING = /\b(?:ai|tools?|software|apps?|platforms?|systems?)\b/;
+const KIND = new RegExp([...TOPICS.map(([, re]) => re.source), `(?<![a-z0-9])(?:${Object.values(CATEGORY_WORDS).flat().join("|")})s?(?![a-z0-9])`, THING.source].join("|"), "g");
+const FIRM = String.raw`(?:rias?|firms?|practices?|advis[eo]rs?|teams?|offices?|planners?|business(?:es)?|me|us)\b`;
+/** A plain need: who it is for, what it must work with, or the everyday job it does. */
+const NEED = new RegExp(
   [
-    String.raw`\b(?:best|top|recommend\w*|rank\w*|suggest\w*|which|any)\b|\bgood ${THING}`,
-    String.raw`\bshould (?:i|we|an?(?: \S+){1,3}) (?:use|buy|pick|choose|get|try|start with|consider)\b`,
-    String.raw`\bwhat (?!(?:do|does|did|is an?|can)\b)(?:\S+ ){0,2}${THING}`,
-    String.raw`\bthere an? (?:\S+ ){0,2}${THING}`,
+    String.raw`\b(?:for|at) (?:[\w'’-]+ ){0,4}?${FIRM}`,
+    String.raw`\b(?:we|i)(?:['’](?:re|m)| are| am) (?:an? )?(?:[\w-]+ ){0,3}?${FIRM}`,
+    String.raw`\b(?:that |which |to |can )*(?:works?|integrates?|connects?|syncs?) with (?:my|our) (?:[\w-]+ )?(?:#|setup|stack)`,
+    String.raw`\b(?:that |which |to |can )*(?:writes?|drafts?|takes?|reads?|makes?|creates?) (?:my |our |client |meeting )*(?:#|notes|emails|returns|posts)`,
+  ].join("|"),
+  "g",
+);
+const ENDS = String.raw`(?=\s*(?:[?.!,;:]|$|(?:for|to|in|on|and|or|if|when|right|now|today|available|out there|options?|picks?)\b|with #))`;
+const ADJECTIVE = String.raw`(?:free|paid|overall|all-in-one|simple|easy|easiest|new|modern|good|great|meeting|client|advisor|advisory|financial|small|firm|rias?|\d+)`;
+const PICKS = new RegExp(
+  [
+    String.raw`\b(?:best|top|good)(?:-rated)?(?: ${ADJECTIVE}| #)* #${ENDS}`,
+    String.raw`\bbest(?: (?:one|option|choice|pick))?${ENDS}`,
+    String.raw`\byou (?:recommend|suggest)\b|^\s*(?:recommend|suggest)\b|\brecommended #|\b(?:recommendations?|suggestions?)\b`,
+    String.raw`\bshould (?:i|we|an?(?: \S+){1,3}) (?:use|buy|pick|choose|get|try|start with|switch to|consider${ENDS})(?!\w)`,
+    String.raw`\b(?:which|what) (?:\S+ )?(?:#|one) to (?:use|buy|pick|choose|get|try|start with)\b`,
   ].join("|"),
 );
-/** "CRM for a small RIA": a topic with no other question in it. */
-const OTHER_QUESTION = /\b(?:how|why|when|where|who|what|do|does|did|can|could|is|are|will|would|should|my|our)\b/;
+/** What is left of "Any notetaker for a small firm?" once its topic and need are out. */
+const FILLER = /\b(?:which|what|any|an?|the|is|are|there|do|you|have|cover|list|some|options?|picks?|choices|out|hi|please|i|we|need|want|looking|for|and|or|['’](?:s|re|m)|meeting|client|advisor|financial|small|free|new)\b|#|[^a-z0-9]/g;
+const asksForPicks = (q: string) => {
+  const plain = q.replace(KIND, "#").replace(/#(?:[\s-]*#)+/g, "#").replace(NEED, " ");
+  return PICKS.test(plain) || plain.replace(FILLER, "") === "";
+};
 const COST = /\bcosts?\b|\bhow much\b|\bpric(?:e|es|ed|ing)\b|\bcheap|\bexpensive\b|\baffordabl|\bfree trials?\b|\$\d/;
 const BEST = /\b(?:best|top|recommend\w*)\b(?! (?:prices?|deals?|value)\b)/;
-/** The published order says nothing about these, so it would read as a claim about the picks, or as the list to avoid (L2, L18). */
-const NOT_RANKED = /\b(?:compliant|compl(?:y|ies)|appro\w+|allowed|certified|soc ?2|iso ?27001|gdpr|hipaa|(?<!social )secur\w+|safe\w*|encrypt\w*|privacy|private|protect\w*|trustworthy|train(?:s|ed|ing)? (?:\w+ ){0,3}(?:on|ai|data|models?)|avoid|worst|worse|bad|least|skip|not|cannot|no|never|without)\b|n['’]t\b/;
+/** "Best SOC 2 certified CRM": the published order says nothing about these, so it would read as a claim about the picks (L2, L18). */
+const NOT_RANKED = /\b(?:compliant|compl(?:y|ies)|appro\w+|allowed|certified|soc ?2|iso ?27001|gdpr|hipaa|(?<!social )secur\w+|safe\w*|encrypt\w*|privacy|private|protect\w*|trustworthy|train(?:s|ed|ing)? (?:\w+ ){0,3}(?:on|ai|data|models?)|avoid\w*|against|not|no|never|without)\b|n['’]t\b/;
 /** "We don't have a CRM" is about the asker, not the tool. */
 const ASKER_NEGATION = /\b(?:i|we) (?:(?:do|have|are|can|am|did) ?not?|(?:do|have|are|ca|did)n['’]t)\b/g;
 
@@ -86,7 +106,7 @@ export function rankingReply(question: string, opts: { setup?: Setup; today?: Da
   const asksCost = COST.test(q);
   const topic = topicOf(q);
   if (!topic || NOT_RANKED.test(q.replace(ASKER_NEGATION, " ")) || (asksCost && !BEST.test(q))) return undefined;
-  if (!ASKS_FOR_PICKS.test(q) && OTHER_QUESTION.test(q)) return undefined;
+  if (!asksForPicks(q)) return undefined;
 
   const r = "category" in topic ? roundupForCategory(topic.category) : roundupBySlug[topic.roundup];
   if ("category" in topic && (!r || FREE.test(q))) return noRanking(topic.category, FREE.test(q), start);
