@@ -55,6 +55,13 @@ describe("anthropicGenerate: the real adapter", () => {
     expect(result.costUsd).toBeGreaterThan(0);
   });
 
+  // L12: the log stores the model the API reports and flags a mismatch with the pinned ID.
+  it("returns the model the API reports, not the one asked for", async () => {
+    const reply = await anthropicGenerate(clientReturning({ ...refusal, model: "claude-haiku-5-5-other" }))({ system: "s", user: "u" });
+
+    expect(reply.model).toBe("claude-haiku-5-5-other");
+  });
+
   // Settings from S2: model, effort low set explicitly (the model default is medium),
   // a reply limit of about 1,000 tokens, and structured output with the reply schema.
   it("asks claude-haiku-5-5 at effort low for a structured reply of up to 1,000 tokens", async () => {

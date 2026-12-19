@@ -25,6 +25,6 @@ export function anthropicGenerate(client: MessagesClient): Generate {
       message.stop_reason === "refusal"
         ? ""
         : message.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
-    return { text, inputTokens: message.usage.input_tokens, outputTokens: message.usage.output_tokens };
+    return { text, inputTokens: message.usage.input_tokens, outputTokens: message.usage.output_tokens, model: message.model };
   };
 }
