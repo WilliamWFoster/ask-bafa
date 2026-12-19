@@ -38,10 +38,10 @@ describe("answer: Tier 1 questions about two tools", () => {
   });
 
   it.each([
-    // The second tool is only what the first one works on.
-    ["Does Jump need my approval before it updates Redtail?", ["tool:jump"]],
-    ["Does Jump ask for approval before writing notes to Redtail and Wealthbox?", ["tool:jump"]],
-    ["Is Zocks encrypted inside Redtail?", ["tool:zocks"]],
+    // Every tool named, rather than guessing which one is only what the other works on.
+    ["Does Jump need my approval before it updates Redtail?", ["tool:jump", "tool:redtail"]],
+    ["Does Jump ask for approval before writing notes to Redtail and Wealthbox?", ["tool:jump", "tool:redtail", "tool:wealthbox"]],
+    ["Is Zocks encrypted inside Redtail?", ["tool:zocks", "tool:redtail"]],
     ["We use Redtail CRM. Is Marloo SOC 2 certified?", ["tool:marloo"]],
     ["Is Wealthbox AI Notetaker SOC 2 certified?", ["tool:wealthbox-ai-notetaker"]],
     ["Who has better security, Zocks or Jump?", ["tool:zocks", "tool:jump"]],

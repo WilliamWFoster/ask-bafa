@@ -126,12 +126,12 @@ const IS_FREE = /\b(?:is|are) ((?:(?!\b(?:is|are)\b).){1,80}?) (?:really |actual
 const SUBJECT_FILLER = new RegExp(
   String.raw`^(?:\s|['’]s\b|\b(?:and|or|it|they|the|a|an|each|both|plans?|tiers?|also|still|currently|now|subscriptions?|licen[cs]es?|seats?|users?|per|month(?:ly)?|year(?:ly)?|annually)\b)*$`,
 );
-/** What each "does X cost" or "how much is X" in the question is about: tool names, or "it"/"they". */
-function priceSubjects(q: string, named: { name: string; slug: string }[]): string[] {
+/** What each "does X cost" or "how much is X" in the question is about (tool names, or "it"/"they"), and the phrase itself. */
+function priceSubjects(q: string, named: { name: string; slug: string }[]): { said: string; phrase: string }[] {
   // "Zocks, Jump and Wealthbox" is one subject: a comma right before a tool's name continues the list.
   const names = named.flatMap((t) => [t.name.toLowerCase(), t.slug, t.slug.replace(/-/g, " ")]).map(escapeRe);
   const flat = names.length > 0 ? q.replace(new RegExp(String.raw`,\s*(?=(?:and |or )?(?:${names.join("|")})(?![a-z0-9]))`, "g"), " and ") : q;
-  return [ASKED_VERB, HOW_MUCH, COST_OF, TOOL_COSTS, IS_FREE].flatMap((re) => [...flat.matchAll(re)]).map((m) => m[1]).filter((said) => {
+  return [ASKED_VERB, HOW_MUCH, COST_OF, TOOL_COSTS, IS_FREE].flatMap((re) => [...flat.matchAll(re)]).map(([phrase, said]) => ({ said, phrase })).filter(({ said }) => {
     // "Zocks's Pro plan": a word from that tool's own plan names ("Professional") is part of the subject; "529" is not.
     const plans = named.filter((t) => withoutNames(said, [t]) !== said).flatMap((t) => (extraFor(t.slug)?.plans ?? []).flatMap((p) => p.name.toLowerCase().split(/[^a-z0-9]+/)));
     const subject = withoutNames(said, named).replace(/[a-z0-9]{3,}/g, (w) => (plans.some((p) => p.startsWith(w)) ? " " : w));
@@ -442,25 +442,8 @@ function inOrder(q: string, named: (typeof tools)[number][]) {
 const OWN_CLAUSE = /(?<=^|[.?!;,:] |\b(?:and|but|since|because|as|so|currently|today) )(?:(?:we|i)(?:['’](?:re|m|ve))? (?:(?:are|am|have|been|currently|already|now|also) )*(?:use|using|run|running|on)|(?:my|our) (?:[\w-]+ ){1,3}(?:is|are))\b(.*?)(?=[.?!;](?:\s|$)|,? (?:(?:and|but|so) )?(?:is|are|does|do|what|how|can|will|would|should|any)\b|$)/;
 /** "What does it cost to add", "is it safe to put client data in": this "it" is not a tool. */
 const EMPTY_IT = /\bit (?:be )?(?:costs?|takes?|safe|secure|ok|okay|possible|worth|free|hard|easy|expensive|cheap|smart)(?: [\w'’]+){0,3} to ([^.?!;,]*)/g;
-/** What comes right before a tool that another tool only works on: "before it updates Redtail", "notes to Redtail". */
-const WORKS_ON = /\b(?:updat(?:es?|ing)|chang(?:es?|ing)|edit(?:s|ing)?|to|into|in|inside|from|on|via|through|with) (?:(?:the|my|our|your) )?$/;
-const LIST_LINK = /^\s*(?:,|&|and|or|, (?:and|or)) (?:(?:the|my|our) )?$/;
-/** Leaves out a tool another one only works on. A list ("to Redtail and Wealthbox") goes together; comparing needs them all. */
-function withoutObjects(q: string, asked: (typeof tools)[number][]) {
-  if (/\bcompar|\bversus\b|\bvs\b|\bthan\b|\bdifference\b/.test(q)) return asked;
-  let end = 0;
-  let object = false;
-  const subjects = asked.filter((t) => {
-    const typed = typedName(q, t) ?? "";
-    const before = q.slice(end, q.indexOf(typed, end));
-    end += before.length + typed.length;
-    if (!LIST_LINK.test(before)) object = WORKS_ON.test(before);
-    return !object;
-  });
-  return subjects.length > 0 ? subjects : asked;
-}
 /** The named tools the question is about, in the order typed. */
-const askedAbout = (q: string, named: (typeof tools)[number][]) => withoutObjects(q, inOrder(q, withoutSetup(q, named)));
+const askedAbout = (q: string, named: (typeof tools)[number][]) => inOrder(q, withoutSetup(q, named));
 /** Leaves out a tool the asker only says they use, when another is asked about, nothing is compared and no "it" may mean the first. */
 function withoutSetup(q: string, named: (typeof tools)[number][]) {
   const clause = OWN_CLAUSE.exec(q);
@@ -608,11 +591,16 @@ async function modelReply(question: string, named: (typeof tools)[number][], abo
   };
 }
 
-/** Every tool the price is asked of ("what do X and Y cost"). A comparison, or a subject code can't read, gets every tool it could be about. */
+/** Every tool the price is asked of ("what do X and Y cost"). A tool is left out only when the question asks something else about it. */
 function priceReplies(q: string, named: (typeof tools)[number][], subject: (typeof tools)[number][], opts: Opts, start: number): Reply {
   const all = inOrder(q, named);
-  const subjects = COMPARES.test(q) ? [] : priceSubjects(q, named).flatMap(toolsIn);
-  const asked = all.filter((t) => (subjects.length > 0 ? subjects.includes(t) : COMPARES.test(q) || subject.includes(t)));
+  const asks = priceSubjects(q, named);
+  const rest = asks.reduce((s, { phrase }) => s.replace(phrase, " "), q);
+  // Only when the rest of the question asks something else is a tool named there left out.
+  const restAsks = withoutNames(rest, named);
+  const otherTopic = !PRICE_QUESTION.test(restAsks) && !/\bhow much\b/.test(restAsks) && [CONNECTION, COMPLIANCE, ...TIER1.map((t) => t.question)].some((re) => re.test(restAsks));
+  const priced = COMPARES.test(q) || !otherTopic ? [] : asks.flatMap(({ said }) => toolsIn(said));
+  const asked = all.filter((t) => (priced.length > 0 ? priced.includes(t) : COMPARES.test(q) || subject.includes(t)));
   const replies = asked.map((t) => priceReply(t, opts, start, named.length > 1));
   if (replies.length === 1) return replies[0];
   return {

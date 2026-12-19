@@ -35,3 +35,28 @@ describe("answer: 'it' that stands for nothing never picks the setup tool (item 
     expect(await idsOf(question, "tool")).toEqual(slugs);
   });
 });
+
+describe("answer: no named tool is dropped without a word (item 4)", () => {
+  it.each([
+    ["Is client data safe in Zocks, and is Jump SOC 2 certified?", ["jump", "zocks"]],
+    ["Is Zocks SOC 2 certified, and is it safe to put client data in Jump?", ["jump", "zocks"]],
+    ["Does Jump need my approval to write to Redtail?", ["jump", "redtail"]],
+  ])("answers '%s' for both, each quote with its tool", async (question, slugs) => {
+    const { recordIds, proof } = await answer(question, { generate: neverCalled });
+
+    expect(recordIds.filter((id) => id.startsWith("tool:")).map((id) => id.slice(5)).sort()).toEqual(slugs);
+    for (const p of proof) expect(p.tool).toBeTruthy();
+  });
+
+  it.each([
+    ["Is Zocks free and is Jump expensive?", ["jump", "zocks"]],
+    ["How much is Zocks and how much would Jump be?", ["jump", "zocks"]],
+    ["Is there a free trial of Zocks, and what does Jump cost?", ["jump", "zocks"]],
+    // The rest asks about something else.
+    ["What does Zocks cost, and is Jump encrypted?", ["zocks"]],
+    ["What does Zocks cost, and does it sync with Redtail?", ["zocks"]],
+  ])("prices the right tools for '%s'", async (question, slugs) => {
+    expect(await idsOf(question, "pricing").then((ids) => ids.filter((s) => slugs.includes(s)))).toEqual(slugs);
+    expect((await answer(question)).text.split(" pricing, from").length - 1).toBe(slugs.length);
+  });
+});

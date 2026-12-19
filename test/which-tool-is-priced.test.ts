@@ -68,7 +68,8 @@ describe("answer: a tool the asker already uses is not the one asked about", () 
     ["We currently use Redtail CRM and Wealthbox, is Zocks expensive?", ["pricing:zocks"]],
     ["I'm on Redtail. Any free trial for Zocks?", ["pricing:zocks"]],
     ["Is Zocks free? We use Redtail.", ["pricing:zocks"]],
-    ["We use Redtail. Is it free, and does it sync with Zocks?", ["pricing:redtail"]],
+    // "It" could be either, so both are priced.
+    ["We use Redtail. Is it free, and does it sync with Zocks?", ["pricing:redtail", "pricing:zocks"]],
     ["We use Redtail. Is Zocks cheaper?", ["pricing:redtail", "pricing:zocks"]],
     ["We use Zocks. Is it free?", ["pricing:zocks"]],
     ["Can we use Zocks and Redtail for free?", ["pricing:redtail", "pricing:zocks"]],
