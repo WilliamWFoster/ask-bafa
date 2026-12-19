@@ -2,7 +2,7 @@ import { APIConnectionError, APIConnectionTimeoutError, APIError } from "@anthro
 import { describe, expect, it, vi } from "vitest";
 import type { Generate } from "../src/answer";
 import { anthropicGenerate } from "../src/anthropic-generate";
-import { cleanSetup, createHandler, MAX_REPLY_TOKENS, type ServerOptions } from "../src/server";
+import { createHandler, MAX_REPLY_TOKENS, type ServerOptions } from "../src/server";
 import { memoryStore, type Store, type Switch } from "../src/store";
 
 const ORIGIN = "https://bestaiforadvisors.com";
@@ -371,9 +371,15 @@ describe("which sites may call it", () => {
   });
 });
 
-describe("cleanSetup", () => {
-  it("passes only the three known fields, and only short text", () => {
-    expect(cleanSetup({ crm: "wealthbox", planning: 5, portfolio: "x".repeat(101), featured: "zocks" })).toEqual({ crm: "wealthbox" });
-    for (const bad of [null, undefined, "wealthbox", ["wealthbox"]]) expect(cleanSetup(bad)).toEqual({});
-  });
+it("drops setup values that are not in the page's lists", async () => {
+  const { post } = setUp({ position: "ai-off" });
+  const connect = async (setup: unknown) => (await post("/api/ask", { question: "Does Zocks work with my CRM?", setup })).json();
+
+  expect((await connect({ crm: "wealthbox" })).lead).toContain("Zocks and Wealthbox");
+  // RightCapital is a listed tool, but not a CRM, so that dropdown cannot send it.
+  for (const bad of [{ crm: "rightcapital" }, { crm: 5 }, { crm: "x".repeat(101) }, ["wealthbox"], "wealthbox", null]) {
+    const reply = await connect(bad);
+    expect(reply.kind).not.toBe("answer");
+    expect(reply.lead).not.toContain("RightCapital");
+  }
 });

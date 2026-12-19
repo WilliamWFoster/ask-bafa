@@ -15,7 +15,7 @@ Request:
 ```
 
 - `question`: required, 1 to 500 characters. Every question stands alone (no chat history).
-- `setup`: optional. Tool slugs from the "Your setup" panel under `crm`, `planning` and `portfolio`. Leave a key out for "Not listed / none". Other keys, and values that are not short text, are ignored.
+- `setup`: optional. Tool slugs from the "Your setup" panel under `crm`, `planning` and `portfolio`. Leave a key out for "Not listed / none". `crm` takes a tool from the CRM category, `planning` from `financial-planning` and `portfolio` from `portfolio-analytics`; anything else is ignored.
 
 A `200` reply is always an answer to show, whatever its `kind`:
 
@@ -24,7 +24,7 @@ A `200` reply is always an answer to show, whatever its `kind`:
 | `id` | Send it back in a report. `null` means there is nothing to report on: hide the Report button. |
 | `kind` | `answer`, `not found`, `needs context`, `declined`, `unavailable` (only the AI could answer, and it can't right now; see below), `rate limited` or `paused`. |
 | `lead` | The straight answer, one friendly sentence. Show it first. |
-| `proof` | Quotes: `quote`, `recordId`, `checked` (a date to show with the quote) and `url`. Can be empty. |
+| `proof` | Quotes: `quote`, `recordId`, `checked` (a date to show with the quote) and `url`. `tool` is there only when the reply covers more than one tool: show that name beside the quote. Can be empty. |
 | `links` | BAFA pages: `label` and `url`. Can be empty. |
 | `next` | Follow-up buttons: show `label`, ask `question`. Can be empty. |
 | `warnings` | Notes about the age of the data. Show every one. |

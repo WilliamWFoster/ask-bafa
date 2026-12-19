@@ -1,6 +1,7 @@
 // The safe wrapper around answer() (checklist piece 6): scrubber, switch, rate limit, cap, log, reports.
 // Web-standard Request in, Response out. The contract the website reads is docs/http-contract.md.
 import { answer, type Generate } from "./answer";
+import { parseSetup } from "./connect";
 import { costUsd, MODEL_PRICE } from "./prices";
 import { scrub } from "./scrub";
 import { SITE, TALK, type Answer, type Setup } from "./shape";
@@ -188,7 +189,7 @@ export function createHandler(opts: ServerOptions): Handler {
       const { question, setup } = fieldsOf(body);
       if (typeof question !== "string" || !question.trim()) return refuse(400, "Please type a question.");
       if (question.trim().length > MAX_QUESTION_CHARS) return refuse(400, `Please keep your question to ${MAX_QUESTION_CHARS} characters or fewer.`);
-      return send(200, await ask(question.trim(), cleanSetup(setup)));
+      return send(200, await ask(question.trim(), parseSetup(setup)));
     } catch {
       // The error's own words could hold a key, an address or the question, so only the fact is counted.
       await attempt(async () => opts.store.count(now().toISOString().slice(0, 10), "error"));
@@ -199,15 +200,6 @@ export function createHandler(opts: ServerOptions): Handler {
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const fieldsOf = (value: unknown): Record<string, unknown> => (typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {});
-
-/** The setup panel from an untrusted body: the three known keys, short text only. Piece 4's slug validator goes here. */
-export function cleanSetup(value: unknown): Setup {
-  const fields = fieldsOf(value);
-  return Object.fromEntries((["crm", "planning", "portfolio"] as const).flatMap((k) => {
-    const slug = fields[k];
-    return typeof slug === "string" && slug.length > 0 && slug.length <= 100 ? [[k, slug]] : [];
-  }));
-}
 
 /**
  * True while a visitor is under the limit. Visitors live only here, for a minute, in memory.
