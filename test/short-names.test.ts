@@ -57,6 +57,19 @@ describe("answer: short names", () => {
     expect(result.lead).not.toMatch(/Reading "(?:LinkedIn|copilot|Copilot|Salesforce)"/);
   });
 
+  // Third review item 6: "X's Y" is looked up like "X Y".
+  it.each([
+    ["What's the price of Wealthbox's AI Notetaker?", ["tool:wealthbox-ai-notetaker"]],
+    ["What does Orion\u2019s Risk Intelligence cost?", ["tool:orion-risk-intelligence"]],
+    ["How much is Microsoft's Copilot?", ["tool:microsoft-copilot"]],
+    ["What's the price of Salesforce's Financial Services Cloud?", ["tool:salesforce-financial-services-cloud"]],
+    ["What's Copilot's price?", ["tool:microsoft-copilot"]],
+    ["What's the price of Salesforce's Marketing Cloud?", []],
+    ["Does Vanilla's copilot train on client data?", ["tool:vanilla"]],
+  ])("reads the possessive in '%s'", async (question, ids) => {
+    expect(toolIds((await answer(question)).recordIds)).toEqual(ids);
+  });
+
   it("sends the model the full name", async () => {
     let sent = "";
     const generate: Generate = async (request) => {

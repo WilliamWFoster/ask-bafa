@@ -176,15 +176,17 @@ export const SHORT_NAMES: Record<string, string> = {
 };
 // What each looks like in a question. Left out: the vendors' other products, "an AI copilot", and LinkedIn the network.
 const SHORT_FORMS: Record<string, RegExp> = {
-  salesforce: /(?<![a-z0-9])salesforce(?: crm| fsc)?(?![a-z0-9]| (?:financial|einstein|agentforce|(?:marketing|sales|service|data|commerce|experience) cloud))/gi,
+  salesforce: /(?<![a-z0-9])salesforce(?: crm| fsc)?(?![a-z0-9]|(?:['’]s)? (?:financial|einstein|agentforce|(?:marketing|sales|service|data|commerce|experience) cloud))/gi,
   linkedin: /(?<![a-z0-9]|\b(?:on|to|from|into|in|via|through|with|for|my|our|your|a) )linkedin(?![a-z0-9]|(?:['’]s)? (?:sales|posts?|posting|ads?|advertising|outreach|profiles?|messages?|messaging|content|connections?|campaigns?|premium|recruiter|learning|leads?|accounts?|pages?|tools?|automation|marketing|data|integration))/gi,
-  copilot: /(?<![a-z0-9]|\b(?:microsoft 365|microsoft|github|security|a|an|ai|your|my|our|advisor) )(?:(?:m365|office 365) )?copilot(?![a-z0-9]| (?:studio|for|mode))/gi,
+  copilot: /(?<![a-z0-9]|\b(?:microsoft 365|microsoft|github|security|a|an|ai|your|my|our|advisor) |(?<!\b(?:what|how|it|that))['’]s )(?:(?:m365|office 365) )?copilot(?![a-z0-9]| (?:studio|for|mode))/gi,
   riskalyze: /(?<![a-z0-9])riskalyze(?![a-z0-9])/gi,
 };
+/** "Wealthbox's AI Notetaker" is the tool "Wealthbox AI Notetaker". */
+const POSSESSIVE_NAMES = new RegExp(String.raw`(?<![a-z0-9])(?:${tools.flatMap((t) => [t.name, t.slug.replace(/-/g, " ")]).filter((n) => n.includes(" ")).map((n) => n.split(" ").map(escapeRe).join("(?:['’]s)? ")).join("|")})(?![a-z0-9])`, "gi");
 /** The question with short names written out, and what the asker typed for each tool. */
 function withFullNames(typed: string): { question: string; said: Map<string, string> } {
   const said = new Map<string, string>();
-  let question = typed;
+  let question = typed.replace(POSSESSIVE_NAMES, (name) => name.replace(/['’]s /g, " "));
   const others = findTools(typed.toLowerCase());
   for (const [short, slug] of Object.entries(SHORT_NAMES)) {
     const tool = tools.find((t) => t.slug === slug);
