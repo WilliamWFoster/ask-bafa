@@ -57,7 +57,7 @@ describe("answer: reply kinds on the AI path", () => {
     // "$1" is in no Zocks record, so the verifier blocks it.
     const generate = replying({ answer: "Zocks costs $1.", recordIds: ["tool:zocks"], notFound: false });
 
-    const result = await answer("What does Zocks cost?", { generate });
+    const result = await answer("Is Zocks right for a small firm?", { generate });
 
     expect(result.text).toMatch(/could not check/);
     expect(result.kind).toBe("not found");
@@ -78,7 +78,7 @@ describe("answer: verifier fallback with a family name", () => {
       outputTokens: 1,
     });
 
-    const result = await answer("What does Orion cost?", { generate });
+    const result = await answer("Is Orion right for a small firm?", { generate });
 
     expect(result.lead).toBe("Ask BAFA could not check this answer.");
     expect(result.next.some((n) => n.label.startsWith("Did you mean"))).toBe(false);

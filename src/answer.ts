@@ -306,7 +306,7 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
     const quotes = quoteSearch(tool, topics, asked, start, compliance);
     if (!isPriceQuestion(q, named)) return quotes;
     // Review 2 fix 8: a price asked in the same question is answered too, first.
-    const price = priceReply(tool, opts, start, 0);
+    const price = priceReplies(q, tool, opts, start);
     return {
       ...price,
       text: `${price.text} ${quotes.text}`,
@@ -316,7 +316,10 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
     };
   }
 
-  let spentUsd = 0; // a model call that fell back to code was still paid for
+  // L19: code alone answers price questions too.
+  if (isPriceQuestion(q, named)) return priceReplies(q, tool, opts, start);
+
+  let spentUsd = 0; // a refused or unparseable reply was still paid for
   // AI path (design C): only when a model adapter is passed (S3) and the model is not switched off (L11).
   if (opts.generate && !opts.aiOff) {
     // The model gets every tool named in the question, not only the longest name (G1).
@@ -410,26 +413,12 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
       };
     }
   }
-  if (!isPriceQuestion(q, named)) {
-    // L10: only the model could answer, and it is off or down.
-    if (opts.generate || opts.aiOff) {
-      return {
-        kind: "unavailable",
-        text: `${UNAVAILABLE} Here are the BAFA pages that cover these tools:`,
-        lead: UNAVAILABLE,
-        proof: [],
-        warnings: [],
-        next: costNext(named),
-        citations: [...named.map((t) => toolPage(t)), TALK],
-        path: "A",
-        costUsd: spentUsd,
-        latencyMs: performance.now() - start,
-      };
-    }
+  // L10: only the model could answer, and it is off or down.
+  if (opts.generate || opts.aiOff) {
     return {
-      kind: "not found",
-      text: "Not found: Ask BAFA can't answer this from BAFA's records yet. These pages cover the tools you named, or talk it through on a free call:",
-      lead: "Not found: Ask BAFA can't answer this from BAFA's records yet.",
+      kind: "unavailable",
+      text: `${UNAVAILABLE} Here are the BAFA pages that cover these tools:`,
+      lead: UNAVAILABLE,
       proof: [],
       warnings: [],
       next: costNext(named),
@@ -439,11 +428,39 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
       latencyMs: performance.now() - start,
     };
   }
-  return priceReply(tool, opts, start, spentUsd);
+  return {
+    kind: "not found",
+    text: "Not found: Ask BAFA can't answer this from BAFA's records yet. These pages cover the tools you named, or talk it through on a free call:",
+    lead: "Not found: Ask BAFA can't answer this from BAFA's records yet.",
+    proof: [],
+    warnings: [],
+    next: costNext(named),
+    citations: [...named.map((t) => toolPage(t)), TALK],
+    path: "A",
+    costUsd: spentUsd,
+    latencyMs: performance.now() - start,
+  };
+}
+
+/** Every tool the price is asked of ("what do X and Y cost"), else `tool`. */
+function priceReplies(q: string, tool: (typeof tools)[number], opts: Opts, start: number): Reply {
+  const subject = toolsIn((q.match(ASKED_VERB) ?? q.match(HOW_MUCH))?.[1] ?? "");
+  const replies = (subject.length > 1 ? subject : [tool]).map((t) => priceReply(t, opts, start));
+  if (replies.length === 1) return replies[0];
+  return {
+    ...replies[0],
+    text: replies.map((r) => r.text).join(" "),
+    lead: replies.map((r) => r.lead).join(" "),
+    proof: replies.flatMap((r) => r.proof),
+    warnings: [...new Set(replies.flatMap((r) => r.warnings))],
+    // Each reply's first button asks what its own tool is best for.
+    next: replies.map((r) => r.next[0]).slice(0, 3),
+    citations: replies.flatMap((r) => r.citations).filter((c, i, all) => all.findIndex((o) => o.url === c.url) === i),
+  };
 }
 
 /** The vendor's published plans for one tool, or that it publishes none. */
-function priceReply(tool: (typeof tools)[number], opts: Opts, start: number, spentUsd: number): Reply {
+function priceReply(tool: (typeof tools)[number], opts: Opts, start: number): Reply {
   const extra = extraFor(tool.slug);
   if (!extra) throw new Error(`no pricing record for ${tool.slug} (the code path needs one)`);
   const checked = asOfLabel(tool.slug);
@@ -484,7 +501,7 @@ function priceReply(tool: (typeof tools)[number], opts: Opts, start: number, spe
       { label: sourceName, url: extra.source },
     ],
     path: "A",
-    costUsd: spentUsd,
+    costUsd: 0,
     latencyMs: performance.now() - start,
   };
 }

@@ -43,15 +43,15 @@ const refusal: Anthropic.Message = {
   },
 };
 
-// Expected prices come from Zocks's pricing page as BAFA recorded it (checked November 26, 2026).
 describe("anthropicGenerate: the real adapter", () => {
-  it("falls back to the code path when the model refuses", async () => {
+  it("gives the unavailable reply when the model refuses", async () => {
     const client = clientReturning(refusal);
 
-    const result = await answer("What does Zocks cost?", { generate: anthropicGenerate(client) });
+    const result = await answer("Is Zocks right for a small firm?", { generate: anthropicGenerate(client) });
 
     expect(result.path).toBe("A");
-    expect(result.text).toContain("Essentials: $67/user/month billed annually or $80 monthly");
+    expect(result.kind).toBe("unavailable");
+    expect(result.text).toContain("I can't put a combined answer together right now.");
     expect(result.costUsd).toBeGreaterThan(0);
   });
 

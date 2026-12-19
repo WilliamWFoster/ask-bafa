@@ -23,42 +23,44 @@ describe("answer: AI path (design C)", () => {
   });
 });
 
-// S2: a refusal or a reply that doesn't parse falls back to the code path.
-// Expected prices come from Zocks's pricing page as BAFA recorded it (checked November 26, 2026).
+// S2 and L10: a refusal, a failed call or a reply that doesn't parse gives the L10 "unavailable" reply, written by code.
 describe("answer: AI path fallback", () => {
-  it("answers on the code path when the model reply is not valid JSON", async () => {
+  it("gives the unavailable reply when the model reply is not valid JSON", async () => {
     const garbled: Generate = async () => ({ text: "Sorry, here is some prose instead.", inputTokens: 600, outputTokens: 12 });
 
-    const result = await answer("What does Zocks cost?", { generate: garbled });
+    const result = await answer("Is Zocks right for a small firm?", { generate: garbled });
 
     expect(result.path).toBe("A");
-    expect(result.text).toContain("Essentials: $67/user/month billed annually or $80 monthly");
+    expect(result.kind).toBe("unavailable");
+    expect(result.text).toContain("I can't put a combined answer together right now.");
     // The failed call was still paid for, so its cost is reported.
     expect(result.costUsd).toBeGreaterThan(0);
   });
 
-  // A rate limit, overload or network error never reaches the user: the code path answers.
-  it("answers on the code path when the model call fails", async () => {
+  // A rate limit, overload or network error never reaches the user: the L10 reply does.
+  it("gives the unavailable reply when the model call fails", async () => {
     const failing: Generate = async () => {
       throw new Error("529 overloaded");
     };
 
-    const result = await answer("What does Zocks cost?", { generate: failing });
+    const result = await answer("Is Zocks right for a small firm?", { generate: failing });
 
     expect(result.path).toBe("A");
-    expect(result.text).toContain("Essentials: $67/user/month billed annually or $80 monthly");
+    expect(result.kind).toBe("unavailable");
+    expect(result.text).toContain("I can't put a combined answer together right now.");
     // No reply means no usage, so nothing is billed.
     expect(result.costUsd).toBe(0);
   });
 
-  it("answers on the code path when an adapter throws before returning a promise", async () => {
+  it("gives the unavailable reply when an adapter throws before returning a promise", async () => {
     const throwsAtOnce = (() => {
       throw new Error("bad config");
     }) as unknown as Generate;
 
-    const result = await answer("What does Zocks cost?", { generate: throwsAtOnce });
+    const result = await answer("Is Zocks right for a small firm?", { generate: throwsAtOnce });
 
     expect(result.path).toBe("A");
-    expect(result.text).toContain("Essentials: $67/user/month billed annually or $80 monthly");
+    expect(result.kind).toBe("unavailable");
+    expect(result.text).toContain("I can't put a combined answer together right now.");
   });
 });
