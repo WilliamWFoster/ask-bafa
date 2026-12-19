@@ -23,14 +23,14 @@ const DETAILS = [
 ];
 /** A short number counts only right after words that say what it is ("account number 4821", "last four: 6789"). */
 const NAMED_NUMBER =
-  /\b((?:accounts?|acct|routing|policy|member|client|ssn|social security|card)\b\.?(?:\s*(?:numbers?|num|no\.?|id|#|ending(?: in)?|ends in|is|:))+\s*|last (?:four|4)\b[^\d?]{0,30})#?(?!\$)[a-z]{0,4}\d[\d-]{2,}(?![\d,]*\s*(?:households|clients|advisors|users|seats))/gi;
+  /\b((?:accounts?|acct|routing|policy|member|client|ssn|social security|card)\b\.?(?:\s*(?:numbers?|num|no\.?|id|#|ending(?: in)?|ends in|is|:))+\s*|last (?:four|4)\b(?! (?:days|weeks|months|quarters|years))[^\d?]{0,30})#?(?!\$)[a-z]{0,4}\d[\d-]{2,}(?![\d,]*\s*(?:households|clients|advisors|users|seats))/gi;
 /** Any other token with six or more digits, letters allowed ("Z12-345678", "48213377"). */
 const LONG_TOKEN = /(?<![\w$])\$?[a-z0-9]+(?:[-._][a-z0-9]+)*/gi;
 
 const YEAR = String.raw`(?:19|20)\d\d`;
 /** Long tokens an advisor types that are not details: dollars, dates, year ranges, SEC rule numbers, round amounts. */
 const ORDINARY = new RegExp(
-  String.raw`^(?:\$.*|${YEAR}-\d\d-\d\d|\d\d?[-.]\d\d?[-.]${YEAR}|${YEAR}-${YEAR}|2\d\d\.\d{1,4}-\d{1,2}|[1-9]\d{0,2}0{3,}|[1-9]\d{0,2}0{3,}-[1-9]\d{0,2}0{3,})$`,
+  String.raw`^(?:\$.*|${YEAR}-\d\d(?:-\d\d)?|30-60-90|\d\d?[-.]\d\d?[-.]${YEAR}|${YEAR}-${YEAR}|2\d\d\.\d{1,4}-\d{1,2}|[1-9]\d{0,2}0{3,}|[1-9]\d{0,2}0{3,}-[1-9]\d{0,2}0{3,})$`,
   "i",
 );
 
@@ -39,7 +39,7 @@ const ROUND_RANGE = /\b[1-9]\d{0,3}0-[1-9]\d{0,3}00(?=\s+(?:households|families|
 
 /** Number runs that never make a question doubtful, taken out before the doubt check. */
 const PLAIN_NUMBERS = new RegExp(
-  String.raw`\$\s?\d[\d,]*(?:\.\d+)?|(?<![\d,])\d{1,3}(?:,\d{3})+(?!,?\d)|\b\d\d?[-./]\d\d?[-./]${YEAR}\b|\b${YEAR}(?:-\d\d-\d\d)?\b|\b2\d\d\.\d{1,4}-\d|\b10(?:99|40)\b|\b[1-9]\d{0,2}0{3,}\b`,
+  String.raw`\$\s?\d[\d,]*(?:\.\d+)?|(?<![\d,])\d{1,3}(?:,\d{3})+(?!,?\d)|\b\d\d?[-./]\d\d?[-./]${YEAR}\b|\b${YEAR}(?:-\d\d){0,2}\b|\b2\d\d\.\d{1,4}-\d|\b10(?:99|40)\b|\b[1-9]\d{0,2}0{3,}\b`,
   "g",
 );
 /** Details the shapes above may have missed. */

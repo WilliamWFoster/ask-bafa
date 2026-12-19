@@ -48,6 +48,21 @@ describe("scrub: normal questions come through unchanged", () => {
     "We manage 250000 to 1500000 per client. Does Vise fit?",
     "Does Zocks cost $67/user/month or $1,499.00 a year, or $150000?",
     "Does a client account under 500 households need Wealthbox?",
+    // Fresh review of piece 6, item 2.
+    "What changed in the last four months of 2026?",
+    "What has Jump added since 2026-12?",
+    "Does Holistiplan cover the 2025-26 tax year?",
+    // Ten more everyday ones.
+    "Do you have a 30-60-90 day plan for rolling out Zocks?",
+    "Which tools changed prices in the last 4 quarters of 2025?",
+    "Is the price at zocks.io still $67?",
+    "Can Jump look at Gmail threads from the last 12 months?",
+    "We have 1,200 clients across 4 offices and 18 advisors. Is Redtail enough?",
+    "Is Wealthbox worth $59 to $99 per user for 25 users?",
+    "Which planning tool handles a 60/40 portfolio and a 4% withdrawal rate?",
+    "Does FP Alpha read a 1095-A, a K-1 and a Schedule D?",
+    "We are moving $250,000-$500,000 accounts in Q1-2027. Which CRM helps?",
+    "Is a 14-day trial enough for a team of 5-10 people by 01/15/2027?",
     "Is Asset-Map 10x faster, 24/7, with 99.9% uptime?",
   ])("%s", (question) => {
     expect(scrub(question)).toEqual({ text: question, sure: true });
