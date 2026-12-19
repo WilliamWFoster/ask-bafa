@@ -215,3 +215,22 @@ describe("the Your setup panel", () => {
     expect(parseSetup(input)).toEqual(expected);
   });
 });
+
+// Fourth review item 4: the record gives the limit in general words, and it rules this pair out.
+describe("connect: a limit that applies to the pair", () => {
+  const INSIDE = "Wealthbox AI Notetaker ranks third because it is the strongest choice for Wealthbox firms but only works inside Wealthbox.";
+  const CUSTODIANS = "FinTurk has no direct custodian integrations: portfolio and account data arrives through Orion, and it produces trade files formatted for your custodian.";
+
+  it.each(["redtail", "salesforce-financial-services-cloud", "slant"])("quotes 'only works inside' one CRM when asked about %s", (crm) => {
+    expect(talk(["wealthbox-ai-notetaker", crm]).proof[0]).toMatchObject({ quote: INSIDE, recordId: "roundup:meeting-notetakers" });
+  });
+
+  it.each(["wealthbox", "income-lab"])("does not quote it about %s", (slug) => {
+    expect(talk(["wealthbox-ai-notetaker", slug]).text).not.toContain(INSIDE);
+  });
+
+  it("quotes 'no custodian integrations' about a custodian only", () => {
+    expect(talk(["finturk", "altruist"]).proof[0]).toMatchObject({ quote: CUSTODIANS, recordId: "pricing:finturk" });
+    expect(talk(["finturk", "koyfin"]).text).not.toContain(CUSTODIANS);
+  });
+});

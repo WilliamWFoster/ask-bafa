@@ -10,6 +10,8 @@ import { checkedLabel, escapeRe, sentencesOf } from "./text";
 type Tool = (typeof tools)[number];
 
 const QUOTES_PER_PAIR = 3;
+/** William decides this wording. */
+const noConnection = (a: Tool, b: Tool) => `BAFA's records don't mention a connection between ${a.name} and ${b.name}. Ask both vendors.`;
 /** Said when a question also names something BAFA has no record of. */
 export const ONLY_LISTED = "I can only check tools in BAFA's directory.";
 
@@ -55,10 +57,12 @@ export function priceAge(quoted: { tool: Tool; quote: string }[], today: Date): 
 
 const COMPARES = /\bcompared?\b|\bversus\b|\bvs\b|\balternative to\b|\bunlike\b|\binstead of\b|\bfits? better\b|\bsimpler\b/i;
 const CONNECTS = /integrat|connect|\bsync|\bimport|\bexport|\bfeeds?\b|\barchiv|\bplugin\b|\bMCP\b|\bworks? (?:with|in|inside|alongside|on)\b|\bon top of\b|\bbuilt (?:natively )?in(?:to|side)\b|\bpart of\b|\bflow in\b|\bthrough\b|\bwrit(?:es?|ing)\b[^.;]*\binto\b/i;
-const LIMITS = /\bno\b[^.;]*\b(?:integration|connection|sync)|\bnot (?:sync|integrate|connect|live|synced)\b|\bcoming soon\b|\bclosed beta\b/i;
+const LIMITS = /\bno\b[^.;]*\b(?:integration|connection|sync)|\bnot (?:sync|integrate|connect|live|synced)\b|\bcoming soon\b|\bclosed beta\b|\bonly works? (?:in|with|inside)\b/i;
+/** The directory's one custodian. It has no custodian category, and other records mention custody without being one. */
+const CUSTODIANS = ["altruist"];
 /** "Does not integrate with CRMs", "no planning-software integration": a limit on every tool of that category. */
 const CATEGORY_LIMITS: Record<string, RegExp> = Object.fromEntries(
-  Object.entries({ crm: "CRMs?", "financial-planning": "planning[- ](?:software|systems?|tools?)", "portfolio-analytics": "portfolio[- ](?:software|systems?|tools?)" }).map(([category, noun]) => [
+  Object.entries({ crm: "CRMs?", "financial-planning": "planning[- ](?:software|systems?|tools?)", "portfolio-analytics": "portfolio[- ](?:software|systems?|tools?)", custodian: "custodians?" }).map(([category, noun]) => [
     category,
     new RegExp(String.raw`\bnot (?:yet )?(?:integrate|sync|connect)\b[^.;:]*\b${noun}\b|\bno\b[^.;:]*\b${noun}\b[^.;:]*\b(?:integration|connection|sync)`, "i"),
   ]),
@@ -80,7 +84,7 @@ export function mentions(owner: Tool, other: Tool): Proof[] {
     ...(x?.plans ?? []).map((p) => fromPricing(`${p.name}: ${p.price}${p.note ? ` (${p.note})` : ""}`, p.source)),
   ];
   const byName = NAMES.get(other)!;
-  const named = (q: string) => byName(q) || (CATEGORY_LIMITS[other.category]?.test(q) ?? false);
+  const named = (q: string) => byName(q) || CATEGORY_LIMITS[other.category]?.test(q) || (CUSTODIANS.includes(other.slug) && CATEGORY_LIMITS.custodian.test(q));
   const opening = (q: string) => q.slice(0, 30);
   return units
     .filter((u) => named(u.quote) && (!COMPARES.test(u.quote) || CONNECTS.test(u.quote)) && pricesBacked(owner.slug, u.quote))
@@ -111,11 +115,17 @@ const PAGE_SENTENCES: Proof[] = roundups.flatMap((r) =>
     .filter((s) => !s.includes("$") && s.search(LINKS) >= 0)
     .map((quote) => ({ quote, recordId: `roundup:${r.slug}`, checked: r.updated.label, url: pageOf(r).url })),
 );
+/** "X only works inside Wealthbox" is a limit on X and every other CRM. */
+function onlyInside(quote: string, x: Tool, other: Tool): boolean {
+  const [before, after] = quote.split(/\bonly works? (?:in|with|inside)\b/i);
+  const home = after === undefined || !NAMES.get(x)!(before) ? undefined : tools.find((t) => NAMES.get(t)!(after));
+  return home !== undefined && home !== x && home !== other && home.category === other.category;
+}
 /** Ranking page sentences with one tool before a connection verb and the other after it, so "Jump and Zocks connect to Wealthbox" is never about Jump and Zocks. */
 function pageQuotes(a: Tool, b: Tool): Proof[] {
   const [isA, isB] = [NAMES.get(a)!, NAMES.get(b)!];
   return PAGE_SENTENCES.filter(({ quote }) =>
-    quote.split(/[;:]/).some((part) =>
+    onlyInside(quote, a, b) || onlyInside(quote, b, a) || quote.split(/[;:]/).some((part) =>
       [...part.matchAll(LINKS)].some((m) => {
         const [before, after] = [part.slice(0, m.index), part.slice(m.index + m[0].length)];
         return isA(before) !== isB(before) && isA(after) !== isB(after) && isA(before) === isB(after);
@@ -158,7 +168,7 @@ export function connect(asked: Tool[], opts: { today?: Date; unknownToo?: boolea
     ...(distinct.length > 3 ? ["I checked the first three tools you named."] : []),
     ...(opts.unknownToo ? [ONLY_LISTED] : []),
     ...(found.length > 0 ? [`Here's what BAFA's records say about ${list(found.map((p) => `${p.a.name} and ${p.b.name}`))}, quoted as written. Check with both vendors before you rely on it.`] : []),
-    ...missing.map((p) => `BAFA's records don't mention a connection between ${p.a.name} and ${p.b.name}. Ask both vendors.`),
+    ...missing.map((p) => noConnection(p.a, p.b)),
   ].join(" ");
   const citations = [...ts.map(toolPage), ...proof.flatMap(sourceOf), ...(missing.length > 0 ? [TALK] : [])];
   return {

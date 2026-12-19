@@ -35,7 +35,7 @@ describe("answer: connection questions are answered by code (A2)", () => {
   });
 
   it("reads a longer name once", async () => {
-    expect((await answer("Does Wealthbox AI Notetaker work with Redtail?")).lead).toContain("between Wealthbox AI Notetaker and Redtail CRM");
+    expect((await answer("Does Wealthbox AI Notetaker work with Redtail?")).lead).toContain("records say about Wealthbox AI Notetaker and Redtail CRM, quoted as written.");
   });
 
   it("answers a price in the same question too", async () => {
