@@ -37,7 +37,7 @@ function namesTool(t: Tool) {
 }
 
 // Not after initials: "J.P. Morgan" is one name.
-const sentencesOf = (s: string | undefined) => (s ?? "").split(/(?<=[.!?]"?)(?<!\b[A-Z]\.)\s+(?=[A-Z"])/).filter(Boolean);
+export const sentencesOf = (s: string | undefined) => (s ?? "").split(/(?<=[.!?]"?)(?<!\b[A-Z]\.)\s+(?=[A-Z"])/).filter(Boolean);
 
 const DATE = String.raw`(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}`;
 const OWN_DATE = new RegExp(String.raw`(?:\bchecked|\bemail\b[^.;()]*?|\bstill live on),? (${DATE})`, "i");
@@ -106,7 +106,7 @@ export function sourceOf(p: Proof): Citation[] {
   return x ? [{ label: x.sourceLabel ?? `${tools.find((t) => t.slug === slug)!.name}'s website`, url: p.url }] : [];
 }
 
-const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")}, and ${xs.at(-1)}`);
+export const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")}, and ${xs.at(-1)}`);
 
 /** A2's answer for two or three tools. Undefined with fewer than two different tools: there is no pair to look up. */
 export function connect(asked: Tool[], opts: { today?: Date } = {}): Reply | undefined {
