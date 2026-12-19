@@ -1,6 +1,6 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { REPLY_SCHEMA, type Generate } from "./answer";
-import { MODEL_PRICE } from "./prices";
+import { MODEL_PRICE, pricesConfirmed } from "./prices";
 
 /** The part of the Anthropic client this adapter uses, so tests can pass a fake. */
 type MessagesClient = {
@@ -31,4 +31,12 @@ export function anthropicGenerate(client: MessagesClient): Generate {
         : message.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
     return { text, inputTokens: message.usage.input_tokens, outputTokens: message.usage.output_tokens, model: message.model };
   };
+}
+
+/**
+ * What a server entry file passes to createHandler: the real adapter, or nothing (AI off, code answers
+ * still work) until the prices are confirmed. The client is only made when it will be used.
+ */
+export function confirmedGenerate(client: () => MessagesClient, price?: Parameters<typeof pricesConfirmed>[0]): Generate | undefined {
+  return pricesConfirmed(price) ? anthropicGenerate(client()) : undefined;
 }

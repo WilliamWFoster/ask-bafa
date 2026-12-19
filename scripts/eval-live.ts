@@ -6,14 +6,13 @@ import { readFileSync, writeFileSync } from "node:fs";
 import Anthropic from "@anthropic-ai/sdk";
 import { answer, type Generate } from "../src/answer";
 import { anthropicGenerate } from "../src/anthropic-generate";
-import { MODEL_PRICE } from "../src/prices";
+import { MODEL_PRICE, pricesConfirmed } from "../src/prices";
 
 const fixturePath = new URL("../test/fixtures/zocks-best-for.json", import.meta.url);
 const fixture = JSON.parse(readFileSync(fixturePath, "utf8"));
 
 // S4: William confirms prices on the live pricing page before the first live run.
-const CACHED_CHECK_DATE = "2026-11-03";
-if (MODEL_PRICE.checkedFrom.includes("cached") || MODEL_PRICE.checkedOn === CACHED_CHECK_DATE) {
+if (!pricesConfirmed()) {
   console.error(
     `Prices in src/prices.ts come from a cached reference (${MODEL_PRICE.checkedOn}). ` +
       `Check them at ${MODEL_PRICE.source}, then set checkedOn to your date and checkedFrom to "live pricing page". Nothing was called.`,

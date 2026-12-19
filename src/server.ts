@@ -37,7 +37,7 @@ export type PublicAnswer = Pick<Answer, "kind" | "text" | "lead" | "proof" | "li
 
 export type ServerOptions = {
   store: Store;
-  /** Without one, the server runs on code alone. */
+  /** Without one, the server runs on code alone. For real calls pass confirmedGenerate(), never a bare adapter. */
   generate?: Generate;
   /** The only sites whose pages may call this, e.g. "https://bestaiforadvisors.com". */
   origins: readonly string[];
