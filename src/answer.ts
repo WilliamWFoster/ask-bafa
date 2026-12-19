@@ -525,11 +525,13 @@ function onlySetupNamed(question: string, q: string, named: (typeof tools)[numbe
   if (!rest || !/[a-z]/.test(rest) || toolsIn(rest).some((t) => named.includes(t)) || OWN_TOOLS.test(rest)) return false;
   const original = around(question) ?? "";
   if (named.length > 1 && /\bwhich (?:one|of|is|has)\b/.test(rest)) return NAME.test(original);
-  if (!REFERS_BACK.test(rest)) return true;
+  if (!REFERS_BACK.test(rest)) return !NO_NAME.test(rest) || NAME.test(original);
   // "Is Fireflies certified, and does it train on our data": this "it" is Fireflies.
   const name = original.search(new RegExp(String.raw`${NAME.source}|\b(?:[Ii]s|[Aa]re|[Dd]oes|[Dd]o|[Cc]an) (?!${NOT_A_NAME})\w`));
   return name >= 0 && name < original.toLowerCase().search(REFERS_BACK);
 }
+/** "Is there a free trial?", "any discount?": no product is named, so it is about the tool they use. */
+const NO_NAME = /^[\s.,]*(?:(?:is|are) there|any)\b(?!.*\b(?:for|of|with|from|on|in|to)\b)/;
 const REFERS_BACK = /\b(?:it|its|they|them|their|both|either)\b/;
 
 /** What can follow "than" or "or" without being a product ("@" is a listed tool). */
