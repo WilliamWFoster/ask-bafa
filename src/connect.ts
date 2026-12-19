@@ -2,10 +2,9 @@
 import { tools } from "../snapshot/data/tools";
 import { asOfIso, asOfLabel, extraFor } from "../snapshot/data/pricing";
 import { site } from "../snapshot/config/site";
-import { SNAPSHOT } from "../snapshot/meta";
 import { daysOld } from "./freshness";
 import { ask, pageRecords, TALK, toolPage, type Citation, type Proof, type Reply, type Setup } from "./shape";
-import { DATE, escapeRe, ownDate, sentencesOf } from "./text";
+import { checkedLabel, escapeRe, sentencesOf } from "./text";
 
 type Tool = (typeof tools)[number];
 
@@ -33,16 +32,6 @@ function namesTool(t: Tool) {
     const text = longer.reduce((s, name) => s.replace(name, " "), sentence);
     return terms.some((term) => term.test(text)) || (slug !== undefined && (text.match(slug) ?? []).some((m) => m !== m.toLowerCase()));
   };
-}
-
-/** The sentence's own check date, else its record's. A sentence about a later event was checked on that day or after it. */
-function checkedLabel(sentence: string, recordLabel: string): string {
-  const own = ownDate(sentence);
-  if (own) return own;
-  const later = (sentence.match(new RegExp(DATE, "g")) ?? [])
-    .filter((d) => Date.parse(d) > Date.parse(recordLabel) && Date.parse(d) <= Date.parse(`${SNAPSHOT.date}T23:59:59`))
-    .sort((x, y) => Date.parse(y) - Date.parse(x));
-  return later.length > 0 ? `on or after ${later[0]}` : recordLabel;
 }
 
 const PRICE = /\$\d+(?:,\d{3})*(?:\.\d+)?/g;

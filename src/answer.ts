@@ -8,7 +8,7 @@ import { ask, CONTEXT_NEXT, pageRecords, SITE, TALK, toolPage, type Answer, type
 import { connect, parseSetup } from "./connect";
 import { categoryPage, rankingReply } from "./rankings";
 import { daysOld } from "./freshness";
-import { CATEGORY_WORDS, escapeRe, ownDate, sentencesOf } from "./text";
+import { CATEGORY_WORDS, checkedLabel, escapeRe, sentencesOf } from "./text";
 import { SNAPSHOT } from "../snapshot/meta";
 import { site } from "../snapshot/config/site";
 
@@ -708,8 +708,8 @@ function quoteSearch(tool: (typeof tools)[number], topics: (typeof TIER1)[number
   const page: Citation = toolPage(tool);
   // Item 3: the tool's own sentences and each pricing highlight, never BAFA's considerations or notes.
   const units: Proof[] = [
-    ...[tool.oneLine, tool.details].flatMap(sentencesOf).map((quote) => ({ quote, recordId: `tool:${tool.slug}`, checked: ownDate(quote) ?? site.lastVerifiedLabel, url: page.url })),
-    ...(x?.highlights ?? []).map((quote) => ({ quote, recordId: `pricing:${tool.slug}`, checked: ownDate(quote) ?? asOfLabel(tool.slug), url: x!.source })),
+    ...[tool.oneLine, tool.details].flatMap(sentencesOf).map((quote) => ({ quote, recordId: `tool:${tool.slug}`, checked: checkedLabel(quote, site.lastVerifiedLabel), url: page.url })),
+    ...(x?.highlights ?? []).map((quote) => ({ quote, recordId: `pricing:${tool.slug}`, checked: checkedLabel(quote, asOfLabel(tool.slug)), url: x!.source })),
   ];
   const found = topics.map((t) => units.filter((u) => t.sentence.test(u.quote.replace(t.notAbout, ""))));
   // Review 2 fix 6: the sentences that decide the question first, then one per topic asked, then the rest in order.
