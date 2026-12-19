@@ -170,11 +170,20 @@ function typedName(question: string, t: (typeof tools)[number]) {
   return undefined;
 }
 
+/** One-word tool names that are also ordinary words. Typed in lowercase beside a capitalized tool name, they are the word. */
+const EVERYDAY_WORD = /(?<!\b(?:than|vs\.?|versus|and|or|with|compare|between|does|do|is|are|use|of|for|about) |, |^)\b(?:jump|vise|buffer|fathom|otter|warrant|pave|conquest|slant|vanilla|nitrogen|levitate|luminary)\b/g;
+/** The question in lowercase, without everyday words that only look like a tool ("will CAIS pave the way"). */
+function readable(question: string) {
+  const q = question.toLowerCase();
+  const capitalized = findTools(q).some((t) => /[A-Z]/.test(typedName(question, t) ?? ""));
+  return capitalized ? question.replace(EVERYDAY_WORD, " ").toLowerCase() : q;
+}
+
 /** L8: part 1 says which tool a family name or common word was read as; a sibling becomes a button. */
 function readNames(question: string, result: Answer): Answer {
   // The verifier's fallback covers no tool, though it links the tools typed.
   if (result.kind === "declined" || result.kind === "needs context" || result.blocked) return result;
-  const named = findTools(question.toLowerCase());
+  const named = findTools(readable(question));
   const lines: string[] = [];
   const buttons: FollowUp[] = [];
   // Only tools the reply covers (their BAFA page is cited), never one merely typed (hard rule).
@@ -270,7 +279,7 @@ export async function answer(question: string, opts: Opts = {}): Promise<Answer>
 
 async function reply(question: string, opts: Opts): Promise<Reply> {
   const start = performance.now();
-  const q = question.toLowerCase();
+  const q = readable(question);
 
   // Decline check runs before tool lookup, so naming a tool cannot override it.
   if (INVESTMENT_ADVICE.test(q)) {
@@ -421,7 +430,7 @@ async function modelReply(question: string, named: (typeof tools)[number][], abo
       const ids = [...new Set(parsed.recordIds)];
       const cited = records.filter((r) => ids.includes(r.id));
       const uncited = cited.length === 0 && !parsed.notFound;
-      if (uncited || cited.length < ids.length || !backedBy(cited, parsed.answer, inOrder(question.toLowerCase(), named))) {
+      if (uncited || cited.length < ids.length || !backedBy(cited, parsed.answer, inOrder(readable(question), named))) {
         return {
           kind: "not found",
           text: "Ask BAFA could not check this answer. See these pages instead:",

@@ -22,3 +22,21 @@ describe("answer: a tool approving its own work is an approval question, not a c
     expect((await answer(question)).lead).toContain(CALL);
   });
 });
+
+describe("answer: an everyday word beside a tool's name is not a tool (5b)", () => {
+  const slugs = async (question: string) => (await answer(question)).recordIds.filter((id) => id.startsWith("tool:")).sort();
+
+  it.each([
+    ["Will CAIS pave the way into alternatives, and what does it cost?", ["tool:cais"]],
+    ["Does Redtail warrant the price?", ["tool:redtail"]],
+    ["Is Zocks free, or just a plain vanilla notetaker?", ["tool:zocks"]],
+    // Typed as names.
+    ["Is Zocks cheaper than jump?", ["tool:jump", "tool:zocks"]],
+    ["does jump work with Redtail?", ["tool:jump", "tool:redtail"]],
+    ["is zocks cheaper than jump?", ["tool:jump", "tool:zocks"]],
+    ["what does pave cost?", ["tool:pave"]],
+    ["What do CAIS and Pave cost?", ["tool:cais", "tool:pave"]],
+  ])("%s", async (question, ids) => {
+    expect(await slugs(question)).toEqual(ids);
+  });
+});
