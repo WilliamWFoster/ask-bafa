@@ -592,6 +592,8 @@ const TRAINING_SENTENCE = /\btrain(?:s|ed|ing)?\b[^.]*\bon\b|\btrain(?:s|ing)?\b
 /** A name an advisor can ask for, how the question says it, and how a sentence says it. */
 type Term = [name: string, asked: RegExp, sentence: RegExp];
 const term = (name: string, re: RegExp): Term => [name, re, re];
+/** "Approved" about who signs off on the tool's own work, not about a regulator or firm approving the tool. */
+const WHO_APPROVES = String.raw`\bauto(?:matically)?[- ]?approved\b|\bapproved (?:automatically|by (?:an? |the )?(?:ai|human|person|people|someone|me|us|advis[eo]r)\b)`;
 /**
  * L18/L19 quote search (William, Dec 17, 2026: "Yes, all 12", items 3-6, 9). Fixed word lists;
  * security comes first (item 9). `notAbout` strips "approv*" phrases that say nothing about the tool
@@ -617,7 +619,7 @@ const TIER1 = [
   {
     about: "a person approving its work before it acts",
     // Not "approved": that is an L2 compliance word.
-    question: /\b(?:approve|approvals?|approves|auto[- ]?approved|review before|humans?[- ]in[- ]the[- ]loop)\b/,
+    question: new RegExp(String.raw`\b(?:approve|approvals?|approves|review before|humans?[- ]in[- ]the[- ]loop)\b|${WHO_APPROVES}`),
     // Review 2 fix 3: not a bare "confirmation" (Slant's "client-consent confirmation") or "human reviewer" (Saifr).
     sentence: /approv|\bsigns? off\b|review before|humans?[- ]in[- ]the[- ]loop|\b(?:advis[eo]r|human) (?:confirmation|authorization|review)\b|\ba person (?:decides|mak(?:es|ing))\b/i,
     // Review 2 fix 6: whether a tool can approve its own work decides any approval question.
@@ -640,7 +642,7 @@ const FIRM_APPROVAL: (typeof TIER1)[number] = {
 
 /** L2 (William, Dec 15, 2026): compliance words take the code path only, even when a model is passed. */
 // Review fix 6 (William, Dec 17, 2026): not "allowed" ("how many users are allowed").
-const COMPLIANCE = /\b(?:compliant|compliance|sec|finra|reg s-p|(?<!auto[- ]?)approved|audit)\b/;
+const COMPLIANCE = new RegExp(String.raw`\b(?:compliant|compliance|sec|finra|reg s-p|audit)\b|(?!${WHO_APPROVES})\b(?<!\bauto(?:matically)?[- ]?)approved\b`);
 // Review fix 3 (William, Dec 17, 2026): the quote is BAFA's record, not the vendor's words (item 4).
 const COMPLIANCE_LEAD = "Whether a tool is compliant for your firm is your compliance officer's call. BAFA can't make it.";
 const CHECKLIST: Citation = { label: "BAFA's AI tool due-diligence checklist", url: `${SITE}/ai-tool-checklist/` };
