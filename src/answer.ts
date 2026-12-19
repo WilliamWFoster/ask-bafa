@@ -2,6 +2,7 @@ import { tools } from "../snapshot/data/tools";
 import { categories } from "../snapshot/data/categories";
 import { asOfIso, asOfLabel, extraFor } from "../snapshot/data/pricing";
 import { toolHref } from "../snapshot/data/consolidation";
+import { affiliateDisplayName, KOYFIN_SHORT_DISCLOSURE, liveAffiliateSlugs } from "../snapshot/data/relationships";
 import { costUsd } from "./prices";
 import { ask, CONTEXT_NEXT, SITE, TALK, toolPage, type Answer, type Citation, type FollowUp, type Proof, type Setup } from "./shape";
 import { daysOld } from "./freshness";
@@ -224,6 +225,16 @@ function findTools(q: string, phraseRule = true) {
   return [...tier1, ...(othersNamed ? tier2.filter((t) => !PHRASE_SLUGS.has(t.slug)) : tier2)];
 }
 
+/** L6: the site's disclosures for the tools a reply used. They never change anything else in it. */
+function disclosuresFor(recordIds: string[]) {
+  return [
+    ...(recordIds.includes("tool:koyfin") ? [KOYFIN_SHORT_DISCLOSURE] : []),
+    ...liveAffiliateSlugs()
+      .filter((slug) => recordIds.includes(`tool:${slug}`))
+      .map((slug) => `Disclosure: Best AI for Advisors may earn a commission if you sign up for ${affiliateDisplayName(slug)} through a link on our site. Links in Ask BAFA answers are not affiliate links.`),
+  ];
+}
+
 /** What each reply builder returns; answer() adds the rest. */
 type Reply = Omit<Answer, "links" | "disclosures">;
 
@@ -238,6 +249,7 @@ export type Opts = {
 
 export async function answer(question: string, opts: Opts = {}): Promise<Answer> {
   const result = readNames(question, { ...(await reply(question, opts)), links: [] as Citation[], disclosures: [] });
+  result.disclosures = disclosuresFor(result.recordIds);
   const site = result.citations.filter((c) => c.url.startsWith(`${SITE}/`));
   const talk = site.find((c) => c.url === TALK.url);
   const pages = site.filter((c) => c !== talk);
@@ -687,7 +699,9 @@ function backedBy(cited: { id: string }[], answerText: string, asked: { slug: st
     // L2 item 8: these words only inside a quoted sentence, never in Ask BAFA's own words.
     !/\bcompliant\b|\b(?:sec|finra)[- ]approved\b|\bapproved by (?:the )?(?:sec|finra)\b/i.test(answerText.replace(/"[^"]*"|“[^”]*”/g, "")) &&
     findTools(answerText.toLowerCase(), false).every((t) => allowed.has(t.slug)) &&
-    pricesBacked(cited, answerText, asked)
+    pricesBacked(cited, answerText, asked) &&
+    // L6: never an affiliate URL, even one the asker pasted into the question.
+    !liveAffiliateSlugs().some((slug) => answerText.includes(site.affiliateLinks[slug]))
   );
 }
 
