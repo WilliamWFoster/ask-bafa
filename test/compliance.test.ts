@@ -31,12 +31,12 @@ describe("answer: compliance questions (L2)", () => {
     },
   );
 
-  it("says the record doesn't mention it when nothing matches, still with the template", async () => {
+  it("says it didn't find a sentence when nothing matches, still with the template", async () => {
     const result = await answer("Is Fathom FINRA compliant?");
 
     expect(result.kind).toBe("not found");
     expect(result.lead).toContain(TEMPLATE);
-    expect(result.text).toContain("BAFA's record of Fathom doesn't mention");
+    expect(result.text).toContain("I didn't find a sentence about");
     expect(result.proof).toEqual([]);
   });
 
@@ -45,7 +45,7 @@ describe("answer: compliance questions (L2)", () => {
     const result = await answer("Which compliance software should I use?");
 
     expect(result.kind).toBe("not found");
-    expect(result.lead).not.toBe(TEMPLATE);
+    expect(result.lead).not.toContain(TEMPLATE);
   });
 });
 
@@ -72,7 +72,7 @@ describe("answer: compliance reply, review fixes", () => {
   const CALL = "Whether a tool is compliant for your firm is your compliance officer's call. BAFA can't make it.";
 
   // Fix 2: the checklist link stays when nothing matches.
-  it("keeps /ai-tool-checklist/ in the links when the record doesn't mention it", async () => {
+  it("keeps /ai-tool-checklist/ in the links when no sentence is found", async () => {
     const result = await answer("Is Fathom FINRA compliant?");
 
     expect(result.links.map((l) => l.url)).toContain("https://bestaiforadvisors.com/ai-tool-checklist/");
@@ -84,7 +84,7 @@ describe("answer: compliance reply, review fixes", () => {
     const missing = await answer("Is Fathom FINRA compliant?");
 
     expect(found.lead).toBe(`${CALL} Here's what BAFA's record of Marloo says.`);
-    expect(missing.lead.endsWith(`${CALL} BAFA's record of Fathom doesn't mention security certifications or data handling or a person approving its work before it acts. Ask Fathom directly.`)).toBe(true);
+    expect(missing.lead.endsWith(`${CALL} I didn't find a sentence about security certifications or data handling or a person approving its work before it acts in BAFA's record of Fathom. Ask Fathom directly.`)).toBe(true);
     expect(`${found.text} ${missing.text}`).not.toMatch(/vendor says/);
   });
 

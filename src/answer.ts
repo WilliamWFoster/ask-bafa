@@ -127,7 +127,8 @@ const ASKED_VERB = new RegExp(
   String.raw`${AUX}\s+((?:(?!${AUX}).){1,80}?)\s+(?:cost\b(?![- ](?:basis|effective))|charge(?=\s*(?:\?|$)|\s+(?:a|an|any|extra|for|per|monthly|annually|yearly)\b))`,
 );
 // "How much is/are <the tool>?": the whole rest of the question is the subject ("how much is automated in X" is not).
-const HOW_MUCH = /\bhow much (?:is|are)\s+(.{1,80}?)\s*\??$/;
+// Review 2 fix 8: or up to a second question ("how much is X and is it ...").
+const HOW_MUCH = /\bhow much (?:is|are)\s+(.{1,80}?)\s*(?:\??$|[,?]?\s+and (?:is|are|does|do|can|will)\b)/;
 const SUBJECT_FILLER = new RegExp(
   String.raw`^(?:\s|['’]s\b|\b(?:and|or|it|they|the|a|an|each|both|plans?|tiers?|also|still|currently|now|subscriptions?|licen[cs]es?|seats?|users?|per|month(?:ly)?|year(?:ly)?|annually)\b)*$`,
 );
@@ -135,8 +136,7 @@ function isPriceQuestion(q: string, named: { name: string; slug: string }[]): bo
   if (PRICE_QUESTION.test(q)) return true;
   const m = q.match(ASKED_VERB) ?? q.match(HOW_MUCH);
   if (!m) return false;
-  let subject = m[1];
-  for (const t of named) for (const term of [t.name, t.slug, t.slug.replace(/-/g, " ")]) subject = subject.replace(wholeWord(term.toLowerCase(), "g"), " ");
+  const subject = withoutNames(m[1], named);
   // The subject must name a tool or be "it"/"they": "will the plan cost more" may be the client's plan.
   return SUBJECT_FILLER.test(subject) && (subject !== m[1] || /^\s*(?:it|they)\s*$/.test(m[1]));
 }
@@ -184,6 +184,11 @@ export const COMMON_WORDS = new Set(["jump", "vise", "buffer", "fathom", "otter"
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const wholeWord = (term: string, flags: string) => new RegExp(`(?<![a-z0-9])${escapeRe(term)}(?![a-z0-9])`, flags);
+/** `q` (lowercase) with the named tools' names taken out. */
+function withoutNames(q: string, named: { name: string; slug: string }[]): string {
+  for (const t of named) for (const term of [t.name, t.slug, t.slug.replace(/-/g, " ")]) q = q.replace(wholeWord(term.toLowerCase(), "g"), " ");
+  return q;
+}
 /** The words the asker typed for this tool, in their own casing. */
 function typedName(question: string, t: (typeof tools)[number]) {
   for (const term of [t.name, t.slug, t.slug.replace(/-/g, " ")]) {
@@ -307,9 +312,23 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
 
   // L18/L19: Tier 1 questions are answered by code alone, even when a model is passed.
   // L2 first: security, then approval (item 9).
-  if (COMPLIANCE.test(q)) return quoteSearch(tool, TIER1, start, true);
-  const topic = TIER1.find((t) => t.question.test(q));
-  if (topic) return quoteSearch(tool, [topic], start);
+  // Review 2 fix 2: a tool's own name ("Luna Compliance") never picks the reply type.
+  const asked = withoutNames(q, named);
+  const compliance = COMPLIANCE.test(asked) || ALLOWED.test(asked);
+  const topics = compliance ? [...TIER1, ...(ALLOWED.test(asked) ? [FIRM_APPROVAL] : [])] : TIER1.filter((t) => t.question.test(asked));
+  if (topics.length > 0) {
+    const quotes = quoteSearch(tool, topics, asked, start, compliance);
+    if (!isPriceQuestion(q, named)) return quotes;
+    // Review 2 fix 8: a price asked in the same question is answered too, first.
+    const price = priceReply(tool, opts, start, 0);
+    return {
+      ...price,
+      text: `${price.text} ${quotes.text}`,
+      lead: `${price.lead} ${quotes.lead}`,
+      proof: [...price.proof, ...quotes.proof],
+      citations: [...price.citations, ...quotes.citations.filter((c) => !price.citations.some((p) => p.url === c.url))],
+    };
+  }
 
   let spentUsd = 0; // a model call that fell back to code was still paid for
   // AI path (design C): only when a model adapter is passed (S3).
@@ -419,6 +438,11 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
       latencyMs: performance.now() - start,
     };
   }
+  return priceReply(tool, opts, start, spentUsd);
+}
+
+/** The vendor's published plans for one tool, or that it publishes none. */
+function priceReply(tool: (typeof tools)[number], opts: Opts, start: number, spentUsd: number): Omit<Answer, "links"> {
   const extra = extraFor(tool.slug);
   if (!extra) throw new Error(`no pricing record for ${tool.slug} (the code path needs one)`);
   const checked = asOfLabel(tool.slug);
@@ -464,6 +488,12 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
   };
 }
 
+// Review 2 fix 7: a tool's AI training on data, not "train my staff" or "training on Zocks".
+const TRAINS_ON_DATA = /\btrain(?:s|ed)?\b(?! (?:my|our)\b)[^?]*\bdata\b|\bdata\b[^?]*\btrain(?:s|ed|ing)?\b|\btrain(?:s|ing)? (?:(?:its|their|the|any) )?(?:ai|models?)\b/;
+const TRAINING_SENTENCE = /\btrain(?:s|ed|ing)?\b[^.]*\bon\b|\btrain(?:s|ing)?\b[^.]*\b(?:AI|models?)\b|\bmodel training\b/i;
+/** A name an advisor can ask for, how the question says it, and how a sentence says it. */
+type Term = [name: string, asked: RegExp, sentence: RegExp];
+const term = (name: string, re: RegExp): Term => [name, re, re];
 /**
  * L18/L19 quote search (William, Dec 17, 2026: "Yes, all 12", items 3-6, 9). Fixed word lists;
  * security comes first (item 9). `notAbout` strips "approv*" phrases that say nothing about the tool
@@ -472,20 +502,50 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
 const TIER1 = [
   {
     about: "security certifications or data handling",
-    question: /\b(?:soc ?2|iso ?27001|security|encrypt\w*|privacy|pipeda|gdpr|data residency|certifi\w*)\b/,
-    sentence: /SOC ?2|ISO ?27001|encrypt|PIPEDA|GDPR|data residency|\btrain(?:s|ed|ing)?\b[^.]*\bon\b/i,
+    question: new RegExp(String.raw`\b(?:soc ?2|iso ?27001|(?<!social )security|encrypt\w*|privacy|pipeda|gdpr|data residency|certifi\w*)\b|${TRAINS_ON_DATA.source}`),
+    sentence: new RegExp(String.raw`SOC ?2|ISO ?\d{5}|encrypt|PIPEDA|GDPR|data residency|zero[- ]data[- ]retention|${TRAINING_SENTENCE.source}`, "i"),
+    first: /$^/,
     notAbout: /$^/,
+    // Review 2 fix 4: what an advisor can ask for by name; the reply says so when no quote has it.
+    terms: [
+      term("SOC 2", /soc ?2/i),
+      term("ISO 27001", /iso ?27001/i),
+      term("encryption", /encrypt/i),
+      term("PIPEDA", /pipeda/i),
+      term("GDPR", /gdpr/i),
+      ["training AI on client data", TRAINS_ON_DATA, TRAINING_SENTENCE] as Term,
+    ],
   },
   {
     about: "a person approving its work before it acts",
     // Not "approved": that is an L2 compliance word.
-    question: /\b(?:approve|approval|approves|review before|human[- ]in[- ]the[- ]loop)\b/,
-    sentence: /approv|review before|human[- ]in[- ]the[- ]loop/i,
+    question: /\b(?:approve|approvals?|approves|review before|humans?[- ]in[- ]the[- ]loop)\b/,
+    // Review 2 fix 3: not a bare "confirmation" (Slant's "client-consent confirmation") or "human reviewer" (Saifr).
+    sentence: /approv|\bsigns? off\b|review before|humans?[- ]in[- ]the[- ]loop|\b(?:advis[eo]r|human) (?:confirmation|authorization|review)\b|\ba person (?:decides|mak(?:es|ing))\b/i,
+    // Review 2 fix 6: whether a tool can approve its own work decides any approval question.
+    first: /auto-?approv/i,
     notAbout: /firm approves|simplify approval|broker-dealer approval|approved knowledge base|approved once|approved version/gi,
+    terms: [] as Term[],
   },
 ];
 
-const sentencesOf = (s: string | undefined) => (s ?? "").split(/(?<=[.!?])\s+(?=[A-Z"])/).filter(Boolean);
+/** Review 2 fix 7: "am I allowed to use X" is the firm's call, and some records say so. Searched only for that question. */
+const ALLOWED = /\b(?:am i|are we|are advis[eo]rs) allowed to use\b/;
+const FIRM_APPROVAL: (typeof TIER1)[number] = {
+  about: "a firm approving the tool",
+  question: ALLOWED,
+  sentence: /firm approves|broker-dealer approval|simplify approval/i,
+  first: /$^/,
+  notAbout: /$^/,
+  terms: [],
+};
+
+const sentencesOf = (s: string | undefined) => (s ?? "").split(/(?<=[.!?]"?)\s+(?=[A-Z"])/).filter(Boolean);
+
+const DATE = String.raw`(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}`;
+/** Review 2 fix 5: the date a sentence says it was checked, or of the vendor email it rests on. Not launch or report dates. */
+const OWN_DATE = new RegExp(String.raw`(?:\bchecked|\bemail\b[^.;()]*?|\bstill live on),? (${DATE})`, "i");
+const ownDate = (sentence: string) => OWN_DATE.exec(sentence)?.[1];
 
 /** L2 (William, Dec 15, 2026): compliance words take the code path only, even when a model is passed. */
 // Review fix 6 (William, Dec 17, 2026): not "allowed" ("how many users are allowed").
@@ -494,35 +554,48 @@ const COMPLIANCE = /\b(?:compliant|compliance|sec|finra|reg s-p|approved|audit)\
 const COMPLIANCE_LEAD = "Whether a tool is compliant for your firm is your compliance officer's call. BAFA can't make it.";
 const CHECKLIST: Citation = { label: "BAFA's AI tool due-diligence checklist", url: `${SITE}/ai-tool-checklist/` };
 
-/** Quotes for each topic in order, up to three; `compliance` adds the L2 template and checklist link. */
-function quoteSearch(tool: (typeof tools)[number], topics: (typeof TIER1)[number][], start: number, compliance = false): Omit<Answer, "links"> {
+/** Quotes for each topic in order, up to three, for `asked` (the question without tool names); `compliance` adds the L2 template and checklist link. */
+function quoteSearch(tool: (typeof tools)[number], topics: (typeof TIER1)[number][], asked: string, start: number, compliance = false): Omit<Answer, "links"> {
   const x = extraFor(tool.slug);
   const page: Citation = { label: `${tool.name} on Best AI for Advisors`, url: `${SITE}${toolHref("tools", tool.slug)}` };
   // Item 3: the tool's own sentences and each pricing highlight, never BAFA's considerations or notes.
   const units: Proof[] = [
-    ...[tool.oneLine, tool.details].flatMap(sentencesOf).map((quote) => ({ quote, recordId: `tool:${tool.slug}`, checked: site.lastVerifiedLabel, url: page.url })),
-    ...(x?.highlights ?? []).map((quote) => ({ quote, recordId: `pricing:${tool.slug}`, checked: asOfLabel(tool.slug), url: x!.source })),
+    ...[tool.oneLine, tool.details].flatMap(sentencesOf).map((quote) => ({ quote, recordId: `tool:${tool.slug}`, checked: ownDate(quote) ?? site.lastVerifiedLabel, url: page.url })),
+    ...(x?.highlights ?? []).map((quote) => ({ quote, recordId: `pricing:${tool.slug}`, checked: ownDate(quote) ?? asOfLabel(tool.slug), url: x!.source })),
   ];
-  const proof = [...new Set(topics.flatMap((t) => units.filter((u) => t.sentence.test(u.quote.replace(t.notAbout, "")))))].slice(0, 3);
-  const about = topics.map((t) => t.about).join(" or ");
+  const found = topics.map((t) => units.filter((u) => t.sentence.test(u.quote.replace(t.notAbout, ""))));
+  // Review 2 fix 6: the sentences that decide the question first, then one per topic asked, then the rest in order.
+  const deciding = topics.flatMap((t, i) => [
+    ...t.terms.filter(([, re]) => re.test(asked)).flatMap(([, , re]) => found[i].find((u) => re.test(u.quote)) ?? []),
+    ...found[i].filter((u) => t.question.test(asked) && t.first.test(u.quote)),
+  ]);
+  const perTopic = topics.flatMap((t, i) => (t.question.test(asked) ? found[i].slice(0, 1) : []));
+  const proof = [...new Set([...deciding, ...perTopic, ...found.flat()])].slice(0, 3);
+  // Review 2 fix 8: a topic asked about with no sentence is named as not found, next to the quotes for the others.
+  const empty = topics.filter((t, i) => t.question.test(asked) && found[i].length === 0);
+  const about = topics.filter((t) => proof.length === 0 || !empty.includes(t)).map((t) => t.about).join(" or ");
   const next = [ask(`What is ${tool.name} best for?`), ask(`What does ${tool.name} cost?`)];
+  const notFound = (what: string) => `I didn't find a sentence about ${what} in BAFA's record of ${tool.name}.`;
   const extraLinks = compliance ? [CHECKLIST] : [];
   const base = { warnings: [], next, path: "A" as const, costUsd: 0, latencyMs: performance.now() - start };
   if (proof.length === 0) {
-    const missing = `BAFA's record of ${tool.name} doesn't mention ${about}. Ask ${tool.name} directly.`;
+    // Review 2 fix 3: the word search can miss a sentence, so never "the record doesn't mention it".
+    const missing = `${notFound(about)} Ask ${tool.name} directly.`;
     const lead = compliance ? `${COMPLIANCE_LEAD} ${missing}` : missing;
     const text = `${lead} You can also talk it through on a free call:`;
     return { ...base, kind: "not found", lead, text, proof, citations: [page, ...extraLinks, TALK] };
   }
   const sources = proof.some((p) => p.recordId.startsWith("pricing:")) && x ? [{ label: x.sourceLabel ?? `${tool.name}'s website`, url: x.source }] : [];
-  // Review fix 1: each quote carries its own record's check date (tool records: site.lastVerified).
+  const missing = topics.flatMap((t) => empty.includes(t) ? [t.about] : t.terms.filter(([, re, sentence]) => re.test(asked) && !units.some((u) => sentence.test(u.quote))).map(([name]) => name));
+  const gap = missing.length > 0 ? `${notFound(missing.join(" or "))} ` : "";
+  // Review fix 1: each quote carries its own check date, else its record's (tool records: site.lastVerified).
   const quoted = `From BAFA's record of ${tool.name}: ${proof.map((p) => `"${p.quote}" (checked ${p.checked})`).join(" ")}`;
   return {
     ...base,
     kind: "answer",
     // A1 part 1 template: Claude's draft. Never "yes" in Ask BAFA's own words (L18).
-    lead: compliance ? `${COMPLIANCE_LEAD} Here's what BAFA's record of ${tool.name} says.` : `Here's what BAFA's record of ${tool.name} says about ${about}, quoted as written.`,
-    text: compliance ? `${COMPLIANCE_LEAD} ${quoted}` : quoted,
+    lead: compliance ? `${COMPLIANCE_LEAD} ${gap}Here's what BAFA's record of ${tool.name} says.` : `${gap}Here's what BAFA's record of ${tool.name} says about ${about}, quoted as written.`,
+    text: compliance ? `${COMPLIANCE_LEAD} ${gap}${quoted}` : `${gap}${quoted}`,
     proof,
     citations: [page, ...extraLinks, ...sources],
   };

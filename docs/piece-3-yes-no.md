@@ -21,6 +21,7 @@ Facts below were checked on the 2026-12-17 snapshot (verified: tsx probe), unles
    - Security: SOC 2, ISO 27001, encrypt, PIPEDA, GDPR, data residency, trains/training on client data.
    - Approval: approve, approval, review before, confirmation, human in the loop.
    - A search with no match says "BAFA's record of X doesn't mention ... Ask X directly", never "no".
+     Changed Dec 19, 2026 (review 2 fix 3): it now says "I didn't find a sentence about ... in BAFA's record of X", because the word search can miss a sentence.
    Replaces: nothing.
 6. **Cut "approv*" false positives with a short list of the false phrases, kept in a test.** Today 36 tools match the approval words, including "which plan their firm approves" (ChatGPT) and "simplify approval" (Copilot); question 3 removes the first.
    Replaces: nothing.

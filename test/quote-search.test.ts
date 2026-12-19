@@ -22,11 +22,12 @@ describe("answer: quote search for security (L18 #6)", () => {
     expect(result.citations[0].url).toBe("https://bestaiforadvisors.com/tools/marloo/");
   });
 
-  it("says the record doesn't mention it, never 'no', when no sentence matches", async () => {
+  // Review 2 fix 3: the word search can miss a sentence, so the reply speaks for the search, not the record.
+  it("says it didn't find a sentence, never 'no', when no sentence matches", async () => {
     const result = await answer("Is Fathom SOC 2 certified?");
 
     expect(result.kind).toBe("not found");
-    expect(result.text).toMatch(/BAFA's record of Fathom doesn't mention/);
+    expect(result.text).toContain("I didn't find a sentence about security certifications or data handling in BAFA's record of Fathom.");
     expect(result.text).not.toMatch(/\bno\b|\bnot certified\b/i);
     expect(result.proof).toEqual([]);
   });
