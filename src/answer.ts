@@ -3,43 +3,20 @@ import { categories } from "../snapshot/data/categories";
 import { asOfIso, asOfLabel, extraFor } from "../snapshot/data/pricing";
 import { toolHref } from "../snapshot/data/consolidation";
 import { costUsd } from "./prices";
+import { ask, CONTEXT_NEXT, SITE, TALK, toolPage, type Answer, type Citation, type FollowUp, type Proof, type Setup } from "./shape";
 import { daysOld } from "./freshness";
 import { SNAPSHOT } from "../snapshot/meta";
 import { site } from "../snapshot/config/site";
 
-export type Citation = { label: string; url: string };
-export type Proof = { quote: string; recordId: string; checked: string; url: string };
-/** A follow-up button: its label, and the complete question it asks (single-turn, A2/L15). */
-export type FollowUp = { label: string; question: string };
-
-export type Answer = {
-  /** Counted apart in evals and logs (A3): "needs context" is not "not found". */
-  kind: "answer" | "not found" | "needs context" | "declined";
-  text: string;
-  /** A1 part 1: the straight answer in one friendly sentence. On path C the model writes it. */
-  lead: string;
-  /** A1 part 2: a record's words quoted (prices: the vendor's plan lines; Tier 1: BAFA's record sentences), each with its record ID and its own check date (L13). */
-  proof: Proof[];
-  /** A1 part 3: one or two BAFA pages that cover it; /talk/ stays when the reply offers it (A3). */
-  links: Citation[];
-  /** A1 part 4: two or three follow-up questions. Any tool named comes from a cited record. */
-  next: FollowUp[];
-  /** L13 age lines, also kept in `text`: shown with the four parts so a parts-only page keeps them. */
-  warnings: string[];
-  citations: Citation[];
-  /** Set when the verifier (G3) blocked the model's answer: the reply covers no tool (L8). */
-  blocked?: true;
-  /** A = code only, B = hybrid, C = model for every question. */
-  path: "A" | "B" | "C";
-  costUsd: number;
-  latencyMs: number;
-};
+export type { Answer, Citation, FollowUp, Proof, Setup } from "./shape";
 
 /** The one seam for model calls (S1). Tests pass a fake; `npm run eval:live` passes the real one. */
 export type Generate = (prompt: { system: string; user: string }) => Promise<{
   text: string;
   inputTokens: number;
   outputTokens: number;
+  /** L12: the model the API says it used, for the log. Fakes may leave it out. */
+  model?: string;
 }>;
 
 /** What the model must return (S2), as structured output. */
@@ -78,11 +55,6 @@ function pick<T extends object, K extends keyof T>(obj: T, keys: readonly K[]) {
   return Object.fromEntries(keys.filter((k) => k in obj).map((k) => [k, obj[k]])) as Pick<T, K>;
 }
 
-const SITE = "https://bestaiforadvisors.com";
-const TALK: Citation = { label: "Talk with Best AI for Advisors (free call)", url: `${SITE}/talk/` };
-const ask = (question: string): FollowUp => ({ label: question, question });
-/** A3: buttons that ask for context use category words only, never a tool name. */
-const CONTEXT_NEXT: FollowUp[] = [ask("Which meeting notetaker works with my CRM?"), ask("What does a CRM for advisors cost?")];
 /** Part 1 of the verifier's fallback (G3). */
 const COULD_NOT_CHECK = "Ask BAFA could not check this answer.";
 /** A3: the needs-context reply, written only by this code template. It cites no record. */
@@ -247,10 +219,20 @@ function findTools(q: string, phraseRule = true) {
   return [...tier1, ...(othersNamed ? tier2.filter((t) => !PHRASE_SLUGS.has(t.slug)) : tier2)];
 }
 
-type Opts = { generate?: Generate; today?: Date };
+/** What each reply builder returns; answer() adds the rest. */
+type Reply = Omit<Answer, "links" | "recordIds" | "disclosures">;
+
+export type Opts = {
+  generate?: Generate;
+  today?: Date;
+  /** A2: the asker's "Your setup" panel. */
+  setup?: Setup;
+  /** L10/L11: the model is switched off or over the cap, so an AI-only question gets the L10 template. */
+  aiOff?: boolean;
+};
 
 export async function answer(question: string, opts: Opts = {}): Promise<Answer> {
-  const result = readNames(question, { ...(await reply(question, opts)), links: [] as Citation[] });
+  const result = readNames(question, { ...(await reply(question, opts)), links: [] as Citation[], recordIds: [], disclosures: [] });
   const site = result.citations.filter((c) => c.url.startsWith(`${SITE}/`));
   const talk = site.find((c) => c.url === TALK.url);
   const pages = site.filter((c) => c !== talk);
@@ -268,7 +250,7 @@ export async function answer(question: string, opts: Opts = {}): Promise<Answer>
   };
 }
 
-async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links">> {
+async function reply(question: string, opts: Opts): Promise<Reply> {
   const start = performance.now();
   const q = question.toLowerCase();
 
@@ -360,7 +342,7 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
       const linkFor: Record<string, Citation> = {};
       for (const t of named) {
         const x = extraFor(t.slug);
-        linkFor[`tool:${t.slug}`] = { label: `${t.name} on Best AI for Advisors`, url: `${SITE}${toolHref("tools", t.slug)}` };
+        linkFor[`tool:${t.slug}`] = toolPage(t);
         if (x) linkFor[`pricing:${t.slug}`] = { label: x.sourceLabel ?? `${t.name}'s pricing source`, url: x.source };
       }
       // Verifier (G3): anything the cited records cannot back sends the user to the tool pages instead.
@@ -432,7 +414,7 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
       proof: [],
       warnings: [],
       next: costNext(named),
-      citations: [...named.map((t) => ({ label: `${t.name} on Best AI for Advisors`, url: `${SITE}${toolHref("tools", t.slug)}` })), TALK],
+      citations: [...named.map((t) => toolPage(t)), TALK],
       path: "A",
       costUsd: spentUsd,
       latencyMs: performance.now() - start,
@@ -442,7 +424,7 @@ async function reply(question: string, opts: Opts): Promise<Omit<Answer, "links"
 }
 
 /** The vendor's published plans for one tool, or that it publishes none. */
-function priceReply(tool: (typeof tools)[number], opts: Opts, start: number, spentUsd: number): Omit<Answer, "links"> {
+function priceReply(tool: (typeof tools)[number], opts: Opts, start: number, spentUsd: number): Reply {
   const extra = extraFor(tool.slug);
   if (!extra) throw new Error(`no pricing record for ${tool.slug} (the code path needs one)`);
   const checked = asOfLabel(tool.slug);
@@ -479,7 +461,7 @@ function priceReply(tool: (typeof tools)[number], opts: Opts, start: number, spe
     // The first alternative comes from the cited tool record.
     next: [ask(`What is ${tool.name} best for?`), ...costNext(tools.filter((t) => t.slug === tool.alternatives[0]))],
     citations: [
-      { label: `${tool.name} on Best AI for Advisors`, url: `${SITE}${toolHref("tools", tool.slug)}` },
+      toolPage(tool),
       { label: sourceName, url: extra.source },
     ],
     path: "A",
@@ -561,9 +543,9 @@ const COMPLIANCE_LEAD = "Whether a tool is compliant for your firm is your compl
 const CHECKLIST: Citation = { label: "BAFA's AI tool due-diligence checklist", url: `${SITE}/ai-tool-checklist/` };
 
 /** Quotes for each topic in order, up to three, for `asked` (the question without tool names); `compliance` adds the L2 template and checklist link. */
-function quoteSearch(tool: (typeof tools)[number], topics: (typeof TIER1)[number][], asked: string, start: number, compliance = false): Omit<Answer, "links"> {
+function quoteSearch(tool: (typeof tools)[number], topics: (typeof TIER1)[number][], asked: string, start: number, compliance = false): Reply {
   const x = extraFor(tool.slug);
-  const page: Citation = { label: `${tool.name} on Best AI for Advisors`, url: `${SITE}${toolHref("tools", tool.slug)}` };
+  const page: Citation = toolPage(tool);
   // Item 3: the tool's own sentences and each pricing highlight, never BAFA's considerations or notes.
   const units: Proof[] = [
     ...[tool.oneLine, tool.details].flatMap(sentencesOf).map((quote) => ({ quote, recordId: `tool:${tool.slug}`, checked: ownDate(quote) ?? site.lastVerifiedLabel, url: page.url })),
@@ -626,10 +608,10 @@ function backedBy(cited: { id: string }[], answerText: string) {
   );
 }
 
-type Reply = { answer: string; recordIds: string[]; notFound: boolean; needsContext?: boolean };
+type ModelReply = { answer: string; recordIds: string[]; notFound: boolean; needsContext?: boolean };
 
 /** The model's reply in the REPLY_SCHEMA shape, or undefined when it is anything else. */
-function parseReply(text: string): Reply | undefined {
+function parseReply(text: string): ModelReply | undefined {
   try {
     const r = JSON.parse(text);
     const ok =
