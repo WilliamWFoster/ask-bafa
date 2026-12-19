@@ -95,9 +95,8 @@ export function createHandler(opts: ServerOptions): Handler {
   /** Once a day per running copy, so no scheduled job is needed while questions come in. */
   async function rollUp(date: string) {
     if (rolledUpOn === date) return;
-    rolledUpOn = date;
     const before = new Date(Date.parse(date) - KEEP_DAYS * 86_400_000).toISOString().slice(0, 10);
-    await attempt(() => opts.store.rollUp(before));
+    if (await attempt(() => opts.store.rollUp(before))) rolledUpOn = date;
   }
 
   /** `generate` behind the cap: sets the worst case aside first, then settles on what the reply cost. */

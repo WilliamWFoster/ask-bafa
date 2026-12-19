@@ -95,6 +95,15 @@ describe("the log", () => {
   });
 });
 
+describe("the daily roll-up", () => {
+  it("is tried again on the next question when it failed, and only once a day when it worked", async () => {
+    let tries = 0;
+    const { ask } = setUp({ broken: { rollUp: async () => { if (++tries === 1) throw new Error("down"); } } });
+    for (let i = 0; i < 3; i++) await ask("What does Zocks cost?");
+    expect(tries).toBe(2);
+  });
+});
+
 // L11
 describe("the switch", () => {
   it("ai-off: never calls the model, and code answers keep working", async () => {
