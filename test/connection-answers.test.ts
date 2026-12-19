@@ -92,6 +92,35 @@ describe("answer: what the question asks to connect to", () => {
   });
 });
 
+// Fourth review item 2: the tools named are only what it should connect to, so a quote about the two of them answers nothing.
+describe("answer: a connection question whose subject is not a listed tool", () => {
+  it.each([
+    "Which notetaker works with Redtail and Income Lab?",
+    "Which planning software works with Redtail and Orion?",
+    "Does Calendly work with Redtail and Income Lab?",
+    "We use Redtail and Income Lab. Which notetaker works with both?",
+    "We use Redtail and Income Lab, does Calendly connect to them?",
+    "What does Calendly cost, and does it work with Redtail and Income Lab?",
+    "Is there a CRM that syncs with Income Lab and Redtail?",
+  ])("does not connect the two named tools for '%s'", async (question) => {
+    const result = await answer(question);
+
+    expect(result.kind).toBe("not found");
+    expect(result.lead).not.toContain("Income Lab and Redtail");
+    expect(result.lead).not.toContain("a connection between");
+    expect(result.proof).toEqual([]);
+  });
+
+  it.each([
+    "We use Redtail. Does it work with Income Lab?",
+    "Can I connect Redtail with Income Lab?",
+    "Do both Redtail and Income Lab work together?",
+    "Is Income Lab any good, and does it sync with Redtail?",
+  ])("still connects them for '%s'", async (question) => {
+    expect((await answer(question)).proof[0].recordId).toBe("tool:income-lab");
+  });
+});
+
 describe("answer: connection questions with the advisor's setup (A2)", () => {
   it("connects one named tool to the setup's tools", async () => {
     const result = await answer("Does Wealthbox AI Notetaker work with my tools?", { setup: SETUP, generate: neverCalled });

@@ -463,6 +463,17 @@ const DROPDOWN: [keyof Setup, RegExp][] = [["crm", /\bcrm\b/], ["planning", /\bp
 const CONNECTS_TO = /\b(?:work|integrat|sync|connect|talk)\w*\b[^.?!;]*?\b(?:with|to|into|alongside)\b([^.?!;]*?)(?=[.?!;]|$|,? (?:(?:and|but|or) )?(?:what|how|which|is|are|does|do|can|will|would)\b)/g;
 const MEANS_NAMED = /\b(?:it|them|they|this|that|these|those|both|either|each other|one another)\b/;
 
+/** Whether a listed tool is what should connect: not in "which notetaker works with X and Y" or "does Calendly work with X and Y". */
+function hasSubject(q: string) {
+  const own = OWN_CLAUSE.exec(q)?.[0] ?? "";
+  const rest = q.replace(own, (clause) => " ".repeat(clause.length));
+  return [...rest.matchAll(CONNECTS_TO)].some((m) => {
+    const before = rest.slice(0, m.index + m[0].length - m[1].length);
+    const clause = before.slice(Math.max(...[...".?!;"].map((end) => before.lastIndexOf(end))) + 1);
+    return toolsIn(clause).length > 0 || (MEANS_NAMED.test(clause) && toolsIn(own + before).length > 0);
+  });
+}
+
 /** A2: the tools named, or one named tool (or none) with the setup's tools. Undefined when that is fewer than two, or when no tool is what it asks to connect to. */
 function connectionReply(q: string, named: (typeof tools)[number][], setup: Setup, opts: Opts): Reply | undefined {
   const asked = withoutNames(q, named);
@@ -471,6 +482,7 @@ function connectionReply(q: string, named: (typeof tools)[number][], setup: Setu
   const aTool = targets.some((to) => toolsIn(to).length > 0);
   const refersBack = targets.length === 0 || targets.some((to) => MEANS_NAMED.test(to) || OWN_TOOLS.test(to));
   if (!aTool && !refersBack) return undefined;
+  if (targets.length > 0 && named.length > 1 && !hasSubject(q)) return undefined;
   const typed = inOrder(q, refersBack ? named : withoutSetup(q, named));
   const unknownToo = aTool && targets.some((to) => to.split(/,|\band\b|\bor\b/).some((item) => item.trim() !== "" && toolsIn(item).length === 0 && !MEANS_NAMED.test(item) && !OWN_TOOLS.test(item)));
   if (typed.length > 1) return connect(typed, { today: opts.today, unknownToo });
