@@ -65,6 +65,10 @@ describe("scrub: normal questions come through unchanged", () => {
     "Is a 14-day trial enough for a team of 5-10 people by 01/15/2027?",
     "Can a client 1099 or an account 529 form go into Holistiplan in 2026?",
     "What changed for client 2026 tax letters?",
+    "Can Holistiplan read client 1099s and 1040s?",
+    "Does Jump update client 401k notes, or account 403b ones?",
+    "Can I open a client Advisor360 view, or a client Office365 calendar?",
+    "Which tool compares loan 2026 rates?",
     "Is Asset-Map 10x faster, 24/7, with 99.9% uptime?",
   ])("%s", (question) => {
     expect(scrub(question)).toEqual({ text: question, sure: true });
@@ -115,6 +119,10 @@ describe("scrub: details the first version let through", () => {
     ["Her SSN ends 6789", "6789"],
     ["My client 4821 wants Wealthbox", "4821"],
     ["Account 2019 2020 in Orion", "2020"],
+    ["Loan 88213 at Wealthbox", "88213"],
+    ["Her loan number is 88213", "88213"],
+    ["Account ABCDE123 wants Wealthbox", "ABCDE123"],
+    ["Is policy TX4821 in Redtail?", "4821"],
   ])("%s", (question, detail) => {
     const r = scrub(question);
     expect(r.sure && r.text.includes(detail)).toBe(false);
