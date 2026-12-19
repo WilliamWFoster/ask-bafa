@@ -35,6 +35,9 @@ function namesTool(t: Tool) {
   };
 }
 
+/** Built once: a pair would otherwise compile both tools' patterns several times. */
+const NAMES = new Map(tools.map((t) => [t, namesTool(t)]));
+
 const PRICE = /\$\d+(?:,\d{3})*(?:\.\d+)?/g;
 /** L14: every "$" figure in the sentence is in that tool's pricing record. */
 export function pricesBacked(slug: string, sentence: string): boolean {
@@ -74,7 +77,7 @@ export function mentions(owner: Tool, other: Tool): Proof[] {
     ...[...(x?.considerations ?? []), ...(x?.notes ?? [])].flatMap(sentencesOf).map((q) => fromPricing(q)),
     ...(x?.plans ?? []).map((p) => fromPricing(`${p.name}: ${p.price}${p.note ? ` (${p.note})` : ""}`, p.source)),
   ];
-  const byName = namesTool(other);
+  const byName = NAMES.get(other)!;
   const named = (q: string) => byName(q) || (CATEGORY_LIMITS[other.category]?.test(q) ?? false);
   const opening = (q: string) => q.slice(0, 30);
   return units
@@ -108,7 +111,7 @@ const PAGE_SENTENCES: Proof[] = roundups.flatMap((r) =>
 );
 /** Ranking page sentences with one tool before a connection verb and the other after it, so "Jump and Zocks connect to Wealthbox" is never about Jump and Zocks. */
 function pageQuotes(a: Tool, b: Tool): Proof[] {
-  const [isA, isB] = [namesTool(a), namesTool(b)];
+  const [isA, isB] = [NAMES.get(a)!, NAMES.get(b)!];
   return PAGE_SENTENCES.filter(({ quote }) =>
     quote.split(/[;:]/).some((part) =>
       [...part.matchAll(LINKS)].some((m) => {

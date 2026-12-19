@@ -36,7 +36,7 @@ describe("answer: the model is unavailable (L10)", () => {
     const result = await answer(QUESTION, { generate: failing });
 
     expect(result).toMatchObject({ kind: "unavailable", text: TEMPLATE, costUsd: 0 });
-    expect(JSON.stringify(result)).not.toContain("529");
+    expect(JSON.stringify({ ...result, latencyMs: 0 })).not.toContain("529");
   });
 
   it.each([["a refusal", ""], ["a reply that does not parse", "Sorry, here is some prose."]])("treats %s as the API being down, and keeps its cost", async (_name, text) => {

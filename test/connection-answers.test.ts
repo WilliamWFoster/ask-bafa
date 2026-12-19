@@ -75,6 +75,8 @@ describe("answer: what the question asks to connect to", () => {
     "Does Income Lab sync with Redtail, and what does it cost?",
     "We use Redtail and Income Lab. Do they talk to each other?",
     "We use Orion. Does Income Lab sync with Redtail?",
+    "My CRM is Redtail. Does Income Lab connect to it or to Outlook?",
+    "Our CRM is Redtail and our custodian is Schwab. Does Income Lab connect to either?",
   ])("still connects the two tools in '%s'", async (question) => {
     const { lead } = await answer(question);
 

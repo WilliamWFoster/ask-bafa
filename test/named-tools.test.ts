@@ -51,6 +51,8 @@ describe("answer: no named tool is dropped without a word (item 4)", () => {
   it.each([
     ["Is Zocks free and is Jump expensive?", ["jump", "zocks"]],
     ["How much is Zocks and how much would Jump be?", ["jump", "zocks"]],
+    // Capitalized, it is the tool and not the everyday phrase.
+    ["Is Trust and Will or Income Lab cheaper?", ["income-lab", "trust-and-will"]],
     ["Is there a free trial of Zocks, and what does Jump cost?", ["jump", "zocks"]],
     // The rest asks about something else.
     ["What does Zocks cost, and is Jump encrypted?", ["zocks"]],

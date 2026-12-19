@@ -187,6 +187,10 @@ const POSSESSIVE_NAMES = new RegExp(String.raw`(?<![a-z0-9])(?:${tools.flatMap((
 function withFullNames(typed: string): { question: string; said: Map<string, string> } {
   const said = new Map<string, string>();
   let question = typed.replace(POSSESSIVE_NAMES, (name) => name.replace(/['’]s /g, " "));
+  question = question.replace(/\bTrust and Will\b/g, (form) => {
+    said.set("trust-and-will", form);
+    return "Trust & Will";
+  });
   const others = findTools(typed.toLowerCase());
   for (const [short, slug] of Object.entries(SHORT_NAMES)) {
     const tool = tools.find((t) => t.slug === slug);
@@ -457,7 +461,7 @@ const DROPDOWN: [keyof Setup, RegExp][] = [["crm", /\bcrm\b/], ["planning", /\bp
 
 /** What the question asks to connect to: "sync with Outlook and Redtail". */
 const CONNECTS_TO = /\b(?:work|integrat|sync|connect|talk)\w*\b[^.?!;]*?\b(?:with|to|into|alongside)\b([^.?!;]*?)(?=[.?!;]|$|,? (?:(?:and|but|or) )?(?:what|how|which|is|are|does|do|can|will|would)\b)/g;
-const MEANS_NAMED = /\b(?:it|them|they|this|that|these|those|both|each other|one another)\b/;
+const MEANS_NAMED = /\b(?:it|them|they|this|that|these|those|both|either|each other|one another)\b/;
 
 /** A2: the tools named, or one named tool (or none) with the setup's tools. Undefined when that is fewer than two, or when no tool is what it asks to connect to. */
 function connectionReply(q: string, named: (typeof tools)[number][], setup: Setup, opts: Opts): Reply | undefined {
