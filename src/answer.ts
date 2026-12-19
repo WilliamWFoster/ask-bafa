@@ -57,6 +57,8 @@ function pick<T extends object, K extends keyof T>(obj: T, keys: readonly K[]) {
 
 /** Part 1 of the verifier's fallback (G3). */
 const COULD_NOT_CHECK = "Ask BAFA could not check this answer.";
+/** L10, word for word. */
+const UNAVAILABLE = "I can't put a combined answer together right now.";
 /** A3: the needs-context reply, written only by this code template. It cites no record. */
 const NEEDS_CONTEXT = {
   kind: "needs context",
@@ -237,7 +239,9 @@ export async function answer(question: string, opts: Opts = {}): Promise<Answer>
   const talk = site.find((c) => c.url === TALK.url);
   const pages = site.filter((c) => c !== talk);
   // Review fix 2: a compliance reply keeps /ai-tool-checklist/ next to the tool's page and /talk/ (L2).
-  result.links = talk ? [...pages.slice(0, pages.some((c) => c.url === CHECKLIST.url) ? 2 : 1), talk] : pages.slice(0, 2);
+  // L10: an "unavailable" reply is only links, so it keeps every tool's page.
+  const shown = result.kind === "unavailable" ? pages.length : pages.some((c) => c.url === CHECKLIST.url) ? 2 : 1;
+  result.links = talk ? [...pages.slice(0, shown), talk] : pages.slice(0, 2);
   // L13: past 30 days, every reply says when BAFA's data was copied. Never refuse because of age.
   if (daysOld(SNAPSHOT.date, opts.today ?? new Date()) <= 30) return result;
   const copied = new Date(`${SNAPSHOT.date}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -313,8 +317,8 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
   }
 
   let spentUsd = 0; // a model call that fell back to code was still paid for
-  // AI path (design C): only when a model adapter is passed (S3).
-  if (opts.generate) {
+  // AI path (design C): only when a model adapter is passed (S3) and the model is not switched off (L11).
+  if (opts.generate && !opts.aiOff) {
     // The model gets every tool named in the question, not only the longest name (G1).
     const records = named.flatMap((t) => {
       const x = extraFor(t.slug);
@@ -334,7 +338,7 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
     }
     spentUsd = reply ? costUsd(reply.inputTokens, reply.outputTokens) : 0;
     const parsed = reply && parseReply(reply.text);
-    // A failed call, a refusal or an unparseable reply falls through to the code path below (S2).
+    // A failed call, a refusal or an unparseable reply falls through to the L10 reply below.
     // A3: the model raised the needs-context flag, so its own text is thrown away.
     if (parsed?.needsContext) return { ...NEEDS_CONTEXT, path: "C", costUsd: spentUsd, latencyMs: performance.now() - start };
     if (parsed) {
@@ -407,6 +411,21 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
     }
   }
   if (!isPriceQuestion(q, named)) {
+    // L10: only the model could answer, and it is off or down.
+    if (opts.generate || opts.aiOff) {
+      return {
+        kind: "unavailable",
+        text: `${UNAVAILABLE} Here are the BAFA pages that cover these tools:`,
+        lead: UNAVAILABLE,
+        proof: [],
+        warnings: [],
+        next: costNext(named),
+        citations: [...named.map((t) => toolPage(t)), TALK],
+        path: "A",
+        costUsd: spentUsd,
+        latencyMs: performance.now() - start,
+      };
+    }
     return {
       kind: "not found",
       text: "Not found: Ask BAFA can't answer this from BAFA's records yet. These pages cover the tools you named, or talk it through on a free call:",

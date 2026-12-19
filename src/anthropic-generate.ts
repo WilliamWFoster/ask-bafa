@@ -10,7 +10,7 @@ type MessagesClient = {
 /**
  * The real `generate` adapter (S1, S2): claude-haiku-5-5 at effort low, about 1,000 reply tokens,
  * structured output in the REPLY_SCHEMA shape.
- * A refusal returns empty text, which answer() can't parse, so it falls back to the code path.
+ * A refusal returns empty text, which answer() can't parse, so it gives the L10 "unavailable" reply.
  */
 export function anthropicGenerate(client: MessagesClient): Generate {
   return async ({ system, user }) => {
