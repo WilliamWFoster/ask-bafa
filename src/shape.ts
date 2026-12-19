@@ -63,4 +63,4 @@ export const TALK: Citation = { label: "Talk with Best AI for Advisors (free cal
 export const ask = (question: string): FollowUp => ({ label: question, question });
 export const toolPage = (t: { name: string; slug: string }): Citation => ({ label: `${t.name} on Best AI for Advisors`, url: `${SITE}${toolHref("tools", t.slug)}` });
 /** A3: buttons that ask for context use category words only, never a tool name. */
-export const CONTEXT_NEXT: FollowUp[] = [ask("Which meeting notetaker works with my CRM?"), ask("What does a CRM for advisors cost?")];
+export const CONTEXT_NEXT: FollowUp[] = [ask("Which meeting notetaker works with my CRM?"), ask("Which CRM is best for a small firm?")];
