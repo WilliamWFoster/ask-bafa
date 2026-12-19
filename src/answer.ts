@@ -349,7 +349,7 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
       const ids = [...new Set(parsed.recordIds)];
       const cited = records.filter((r) => ids.includes(r.id));
       const uncited = cited.length === 0 && !parsed.notFound;
-      if (uncited || cited.length < ids.length || !backedBy(cited, parsed.answer)) {
+      if (uncited || cited.length < ids.length || !backedBy(cited, parsed.answer, named)) {
         return {
           kind: "not found",
           text: "Ask BAFA could not check this answer. See these pages instead:",
@@ -589,22 +589,55 @@ function quoteSearch(tool: (typeof tools)[number], topics: (typeof TIER1)[number
   };
 }
 
-const PRICE = /\$\d+(?:,\d{3})*(?:\.\d+)?/g;
+/** A size word is part of the figure, so "$67 million" is never read as a "$67" price. */
+const PRICE = /\$\d+(?:,\d{3})*(?:\.\d+)?(?:[\s-]?(?:k|m|mm|b|bn|t|thousand|million|billion|trillion)\b)?/gi;
+
+/** Every tool named in `text`, a longer name read once ("Wealthbox AI Notetaker" is not also "Wealthbox"). */
+function toolsIn(text: string) {
+  let rest = text.toLowerCase();
+  return findTools(rest, false).filter((t) => {
+    const here = findTools(rest, false).includes(t);
+    if (here) rest = withoutNames(rest, [t]);
+    return here;
+  });
+}
+
+const SENTENCE_END = /(?<=[.!?]["”')]*)\s+|\n+/;
+const CLAUSE_END = /[,;]\s+|\s+(?:and|but|while|whereas)\s+/;
+/** Words that can point at a tool other than the one named beside them. */
+const POINTS_ELSEWHERE = /\b(?:it|they|former|latter|other|unlike|than|compared|versus|vs)\b/i;
+
+/** L14: every "$" figure is in the cited pricing record of the one tool it is said about; unclear means false. */
+function pricesBacked(cited: { id: string }[], answerText: string, asked: { slug: string }[]) {
+  const inRecord = (slug: string, price: string) =>
+    JSON.stringify(cited.find((r) => r.id === `pricing:${slug}`) ?? "").toLowerCase().match(PRICE)?.includes(price);
+  const all = toolsIn(answerText);
+  // An answer about one tool: every price is that tool's, "it" included.
+  const only = all.length === 1 ? all[0] : all.length === 0 && asked.length === 1 ? asked[0] : undefined;
+  return answerText.split(SENTENCE_END).every((sentence) =>
+    (toolsIn(sentence).length > 1 ? sentence.split(CLAUSE_END) : [sentence]).every((part) => {
+      const prices = part.toLowerCase().match(PRICE) ?? [];
+      if (prices.length === 0) return true;
+      const here = toolsIn(part);
+      const about = only ?? (here.length === 1 && !POINTS_ELSEWHERE.test(part) ? here[0] : undefined);
+      return about !== undefined && prices.every((p) => inRecord(about.slug, p));
+    }),
+  );
+}
 
 /**
  * True when every tool the answer names is the subject of a cited record or named inside one,
- * and every price in the answer appears in a cited record. Its limits are listed once, in
+ * and every price is backed by its own tool's record. Its limits are listed once, in
  * docs/ENGINEERING.md (Hard rule).
  */
-function backedBy(cited: { id: string }[], answerText: string) {
+function backedBy(cited: { id: string }[], answerText: string, asked: { slug: string }[]) {
   const citedText = JSON.stringify(cited).toLowerCase();
   const allowed = new Set([...cited.map((r) => r.id.split(":")[1]), ...findTools(citedText).map((t) => t.slug)]);
-  const citedPrices = new Set(citedText.match(PRICE) ?? []);
   return (
     // L2 item 8: these words only inside a quoted sentence, never in Ask BAFA's own words.
     !/\bcompliant\b|\b(?:sec|finra)[- ]approved\b|\bapproved by (?:the )?(?:sec|finra)\b/i.test(answerText.replace(/"[^"]*"|“[^”]*”/g, "")) &&
     findTools(answerText.toLowerCase(), false).every((t) => allowed.has(t.slug)) &&
-    (answerText.match(PRICE) ?? []).every((p) => citedPrices.has(p))
+    pricesBacked(cited, answerText, asked)
   );
 }
 
