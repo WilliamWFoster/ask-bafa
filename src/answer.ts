@@ -142,7 +142,8 @@ function priceSubjects(q: string, named: { name: string; slug: string }[]): stri
 const isPriceQuestion = (q: string, named: { name: string; slug: string }[]): boolean => PRICE_QUESTION.test(q) || priceSubjects(q, named).length > 0;
 /** "Is the free plan encrypted": the plan is what the question is about, not what it costs. */
 const PLAN_AS_SUBJECT = /\b(?:free|cheap(?:est|er)?|(?:most |least )?expensive) (?:[\w'’.]+ )?(?:plan|trial|version|tier|option)s?(?=\s+(?!(?:and|or|for|to|than|that|available)\b)[a-z])/g;
-const COMPARES_PRICES = /\b(?:compar\w*|versus|vs|than|cheaper|cheapest)\b/;
+/** Comparing needs every tool named. */
+const COMPARES = /\b(?:compar\w*|versus|vs|than|cheaper|cheapest|more|less|better|difference|instead)\b/;
 
 function namesCategory(q: string) {
   return Object.values(CATEGORY_WORDS).some((words) =>
@@ -189,7 +190,7 @@ function withFullNames(typed: string): { question: string; said: Map<string, str
     const tool = tools.find((t) => t.slug === slug);
     if (!tool) continue;
     // Beside another tool, "LinkedIn" is the network that tool works with, unless the two are compared.
-    if (short === "linkedin" && others.length > 0 && !COMPARES_PRICES.test(typed.toLowerCase())) continue;
+    if (short === "linkedin" && others.length > 0 && !COMPARES.test(typed.toLowerCase())) continue;
     question = question.replace(SHORT_FORMS[short], (form) => {
       said.set(slug, form);
       return form === form.toLowerCase() ? tool.name.toLowerCase() : tool.name;
@@ -437,8 +438,10 @@ function inOrder(q: string, named: (typeof tools)[number][]) {
   return toolsIn(q).filter((t) => named.includes(t)).sort((a, b) => at(a) - at(b));
 }
 
-/** "We use Redtail and Wealthbox": the asker's own tools, up to the next question. */
-const OWN_CLAUSE = /\b(?:we|i)(?:['’](?:re|m|ve))? (?:(?:are|am|have|been|currently|already|now|also) )*(?:use|using|have|run|running|on)\b(.*?)(?=[.?!;](?:\s|$)|,? (?:(?:and|but|so) )?(?:is|are|does|do|what|how|can|will|would|should|any)\b|$)/;
+/** "We use Redtail and Wealthbox", "our CRM is Redtail": a statement of the asker's own tools, up to the next question. */
+const OWN_CLAUSE = /(?<=^|[.?!;,:] |\b(?:and|but|since|because|as|so|currently|today) )(?:(?:we|i)(?:['’](?:re|m|ve))? (?:(?:are|am|have|been|currently|already|now|also) )*(?:use|using|run|running|on)|(?:my|our) (?:[\w-]+ ){1,3}(?:is|are))\b(.*?)(?=[.?!;](?:\s|$)|,? (?:(?:and|but|so) )?(?:is|are|does|do|what|how|can|will|would|should|any)\b|$)/;
+/** "What does it cost to add", "is it safe to put client data in": this "it" is not a tool. */
+const EMPTY_IT = /\bit (?:be )?(?:costs?|takes?|safe|secure|ok|okay|possible|worth|free|hard|easy|expensive|cheap|smart)(?: [\w'’]+){0,3} to ([^.?!;,]*)/g;
 /** What comes right before a tool that another tool only works on: "before it updates Redtail", "notes to Redtail". */
 const WORKS_ON = /\b(?:updat(?:es?|ing)|chang(?:es?|ing)|edit(?:s|ing)?|to|into|in|inside|from|on|via|through|with) (?:(?:the|my|our|your) )?$/;
 const LIST_LINK = /^\s*(?:,|&|and|or|, (?:and|or)) (?:(?:the|my|our) )?$/;
@@ -456,17 +459,20 @@ function withoutObjects(q: string, asked: (typeof tools)[number][]) {
   });
   return subjects.length > 0 ? subjects : asked;
 }
-/** The named tools the question is about, in the order typed: not the ones the asker only says they use, unless "it" comes back to those. */
-const askedAbout = (q: string, named: (typeof tools)[number][]) => withoutObjects(q, inOrder(q, notJustUsed(q, named)));
-function notJustUsed(q: string, named: (typeof tools)[number][]) {
+/** The named tools the question is about, in the order typed. */
+const askedAbout = (q: string, named: (typeof tools)[number][]) => withoutObjects(q, inOrder(q, withoutSetup(q, named)));
+/** Leaves out a tool the asker only says they use, when another is asked about, nothing is compared and no "it" may mean the first. */
+function withoutSetup(q: string, named: (typeof tools)[number][]) {
   const clause = OWN_CLAUSE.exec(q);
-  const own = toolsIn(clause?.[1] ?? "");
-  const others = named.filter((t) => !own.includes(t));
-  if (!clause || own.length === 0 || others.length === 0) return named;
+  if (!clause || COMPARES.test(q)) return named;
   const after = q.slice(clause.index + clause[0].length);
-  const next = Math.min(...others.map((t) => after.indexOf(typedName(after, t) ?? "\n")).filter((at) => at >= 0));
-  const it = after.search(/\b(?:it|its|they)\b/);
-  return it >= 0 && next < Infinity && it < next ? named.filter((t) => own.includes(t)) : others;
+  const asked = toolsIn(`${q.slice(0, clause.index)} . ${after}`);
+  const others = named.filter((t) => asked.includes(t));
+  if (others.length === 0) return named;
+  const next = after.replace(EMPTY_IT, (it, object) => (toolsIn(object).length > 0 ? object : it));
+  const firstTool = Math.min(...toolsIn(next).map((t) => next.indexOf(typedName(next, t)!)));
+  const it = next.search(/\b(?:it|its|they|them|their)\b/);
+  return it >= 0 && it < firstTool ? named : others;
 }
 
 /**
@@ -605,8 +611,8 @@ async function modelReply(question: string, named: (typeof tools)[number][], abo
 /** Every tool the price is asked of ("what do X and Y cost"). A comparison, or a subject code can't read, gets every tool it could be about. */
 function priceReplies(q: string, named: (typeof tools)[number][], subject: (typeof tools)[number][], opts: Opts, start: number): Reply {
   const all = inOrder(q, named);
-  const subjects = COMPARES_PRICES.test(q) ? [] : priceSubjects(q, named).flatMap(toolsIn);
-  const asked = all.filter((t) => (subjects.length > 0 ? subjects.includes(t) : COMPARES_PRICES.test(q) || subject.includes(t)));
+  const subjects = COMPARES.test(q) ? [] : priceSubjects(q, named).flatMap(toolsIn);
+  const asked = all.filter((t) => (subjects.length > 0 ? subjects.includes(t) : COMPARES.test(q) || subject.includes(t)));
   const replies = asked.map((t) => priceReply(t, opts, start, named.length > 1));
   if (replies.length === 1) return replies[0];
   return {
