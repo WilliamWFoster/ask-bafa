@@ -1,6 +1,6 @@
 import { tools } from "../snapshot/data/tools";
 import { categories } from "../snapshot/data/categories";
-import { asOfIso, asOfLabel, extraFor } from "../snapshot/data/pricing";
+import { asOfIso, asOfLabel, extraFor, extras } from "../snapshot/data/pricing";
 import { toolHref } from "../snapshot/data/consolidation";
 import { affiliateDisplayName, KOYFIN_SHORT_DISCLOSURE, liveAffiliateSlugs } from "../snapshot/data/relationships";
 import { costUsd } from "./prices";
@@ -902,6 +902,13 @@ function quoteSearch(tool: (typeof tools)[number], topics: (typeof TIER1)[number
 const PRICE = /\$\d+(?:,\d{3})*(?:\.\d+)?(?:[\s-]?(?:k|m|mm|b|bn|t|thousand|million|billion|trillion)\b)?/gi;
 
 const BARE_NUMBER = String.raw`(?<![\d$£€.,])(\d[\d,]*(?:\.\d+)?)`;
+/** What the pricing records bill by: "$10/channel/month", "per credit". The fixed words are ones a model may use instead. */
+const UNITS = [
+  ...new Set([
+    ...["month", "mo", "year", "yr", "user", "seat", "advisor", "adviser", "person", "license", "licence", "household", "client"],
+    ...[...JSON.stringify(extras).matchAll(/\bper (?!the\b|your\b)([a-z]+)|\$\d[\d.,]*((?:\/[a-z]+)+)/gi)].flatMap(([, per, slashes]) => (per ?? slashes).toLowerCase().split("/").filter(Boolean)),
+  ]),
+].join("|");
 /**
  * "90 dollars", "USD 90", "$ 90", "90 per month" and "90/user" are prices too.
  * shortcut: a number in words ("ninety dollars") is missed, add it if a model writes one.
@@ -909,7 +916,7 @@ const BARE_NUMBER = String.raw`(?<![\d$£€.,])(\d[\d,]*(?:\.\d+)?)`;
 const BARE_PRICE = new RegExp(
   [
     String.raw`(?:\busd|\$) ?${BARE_NUMBER}`,
-    String.raw`${BARE_NUMBER}(?=[\s-]?(?:(?:us )?(?:dollars?|bucks)|usd)\b|\s?(?:\/|(?:per|an?|each|every) )\s?(?:month|mo|year|yr|user|seat|advis[eo]r|person|licen[cs]e|household|client)\b|\s(?:monthly|annually|yearly)\b)`,
+    String.raw`${BARE_NUMBER}(?=[\s-]?(?:(?:us )?(?:dollars?|bucks)|usd)\b|\s?(?:\/|(?:per|an?|each|every) )\s?(?:${UNITS})\b|\s(?:monthly|annually|yearly)\b)`,
   ].join("|"),
   "g",
 );

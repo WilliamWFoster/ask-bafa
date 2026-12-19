@@ -35,6 +35,12 @@ describe("answer: a price belongs to the tool it is said about (L14)", () => {
     ["dollars spelled out", "Zocks is 90 dollars; Jump is 40 dollars."],
     ["US dollars", "Zocks is 90 US dollars and Jump is USD 40."],
     ["a number per month", "Zocks is 90 per month and Jump is 40 a month."],
+    // Fourth review item 6: every unit the pricing records bill by.
+    ["a number per channel", "Zocks is 5 per channel."],
+    ["a number per Center", "Zocks is 99 per Center."],
+    ["a number per credit", "Zocks is 2/credit."],
+    ["a number per lead", "Zocks is 3 a lead."],
+    ["a number per assistant", "Zocks is 40 per assistant."],
     ["a number per user", "Zocks is 90/user and Jump is 40 per advisor."],
     ["a space after the sign", "Zocks is $ 90."],
     ["a correct price when only one of the two tools is named", "Zocks writes notes. It starts at $67."],
