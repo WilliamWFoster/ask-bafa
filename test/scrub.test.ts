@@ -63,6 +63,8 @@ describe("scrub: normal questions come through unchanged", () => {
     "Does FP Alpha read a 1095-A, a K-1 and a Schedule D?",
     "We are moving $250,000-$500,000 accounts in Q1-2027. Which CRM helps?",
     "Is a 14-day trial enough for a team of 5-10 people by 01/15/2027?",
+    "Can a client 1099 or an account 529 form go into Holistiplan in 2026?",
+    "What changed for client 2026 tax letters?",
     "Is Asset-Map 10x faster, 24/7, with 99.9% uptime?",
   ])("%s", (question) => {
     expect(scrub(question)).toEqual({ text: question, sure: true });
@@ -109,6 +111,10 @@ describe("scrub: details the first version let through", () => {
     ["Email jane at smithwealth.com", "smithwealth"],
     ["Write to jane at gmail", "gmail"],
     ["Call 312,555,0187", "0187"],
+    // Found by trying to break the second version.
+    ["Her SSN ends 6789", "6789"],
+    ["My client 4821 wants Wealthbox", "4821"],
+    ["Account 2019 2020 in Orion", "2020"],
   ])("%s", (question, detail) => {
     const r = scrub(question);
     expect(r.sure && r.text.includes(detail)).toBe(false);

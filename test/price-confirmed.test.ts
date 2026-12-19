@@ -35,5 +35,5 @@ describe("prices confirmed on the live page", () => {
   it("eval:live still refuses to call anything without confirmed prices or a key", () => {
     const { ANTHROPIC_API_KEY: _, ...env } = process.env;
     expect(() => execFileSync(process.execPath, ["--import", "tsx", "scripts/eval-live.ts"], { encoding: "utf8", env, stdio: "pipe" })).toThrow(/Nothing was called\./);
-  });
+  }, 30_000); // it starts a process, which can take over five seconds on a busy computer
 });

@@ -23,7 +23,7 @@ const DETAILS = [
 ];
 /** A short number counts only right after words that say what it is ("account number 4821", "last four: 6789"). */
 const NAMED_NUMBER =
-  /\b((?:accounts?|acct|routing|policy|member|client|ssn|social security|card)\b\.?(?:\s*(?:numbers?|num|no\.?|id|#|ending(?: in)?|ends in|is|:))+\s*|last (?:four|4)\b(?! (?:days|weeks|months|quarters|years))[^\d?]{0,30})#?(?!\$)[a-z]{0,4}\d[\d-]{2,}(?![\d,]*\s*(?:households|clients|advisors|users|seats))/gi;
+  /\b((?:accounts?|acct|routing|policy|member|client|ssn|social security|card)\b\.?(?:\s*(?:numbers?|num|no\.?|id|#|ending(?: in)?|ends(?: in)?|is|:))+\s*|last (?:four|4)\b(?! (?:days|weeks|months|quarters|years))[^\d?]{0,30})#?(?!\$)[a-z]{0,4}\d[\d-]{2,}(?![\d,]*\s*(?:households|clients|advisors|users|seats))/gi;
 /** Any other token with six or more digits, letters allowed ("Z12-345678", "48213377"). */
 const LONG_TOKEN = /(?<![\w$])\$?[a-z0-9]+(?:[-._][a-z0-9]+)*/gi;
 
@@ -51,6 +51,9 @@ const DOUBTS = [
   // "jane at smithwealth.com", but not "the price at zocks.io".
   /(?<!\b(?:look(?:ing|ed)?|prices?|pricing|plans?|page|listed|available|shown|it|them))\s+at\s+(?:[\w-]{1,64}\.[a-z]{2,}|(?:gmail|yahoo|outlook|hotmail|icloud|aol)\b)/i,
 ];
+/** "my client 4821", but not "client 1099", "client 2026 letters" or "client 500 households". */
+const NAMED_DOUBT =
+  /\b(?:accounts?|acct|routing|policy|member|client|ssn|card)\s+#?(?!(?:1099|1040|401|403|457|529|(?:19|20)\d\d)\b(?!\s*\d))\d{3,}(?!\d|,\d|\s+(?:households|families|clients|advisors|users|seats))/i;
 /** "555 2019": three digits then four is a local phone number, even when the four read as a year. */
 const LOCAL_PHONE = new RegExp(String.raw`(?<![\d$,.])\d{3}${SEP}{1,3}\d{4}(?!\d)`);
 
@@ -68,5 +71,6 @@ export function scrub(question: string): { text: string; sure: boolean } {
       (token.match(/\d/g) ?? []).length < 6 || ORDINARY.test(token) || all.slice(at).search(ROUND_RANGE) === 0 ? token : REMOVED,
     );
   const rest = text.replace(ROUND_RANGE, " x ");
-  return { text, sure: !LOCAL_PHONE.test(rest) && !DOUBTS.some((d) => d.test(rest.replace(PLAIN_NUMBERS, " x "))) };
+  // The first two read years as digits too, so they run before the plain numbers come out.
+  return { text, sure: !LOCAL_PHONE.test(rest) && !NAMED_DOUBT.test(rest) && !DOUBTS.some((d) => d.test(rest.replace(PLAIN_NUMBERS, " x "))) };
 }
