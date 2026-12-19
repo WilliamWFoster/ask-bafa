@@ -166,6 +166,38 @@ export const FAMILIES: Record<string, string> = {
  */
 export const COMMON_WORDS = new Set(["jump", "vise", "buffer", "fathom", "otter", "warrant", "trust-and-will", "advisor-websites"]);
 
+/** Short names people type, each for one tool (William, Dec 19, 2026). Fixed, never fuzzy; a test fails if one could mean two tools. */
+export const SHORT_NAMES: Record<string, string> = {
+  salesforce: "salesforce-financial-services-cloud",
+  linkedin: "linkedin-sales-navigator",
+  copilot: "microsoft-copilot",
+  riskalyze: "nitrogen",
+};
+// What each looks like in a question. Left out: the vendors' other products, "an AI copilot", and LinkedIn the network.
+const SHORT_FORMS: Record<string, RegExp> = {
+  salesforce: /(?<![a-z0-9])salesforce(?: crm| fsc)?(?![a-z0-9]| (?:financial|einstein|agentforce|(?:marketing|sales|service|data|commerce|experience) cloud))/gi,
+  linkedin: /(?<![a-z0-9]|\b(?:on|to|from|into|in|via|through|with|for|my|our|your|a) )linkedin(?![a-z0-9]|(?:['’]s)? (?:sales|posts?|posting|ads?|advertising|outreach|profiles?|messages?|messaging|content|connections?|campaigns?|premium|recruiter|learning|leads?|accounts?|pages?|tools?|automation|marketing|data|integration))/gi,
+  copilot: /(?<![a-z0-9]|\b(?:microsoft 365|microsoft|github|security|a|an|ai|your|my|our|advisor) )(?:(?:m365|office 365) )?copilot(?![a-z0-9]| (?:studio|for|mode))/gi,
+  riskalyze: /(?<![a-z0-9])riskalyze(?![a-z0-9])/gi,
+};
+/** The question with short names written out, and what the asker typed for each tool. */
+function withFullNames(typed: string): { question: string; said: Map<string, string> } {
+  const said = new Map<string, string>();
+  let question = typed;
+  const others = findTools(typed.toLowerCase());
+  for (const [short, slug] of Object.entries(SHORT_NAMES)) {
+    const tool = tools.find((t) => t.slug === slug);
+    if (!tool) continue;
+    // Beside another tool, "LinkedIn" is the network that tool works with, unless the two are compared.
+    if (short === "linkedin" && others.length > 0 && !COMPARES_PRICES.test(typed.toLowerCase())) continue;
+    question = question.replace(SHORT_FORMS[short], (form) => {
+      said.set(slug, form);
+      return form === form.toLowerCase() ? tool.name.toLowerCase() : tool.name;
+    });
+  }
+  return { question, said };
+}
+
 const wholeWord = (term: string, flags: string) => new RegExp(`(?<![a-z0-9])${escapeRe(term)}(?![a-z0-9])`, flags);
 /** `q` (lowercase) with the named tools' names taken out. */
 function withoutNames(q: string, named: { name: string; slug: string }[]): string {
@@ -190,8 +222,8 @@ function readable(question: string) {
   return capitalized ? question.replace(EVERYDAY_WORD, " ").toLowerCase() : q;
 }
 
-/** L8: part 1 says which tool a family name or common word was read as; a sibling becomes a button. */
-function readNames(question: string, result: Answer): Answer {
+/** L8: part 1 says which tool a short name, family name or common word was read as; a sibling becomes a button. */
+function readNames(question: string, shortNames: Map<string, string>, result: Answer): Answer {
   // The verifier's fallback covers no tool, though it links the tools typed.
   if (result.kind === "declined" || result.kind === "needs context" || result.blocked) return result;
   const named = findTools(readable(question));
@@ -201,8 +233,8 @@ function readNames(question: string, result: Answer): Answer {
   const covered = (t: (typeof tools)[number]) => result.citations.some((c) => c.url === `${SITE}${toolHref("tools", t.slug)}`);
   for (const t of named.filter(covered)) {
     const sibling = tools.find((s) => s.slug === FAMILIES[t.slug]);
-    const said = typedName(question, t);
-    if (!said || (sibling ? named.includes(sibling) : !COMMON_WORDS.has(t.slug))) continue;
+    const said = shortNames.get(t.slug) ?? typedName(question, t);
+    if (!said || (shortNames.has(t.slug) ? false : sibling ? named.includes(sibling) : !COMMON_WORDS.has(t.slug))) continue;
     const short = categories.find((c) => c.slug === t.category)?.short ?? t.category;
     lines.push(`Reading "${said}" as ${t.name}, from BAFA's ${short} list.`);
     if (sibling) buttons.push({ label: `Did you mean ${sibling.name}?`, question: question.replace(wholeWord(said, "gi"), sibling.name) });
@@ -258,8 +290,9 @@ export type Opts = {
   aiOff?: boolean;
 };
 
-export async function answer(question: string, opts: Opts = {}): Promise<Answer> {
-  const result = readNames(question, { ...(await reply(question, opts)), links: [] as Citation[], disclosures: [] });
+export async function answer(typed: string, opts: Opts = {}): Promise<Answer> {
+  const { question, said } = withFullNames(typed);
+  const result = readNames(question, said, { ...(await reply(question, opts)), links: [] as Citation[], disclosures: [] });
   // Two tools' "Pro: $..." lines look alike, so each proof names its tool.
   if (result.recordIds.filter((id) => id.startsWith("tool:")).length > 1) {
     result.proof = result.proof.map((p) => {
