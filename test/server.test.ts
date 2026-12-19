@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Generate } from "../src/answer";
 import { anthropicGenerate } from "../src/anthropic-generate";
-import { createHandler, MAX_REPLY_TOKENS, type ServerOptions } from "../src/server";
+import { cleanSetup, createHandler, MAX_REPLY_TOKENS, type ServerOptions } from "../src/server";
 import { memoryStore, type Store, type Switch } from "../src/store";
 
 const ORIGIN = "https://bestaiforadvisors.com";
@@ -190,7 +190,7 @@ describe("when something is down", () => {
   it("an API refusal costs nothing, is logged, and code answers it", async () => {
     const { ask, store, entries } = setUp({ generate: async () => { throw Object.assign(new Error("529 overloaded"), { status: 529 }); } });
     const a = await ask(AI_QUESTION);
-    expect(JSON.stringify(a)).not.toContain("529");
+    expect(JSON.stringify(a)).not.toContain("overloaded");
     expect(entries[0]).toMatchObject({ event: "api down", path: "A", costUsd: 0 });
     expect(await store.addSpend("2026-12", 0)).toBeCloseTo(0, 10);
   });
@@ -230,5 +230,122 @@ describe("when something is down", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+// L10
+describe("the rate limit", () => {
+  it("refuses a visitor's 11th question in a minute, in the approved words, and only theirs", async () => {
+    let now = NOW;
+    const { ask, entries, weeks } = setUp({ now: () => now });
+    for (let i = 0; i < 10; i++) expect((await ask("What does Zocks cost?")).kind).toBe("answer");
+
+    expect(await ask("What does Zocks cost?")).toMatchObject({
+      kind: "rate limited", id: null, text: "You're asking faster than I can keep up. Try again in a minute.",
+    });
+    expect((await ask("What does Zocks cost?", "203.0.113.8")).kind).toBe("answer");
+    expect(entries).toHaveLength(11);
+    expect(weeks.get("2026-12-14")).toEqual({ "event:rate limit": 1 });
+
+    now = new Date(NOW.getTime() + 60_000);
+    expect((await ask("What does Zocks cost?")).kind).toBe("answer");
+  });
+});
+
+// L4
+describe("POST /api/report", () => {
+  it("marks the answer's log entry with a fixed reason", async () => {
+    const { ask, post, entries } = setUp();
+    const { id } = await ask("What does Zocks cost?");
+    const res = await post("/api/report", { id, reason: "Out of date" });
+    expect(res.status).toBe(204);
+    expect(entries[0].reported).toBe("Out of date");
+  });
+
+  it("refuses an unknown reason or id quietly, storing nothing a visitor typed", async () => {
+    const { ask, post, entries } = setUp();
+    const { id } = await ask("What does Zocks cost?");
+    for (const body of [{ id, reason: "my client Jane" }, { id: "nope", reason: "Out of date" }, { id: 5, reason: "Out of date" }, { id }, null, []]) {
+      expect((await post("/api/report", body)).status).toBe(204);
+    }
+    expect(entries[0]).not.toHaveProperty("reported");
+  });
+
+  it("stops passing on reports that come too fast", async () => {
+    let marks = 0;
+    const { post } = setUp({ broken: { markReport: async () => void marks++ } });
+    for (let i = 0; i < 12; i++) await post("/api/report", { id: crypto.randomUUID(), reason: "Out of date" });
+    expect(marks).toBe(10);
+  });
+});
+
+describe("requests that are not right", () => {
+  it.each([
+    ["bad JSON", "{nope", 400],
+    ["no question", {}, 400],
+    ["a blank question", { question: "  " }, 400],
+    ["a question that is not text", { question: ["hi"] }, 400],
+    ["null", null, 400],
+    ["a question over 500 characters", { question: `Zocks ${"a".repeat(500)}` }, 400],
+    ["a huge body", { question: "Zocks?", setup: { crm: "a".repeat(6000) } }, 413],
+  ])("%s gets a clean error", async (_, body, status) => {
+    const { post, entries } = setUp();
+    const res = await post("/api/ask", body);
+    expect(res.status).toBe(status);
+    expect(Object.keys(await res.json())).toEqual(["error"]);
+    expect(entries).toEqual([]);
+  });
+
+  it("bad JSON to the report route gets a 400 too", async () => {
+    expect((await setUp().post("/api/report", "{nope")).status).toBe(400);
+  });
+
+  it("an unknown path is 404 and a GET is 405", async () => {
+    const { handle, post } = setUp();
+    expect((await post("/api/other", {})).status).toBe(404);
+    expect((await handle(new Request("https://ask.test/api/ask"), "v")).status).toBe(405);
+  });
+
+  it("an unexpected failure never shows its own words", async () => {
+    const { post, weeks } = setUp({ now: () => new Date(NaN) });
+    const res = await post("/api/ask", { question: "What does Zocks cost?" });
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: "Something went wrong. Please try again." });
+    expect(weeks.size).toBe(0);
+  });
+});
+
+describe("which sites may call it", () => {
+  it("answers a listed site's preflight", async () => {
+    const { handle } = setUp();
+    const res = await handle(new Request("https://ask.test/api/ask", { method: "OPTIONS", headers: { origin: ORIGIN } }), "v");
+    expect(res.status).toBe(204);
+    expect(res.headers.get("access-control-allow-origin")).toBe(ORIGIN);
+    expect(res.headers.get("access-control-allow-methods")).toBe("POST");
+    expect(res.headers.get("access-control-allow-headers")).toBe("content-type");
+  });
+
+  it("puts the CORS header on answers and on errors", async () => {
+    const { post } = setUp();
+    for (const body of [{ question: "What does Zocks cost?" }, "{nope"]) {
+      const res = await post("/api/ask", body);
+      expect(res.headers.get("access-control-allow-origin")).toBe(ORIGIN);
+      expect(res.headers.get("vary")).toBe("Origin");
+    }
+  });
+
+  it("turns another site away before any answer or model call", async () => {
+    const { post, prompts, entries } = setUp();
+    const res = await post("/api/ask", { question: AI_QUESTION }, "v", { origin: "https://bestaiforadvisors.com.evil.test" });
+    expect(res.status).toBe(403);
+    expect(res.headers.get("access-control-allow-origin")).toBeNull();
+    expect([prompts, entries]).toEqual([[], []]);
+  });
+});
+
+describe("cleanSetup", () => {
+  it("passes only the three known fields, and only short text", () => {
+    expect(cleanSetup({ crm: "wealthbox", planning: 5, portfolio: "x".repeat(101), featured: "zocks" })).toEqual({ crm: "wealthbox" });
+    for (const bad of [null, undefined, "wealthbox", ["wealthbox"]]) expect(cleanSetup(bad)).toEqual({});
   });
 });

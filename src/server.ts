@@ -132,9 +132,93 @@ export function createHandler(opts: ServerOptions): Handler {
     };
   }
 
-  return async (req) => {
-    const { question, setup } = await req.json();
-    return Response.json(await ask(question, setup));
+  async function report(body: unknown): Promise<void> {
+    const { id, reason } = fieldsOf(body);
+    if (typeof id !== "string" || !UUID.test(id) || !REPORT_REASONS.includes(reason as ReportReason)) return;
+    await attempt(() => opts.store.markReport(id, reason as ReportReason));
+  }
+
+  const mayAsk = rateLimiter();
+  const mayReport = rateLimiter();
+
+  return async (req, visitor) => {
+    const origin = req.headers.get("origin");
+    const headers: Record<string, string> = { vary: "Origin", "cache-control": "no-store" };
+    const send = (status: number, body?: object) => (body ? Response.json(body, { status, headers }) : new Response(null, { status, headers }));
+    const refuse = (status: number, error: string) => send(status, { error });
+    if (origin !== null) {
+      if (!opts.origins.includes(origin)) return refuse(403, "This site can't use Ask BAFA.");
+      headers["access-control-allow-origin"] = origin;
+    }
+    const { pathname } = new URL(req.url);
+    if (pathname !== "/api/ask" && pathname !== "/api/report") return refuse(404, "Not found.");
+    if (req.method === "OPTIONS") {
+      Object.assign(headers, { "access-control-allow-methods": "POST", "access-control-allow-headers": "content-type", "access-control-max-age": "86400" });
+      return send(204);
+    }
+    if (req.method !== "POST") {
+      headers.allow = "POST";
+      return refuse(405, "Use POST.");
+    }
+
+    try {
+      const time = now().getTime();
+      if (pathname === "/api/ask" && !mayAsk(visitor, time)) {
+        await attempt(() => opts.store.count(now().toISOString().slice(0, 10), "rate limit"));
+        return send(200, toPublic(template("rate limited", RATE_LIMITED), null));
+      }
+      if (pathname === "/api/report" && !mayReport(visitor, time)) return send(204);
+
+      if (Number(req.headers.get("content-length")) > MAX_BODY_CHARS) return refuse(413, "That's too long to read.");
+      const raw = await req.text();
+      if (raw.length > MAX_BODY_CHARS) return refuse(413, "That's too long to read.");
+      let body: unknown;
+      try {
+        body = JSON.parse(raw);
+      } catch {
+        return refuse(400, "That request wasn't valid JSON.");
+      }
+
+      if (pathname === "/api/report") {
+        await report(body);
+        return send(204);
+      }
+      const { question, setup } = fieldsOf(body);
+      if (typeof question !== "string" || !question.trim()) return refuse(400, "Please type a question.");
+      if (question.trim().length > MAX_QUESTION_CHARS) return refuse(400, `Please keep your question to ${MAX_QUESTION_CHARS} characters or fewer.`);
+      return send(200, await ask(question.trim(), cleanSetup(setup)));
+    } catch {
+      // The error's own words could hold a key, an address or the question, so only the fact is counted.
+      await attempt(async () => opts.store.count(now().toISOString().slice(0, 10), "error"));
+      return refuse(500, "Something went wrong. Please try again.");
+    }
+  };
+}
+
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const fieldsOf = (value: unknown): Record<string, unknown> => (typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {});
+
+/** The setup panel from an untrusted body: the three known keys, short text only. Piece 4's slug validator goes here. */
+export function cleanSetup(value: unknown): Setup {
+  const fields = fieldsOf(value);
+  return Object.fromEntries((["crm", "planning", "portfolio"] as const).flatMap((k) => {
+    const slug = fields[k];
+    return typeof slug === "string" && slug.length > 0 && slug.length <= 100 ? [[k, slug]] : [];
+  }));
+}
+
+/**
+ * True while a visitor is under the limit. Visitors live only here, for a minute, in memory.
+ * shortcut: each running copy of the server counts on its own, move the count to the store if real traffic gets around it.
+ */
+function rateLimiter(): (visitor: string, time: number) => boolean {
+  const seen = new Map<string, number[]>();
+  return (visitor, time) => {
+    for (const [v, times] of seen) if (times[times.length - 1] <= time - 60_000) seen.delete(v);
+    const recent = (seen.get(visitor) ?? []).filter((t) => t > time - 60_000);
+    if (recent.length >= QUESTIONS_PER_MINUTE) return false;
+    seen.set(visitor, [...recent, time]);
+    return true;
   };
 }
 
