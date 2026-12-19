@@ -343,9 +343,7 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
 
   // With no tool named, a filled setup stands in for the tools, for the model and the links only.
   if (named.length === 0) return modelReply(question, named, setupTools, opts, start);
-  // The code path (A) answers for one tool: the longest name in the question.
   const subject = askedAbout(q, named);
-  const tool = subject[0];
 
   // L18/L19: Tier 1 questions are answered by code alone, even when a model is passed.
   // L2 first: security, then approval (item 9).
@@ -358,18 +356,23 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
   const parts = [
     ...(isPriceQuestion(priceText, named) ? [priceReplies(q, named, subject, opts, start)] : []),
     ...(connection ? [connection] : []),
-    ...(topics.length > 0 ? [quoteSearch(tool, topics, asked, start, compliance)] : []),
+    ...(topics.length > 0 ? subject.map((t) => quoteSearch(t, topics, asked, start, compliance)) : []),
   ];
   return parts.length > 0 ? joined(parts) : modelReply(question, named, named, opts, start);
 }
 
+const TALK_LINE = " You can also talk it through on a free call:";
 /** Several code replies to one question as one reply. */
 function joined(parts: Reply[]): Reply {
+  // The fixed compliance sentence comes once, and the line that introduces the links comes last.
+  const first = parts.findIndex((p) => p.lead.includes(COMPLIANCE_LEAD));
+  const once = (s: string, i: number) => (i > first ? s.replace(`${COMPLIANCE_LEAD} `, "") : s);
+  const offersTalk = parts.some((p) => p.text.endsWith(TALK_LINE));
   return {
     ...parts[0],
     kind: parts.some((p) => p.kind === "answer") ? "answer" : parts[0].kind,
-    text: parts.map((p) => p.text).join(" "),
-    lead: parts.map((p) => p.lead).join(" "),
+    text: parts.map((p, i) => once(p.text, i).replace(TALK_LINE, "")).join(" ") + (offersTalk ? TALK_LINE : ""),
+    lead: parts.map((p, i) => once(p.lead, i)).join(" "),
     proof: parts.flatMap((p) => p.proof),
     warnings: [...new Set(parts.flatMap((p) => p.warnings))],
     citations: parts.flatMap((p) => p.citations).filter((c, i, all) => all.findIndex((o) => o.url === c.url) === i),
@@ -403,8 +406,26 @@ function inOrder(q: string, named: (typeof tools)[number][]) {
 
 /** "We use Redtail and Wealthbox": the asker's own tools, up to the next question. */
 const OWN_CLAUSE = /\b(?:we|i)(?:['’](?:re|m|ve))? (?:(?:are|am|have|been|currently|already|now|also) )*(?:use|using|have|run|running|on)\b(.*?)(?=[.?!;](?:\s|$)|,? (?:(?:and|but|so) )?(?:is|are|does|do|what|how|can|will|would|should|any)\b|$)/;
-/** The named tools the question is about: not the ones the asker only says they use, unless "it" comes back to those. */
-function askedAbout(q: string, named: (typeof tools)[number][]) {
+/** What comes right before a tool that another tool only works on: "before it updates Redtail", "notes to Redtail". */
+const WORKS_ON = /\b(?:updat(?:es?|ing)|chang(?:es?|ing)|edit(?:s|ing)?|to|into|in|inside|from|on|via|through|with) (?:(?:the|my|our|your) )?$/;
+const LIST_LINK = /^\s*(?:,|&|and|or|, (?:and|or)) (?:(?:the|my|our) )?$/;
+/** Leaves out a tool another one only works on. A list ("to Redtail and Wealthbox") goes together; comparing needs them all. */
+function withoutObjects(q: string, asked: (typeof tools)[number][]) {
+  if (/\bcompar|\bversus\b|\bvs\b|\bthan\b|\bdifference\b/.test(q)) return asked;
+  let end = 0;
+  let object = false;
+  const subjects = asked.filter((t) => {
+    const typed = typedName(q, t) ?? "";
+    const before = q.slice(end, q.indexOf(typed, end));
+    end += before.length + typed.length;
+    if (!LIST_LINK.test(before)) object = WORKS_ON.test(before);
+    return !object;
+  });
+  return subjects.length > 0 ? subjects : asked;
+}
+/** The named tools the question is about, in the order typed: not the ones the asker only says they use, unless "it" comes back to those. */
+const askedAbout = (q: string, named: (typeof tools)[number][]) => withoutObjects(q, inOrder(q, notJustUsed(q, named)));
+function notJustUsed(q: string, named: (typeof tools)[number][]) {
   const clause = OWN_CLAUSE.exec(q);
   const own = toolsIn(clause?.[1] ?? "");
   const others = named.filter((t) => !own.includes(t));
