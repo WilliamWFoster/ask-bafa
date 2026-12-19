@@ -600,7 +600,8 @@ const TRAINS_ON_DATA = new RegExp(
   [
     String.raw`\btrain(?:s|ing)? (?:(?:its|their|the|any|own) )*(?:ai|llms?|models?)\b`,
     String.raw`\btrain(?:(?:s|ed)? (?:on|with|using)|ing (?:on|with|using) (?:my|our|client|customer|user|firm)\S*) (?:[\w'’-]+ ){0,3}data\b(?! (?:entry|import|migration))`,
-    String.raw`\bdata\b[^?]*\b(?:to|for|in) (?:ai |model )?train(?:ing)?\b`,
+    // In the same clause as the data, and not about people ("data to train new staff").
+    String.raw`\bdata\b(?:(?!\band (?:do|does|is|are|can|will|who|what|how)\b)[^?])*\b(?:to|for|in) (?:ai |model )?train(?:ing)?\b(?! (?:\w+ ){0,2}(?:team|staff|employees?|people|users?|hires?|assistants?|advis[eo]rs?)\b)`,
   ].join("|"),
 );
 const TRAINING_SENTENCE = /\btrain(?:s|ed|ing)?\b[^.]*\bon\b|\btrain(?:s|ing)?\b[^.]*\b(?:AI|models?)\b|\b(?:AI|model) training\b/i;

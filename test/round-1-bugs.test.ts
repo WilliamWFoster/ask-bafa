@@ -69,3 +69,20 @@ describe("answer: a tool's stock features are not investment advice (5c)", () =>
     expect((await answer(question)).kind).toBe("declined");
   });
 });
+
+describe("answer: training people is not training AI on data (5e)", () => {
+  const ABOUT = "security certifications or data handling";
+
+  it.each([
+    "Does Slant import our data, and do I need to train my team?",
+    "Can Slant use sample data to train new staff?",
+    "Does Slant migrate data and is there a fee for training?",
+    "Will you move our data for us, and who handles training at Slant?",
+  ])("does not search for data handling for '%s'", async (question) => {
+    expect((await answer(question)).lead).not.toContain(ABOUT);
+  });
+
+  it.each(["Does Slant use our data to train its AI?", "Is our data used for training at Slant?", "Does Slant use client data, notes and emails to train models?"])("still does for '%s'", async (question) => {
+    expect((await answer(question)).lead).toContain(ABOUT);
+  });
+});
