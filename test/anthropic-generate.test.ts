@@ -6,11 +6,14 @@ import { anthropicGenerate } from "../src/anthropic-generate";
 /** A fake client whose reply is typed as the SDK's own Message, so it can't drift from the real shape. */
 function clientReturning(message: Anthropic.Message) {
   const sent: Anthropic.MessageCreateParamsNonStreaming[] = [];
+  const options: unknown[] = [];
   return {
     sent,
+    options,
     messages: {
-      create: async (params: Anthropic.MessageCreateParamsNonStreaming) => {
+      create: async (params: Anthropic.MessageCreateParamsNonStreaming, requestOptions?: Anthropic.RequestOptions) => {
         sent.push(params);
+        options.push(requestOptions);
         return message;
       },
     },
@@ -78,6 +81,15 @@ describe("anthropicGenerate: the real adapter", () => {
       // A3 (second review fix 6, William, Dec 16, 2026): the model can raise the needs-context flag.
       schema: { required: ["answer", "recordIds", "notFound", "needsContext"] },
     });
+  });
+
+  // The cap sets one call's worst case aside, so a hidden retry would be paid for but never counted.
+  it("sends each question once, with a 20-second limit", async () => {
+    const client = clientReturning(refusal);
+
+    await anthropicGenerate(client)({ system: "s", user: "u" });
+
+    expect(client.options).toEqual([{ maxRetries: 0, timeout: 20_000 }]);
   });
 
   // Haiku 5.5 thinks by default, so a normal reply can hold a thinking block before the JSON text.

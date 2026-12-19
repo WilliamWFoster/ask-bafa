@@ -124,8 +124,7 @@ export function createHandler(opts: ServerOptions): Handler {
         return reply;
       } catch (err) {
         call.event = "api down";
-        // An HTTP status means the API turned the call away unbilled. Anything else may have been billed, so it stays counted.
-        if (typeof (err as { status?: unknown })?.status === "number") await add(-worst);
+        if (refusedUnbilled(err)) await add(-worst);
         else call.costUsd = worst;
         throw err;
       }
@@ -224,6 +223,15 @@ function rateLimiter(): (visitor: string, time: number) => boolean {
 
 /** What happened on the model side of one question, for its log entry. */
 type ModelCall = Pick<LogEntry, "inputTokens" | "outputTokens" | "costUsd" | "model" | "event">;
+
+/**
+ * True when the API turned the call away before doing any work: a 4xx, or 529 (overloaded).
+ * A timeout, a dropped connection or a 5xx may come after the work was done and billed.
+ */
+function refusedUnbilled(err: unknown): boolean {
+  const status = (err as { status?: unknown } | null)?.status;
+  return typeof status === "number" && ((status >= 400 && status < 500 && status !== 408) || status === 529);
+}
 
 /** A store call that cannot throw or hang: undefined when the store is down or slow. */
 async function attempt<T>(work: () => Promise<T>): Promise<{ value: T } | undefined> {

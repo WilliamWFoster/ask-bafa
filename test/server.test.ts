@@ -1,3 +1,4 @@
+import { APIConnectionError, APIConnectionTimeoutError, APIError } from "@anthropic-ai/sdk";
 import { describe, expect, it, vi } from "vitest";
 import type { Generate } from "../src/answer";
 import { anthropicGenerate } from "../src/anthropic-generate";
@@ -194,10 +195,22 @@ describe("when something is down", () => {
     expect(await store.addSpend("2026-12", 0)).toBeCloseTo(0, 10);
   });
 
-  it("a call that may have been billed keeps its reservation", async () => {
-    const { ask, store } = setUp({ generate: async () => { throw new Error("timed out"); } });
+  const spentAfter = async (error: Error) => {
+    const { ask, store } = setUp({ generate: async () => { throw error; } });
     await ask(AI_QUESTION);
-    expect(await store.addSpend("2026-12", 0)).toBeGreaterThan(0);
+    return store.addSpend("2026-12", 0);
+  };
+
+  it.each([
+    ["a timeout", new APIConnectionTimeoutError()],
+    ["a dropped connection", new APIConnectionError({ message: "socket hang up" })],
+    ...[408, 500, 504].map((status) => [`a ${status}`, APIError.generate(status, undefined, "failed", new Headers())] as [string, Error]),
+  ])("%s may have been billed, so its reservation stays", async (_, error) => {
+    expect(await spentAfter(error)).toBeGreaterThan(0);
+  });
+
+  it.each([400, 401, 429, 529])("a %s was refused before any work, so its reservation comes back", async (status) => {
+    expect(await spentAfter(APIError.generate(status, undefined, "refused", new Headers()))).toBeCloseTo(0, 10);
   });
 
   it("spend that cannot be read means no model call", async () => {

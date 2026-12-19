@@ -4,7 +4,7 @@ import { MODEL_PRICE } from "./prices";
 
 /** The part of the Anthropic client this adapter uses, so tests can pass a fake. */
 type MessagesClient = {
-  messages: { create(params: Anthropic.MessageCreateParamsNonStreaming): Promise<Anthropic.Message> };
+  messages: { create(params: Anthropic.MessageCreateParamsNonStreaming, options?: Anthropic.RequestOptions): Promise<Anthropic.Message> };
 };
 
 /**
@@ -14,13 +14,17 @@ type MessagesClient = {
  */
 export function anthropicGenerate(client: MessagesClient): Generate {
   return async ({ system, user }) => {
-    const message = await client.messages.create({
-      model: MODEL_PRICE.model,
-      max_tokens: 1000,
-      system,
-      messages: [{ role: "user", content: user }],
-      output_config: { effort: "low", format: { type: "json_schema", schema: REPLY_SCHEMA } },
-    });
+    const message = await client.messages.create(
+      {
+        model: MODEL_PRICE.model,
+        max_tokens: 1000,
+        system,
+        messages: [{ role: "user", content: user }],
+        output_config: { effort: "low", format: { type: "json_schema", schema: REPLY_SCHEMA } },
+      },
+      // The cap sets one call's worst case aside, so the SDK's own retries would be billed uncounted.
+      { maxRetries: 0, timeout: 20_000 },
+    );
     const text =
       message.stop_reason === "refusal"
         ? ""
