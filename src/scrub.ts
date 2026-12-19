@@ -23,7 +23,7 @@ const DETAILS = [
 ];
 /** A short number counts only right after words that say what it is ("account number 4821", "last four: 6789"). */
 const NAMED_NUMBER =
-  /\b((?:accounts?|acct|loan|routing|policy|member|client|ssn|social security|card)\b\.?(?:\s*(?:numbers?|num|no\.?|id|#|ending(?: in)?|ends(?: in)?|is|:))+\s*|last (?:four|4)\b(?! (?:days|weeks|months|quarters|years))[^\d?]{0,30})#?(?!\$)[a-z]{0,4}\d[\d-]{2,}(?![\d,]*\s*(?:households|clients|advisors|users|seats))/gi;
+  /\b((?:accounts?|acct|loan|routing|policy|member|client|ssn|social security|card)\b\.?(?:\s*(?:numbers?|num|no\.?|id|#|ending(?: in)?|ends(?: in)?|is|:))+\s*|last (?:four|4)\b(?! (?!digits|numbers|was|ends|reads|shows)[a-z]{2,}s\b)[^\d?]{0,30})#?(?!\$)[a-z]{0,4}\d[\d-]{2,}(?![\d,]*\s*(?:households|clients|advisors|users|seats))/gi;
 /** Any other token with six or more digits, letters allowed ("Z12-345678", "48213377"). */
 const LONG_TOKEN = /(?<![\w$])\$?[a-z0-9]+(?:[-._][a-z0-9]+)*/gi;
 
@@ -39,23 +39,29 @@ const ROUND_RANGE = /\b[1-9]\d{0,3}0-[1-9]\d{0,3}00(?=\s+(?:households|families|
 
 /** Number runs that never make a question doubtful, taken out before the doubt check. */
 const PLAIN_NUMBERS = new RegExp(
-  String.raw`\$\s?\d[\d,]*(?:\.\d+)?|(?<![\d,])\d{1,3}(?:,\d{3})+(?!,?\d)|\b\d\d?[-./]\d\d?[-./]${YEAR}\b|\b${YEAR}(?:-\d\d){0,2}\b|\b2\d\d\.\d{1,4}-\d|\b10(?:99|40)\b|\b[1-9]\d{0,2}0{3,}\b`,
+  String.raw`\$\s?\d[\d,]*(?:\.\d+)?|(?<![\d,])\d{1,3}(?:,\d{3})+(?!,?\d)|\b\d\d?[-./]\d\d?[-./]${YEAR}\b|\b${YEAR}(?:-\d\d){0,2}\b|\b2\d\d\.\d{1,4}-\d|\b10(?:99|40)s?\b|\b[1-9]\d{0,2}0{3,}\b`,
   "g",
 );
 /** Details the shapes above may have missed. */
 const DOUBTS = [
   // An "@", digits in another script, seven digits with only punctuation between them, spelled-out digits.
   /@|(?![0-9])\p{Nd}/u,
+  /[([]\s*at\s*[)\]]/i,
   /(?:\d[^\da-z]{0,3}){7}/i,
   /(?:\b(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)\b[\s,-]{0,3}){5}/i,
   // "jane at smithwealth.com", but not "the price at zocks.io".
   /(?<!\b(?:look(?:ing|ed)?|prices?|pricing|plans?|page|listed|available|shown|it|them))\s+at\s+(?:[\w-]{1,64}\.[a-z]{2,}|(?:gmail|yahoo|outlook|hotmail|icloud|aol)\b)/i,
 ];
-/** "my client 4821" or "account ABCDE123", but not "client 1099", "client 2026 letters" or "client 500 households". */
-const NAMED_DOUBT =
-  /\b(?:accounts?|acct|loan|routing|policy|member|client|ssn|card)\s+#?(?!(?:(?:1099|1040|401|403|457|529)[a-z]?|(?:19|20)\d\d)\b(?!\s*\d))[a-z]{0,5}\d{3,}(?!\d|,\d|\s+(?:households|families|clients|advisors|users|seats))/i;
-/** "555 2019": three digits then four is a local phone number, even when the four read as a year. */
-const LOCAL_PHONE = new RegExp(String.raw`(?<![\d$,.])\d{3}${SEP}{1,3}\d{4}(?!\d)`);
+/** "my client 4821" or "account ABCDE123", but not "client 1099s", "client 360 view", "client 2026 letters" or "client 500 households". */
+const COUNTED = String.raw`(?!\d|,\d|\(|\s+(?:households|families|clients|advisors|users|seats))`;
+const NAMED_DOUBT = new RegExp(
+  String.raw`\b(?:accounts?|acct|loan|ira|routing|policy|member|client|customer|ssn|card)[\s.(#:-]{1,4}(?!(?:(?:360|365|401|403|457|529|706|709|990|1040|1041|1065|1099|1120|5498|5500|8606)[a-z]{0,2}|${YEAR})\b(?!\s*\d))[a-z]{0,5}\d{3,}${COUNTED}`,
+  "i",
+);
+/** "ending in 4821", "ID 48213", "#48213", whatever they belong to, but not "year ending 2026". */
+const LABELED_DOUBT = new RegExp(String.raw`(?:\b(?:ending|ends?)(?: in| with)?|\b(?:number|id)|#)[\s.(#:-]{0,4}(?<![a-z])(?!${YEAR}\b)\d{3,}${COUNTED}`, "i");
+/** "555 2019": three digits then four is a local phone number, even when the four read as a year; "200 1040s" is not. */
+const LOCAL_PHONE = new RegExp(String.raw`(?<![\d$,.])\d{3}${SEP}{1,3}(?!10(?:40|99)(?:s\b|\s+(?:forms?|returns?)\b))\d{4}(?!\d)`);
 
 /**
  * The question with each detail replaced. `sure` is false when something left over still looks
@@ -63,7 +69,8 @@ const LOCAL_PHONE = new RegExp(String.raw`(?<![\d$,.])\d{3}${SEP}{1,3}\d{4}(?!\d
  */
 export function scrub(question: string): { text: string; sure: boolean } {
   // Full-width characters, invisible characters and every dash become the plain ones, so the shapes need one spelling.
-  let text = question.normalize("NFKC").replace(/\p{Cf}/gu, "").replace(/[\p{Pd}\u2212]/gu, "-");
+  // The trademark signs go first: NFKC would turn them into letters and "Zocks" into "ZocksTM".
+  let text = question.replace(/[\u2122\u2120]/g, "").normalize("NFKC").replace(/\p{Cf}/gu, "").replace(/[\p{Pd}\u2212]/gu, "-");
   for (const detail of DETAILS) text = text.replace(detail, REMOVED);
   text = text
     .replace(NAMED_NUMBER, `$1${REMOVED}`)
@@ -71,6 +78,6 @@ export function scrub(question: string): { text: string; sure: boolean } {
       (token.match(/\d/g) ?? []).length < 6 || ORDINARY.test(token) || all.slice(at).search(ROUND_RANGE) === 0 ? token : REMOVED,
     );
   const rest = text.replace(ROUND_RANGE, " x ");
-  // The first two read years as digits too, so they run before the plain numbers come out.
-  return { text, sure: !LOCAL_PHONE.test(rest) && !NAMED_DOUBT.test(rest) && !DOUBTS.some((d) => d.test(rest.replace(PLAIN_NUMBERS, " x "))) };
+  // The first three read years as digits too, so they run before the plain numbers come out.
+  return { text, sure: !LOCAL_PHONE.test(rest) && !NAMED_DOUBT.test(rest) && !LABELED_DOUBT.test(rest) && !DOUBTS.some((d) => d.test(rest.replace(PLAIN_NUMBERS, " x "))) };
 }

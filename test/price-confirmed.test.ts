@@ -15,6 +15,7 @@ describe("prices confirmed on the live page", () => {
     expect(pricesConfirmed(CACHED)).toBe(false);
     expect(pricesConfirmed({ ...LIVE, checkedOn: "2026-11-03" })).toBe(false);
     expect(pricesConfirmed({ ...CACHED, checkedOn: "2026-12-20" })).toBe(false);
+    expect(pricesConfirmed({ ...LIVE, checkedFrom: "not yet checked" })).toBe(false);
   });
 
   it("without it, the server runs with the AI off and code still answers", async () => {
@@ -32,8 +33,9 @@ describe("prices confirmed on the live page", () => {
     expect(calls).toBe(1);
   });
 
-  it("eval:live still refuses to call anything without confirmed prices or a key", () => {
-    const { ANTHROPIC_API_KEY: _, ...env } = process.env;
-    expect(() => execFileSync(process.execPath, ["--import", "tsx", "scripts/eval-live.ts"], { encoding: "utf8", env, stdio: "pipe" })).toThrow(/Nothing was called\./);
+  // A made-up key and a dead address: if the price check were gone, this would fail without reaching the API.
+  it.skipIf(pricesConfirmed())("eval:live refuses on unconfirmed prices even with a key", () => {
+    const env = { ...process.env, ANTHROPIC_API_KEY: "test-only", ANTHROPIC_BASE_URL: "http://127.0.0.1:9" };
+    expect(() => execFileSync(process.execPath, ["--import", "tsx", "scripts/eval-live.ts"], { encoding: "utf8", env, stdio: "pipe" })).toThrow(/src\/prices\.ts/);
   }, 30_000); // it starts a process, which can take over five seconds on a busy computer
 });

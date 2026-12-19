@@ -69,6 +69,13 @@ describe("scrub: normal questions come through unchanged", () => {
     "Does Jump update client 401k notes, or account 403b ones?",
     "Can I open a client Advisor360 view, or a client Office365 calendar?",
     "Which tool compares loan 2026 rates?",
+    // Second review of piece 6, findings 3 and 5.
+    "Does Wealthbox give me a client 360 view?",
+    "Can Jump track client 401ks?",
+    "Can Holistiplan read client 8606 forms?",
+    "Can Holistiplan read 200 1040s at once, or 300 1099 forms?",
+    "What did Jump add in the last four releases of 2026?",
+    "Does SEC rule number 206(4)-7 cover the year ending 2026?",
     "Is Asset-Map 10x faster, 24/7, with 99.9% uptime?",
   ])("%s", (question) => {
     expect(scrub(question)).toEqual({ text: question, sure: true });
@@ -123,8 +130,23 @@ describe("scrub: details the first version let through", () => {
     ["Her loan number is 88213", "88213"],
     ["Account ABCDE123 wants Wealthbox", "ABCDE123"],
     ["Is policy TX4821 in Redtail?", "4821"],
+    // Second review of piece 6, findings 1 and 2.
+    ["Move her account at Schwab ending in 4821 into Wealthbox", "4821"],
+    ["Jane's IRA ending in 4821", "4821"],
+    ["Her IRA 4821 is at Schwab", "4821"],
+    ["Move acct. 4821", "4821"],
+    ["Move account (4821) to Orion", "4821"],
+    ["Customer ID 48213", "48213"],
+    ["Invoice #48213 for her", "48213"],
+    ["The last four digits are 6789", "6789"],
+    ["Email jane.doe(at)example.com", "jane.doe"],
+    ["Email jane [at] example.com", "example"],
   ])("%s", (question, detail) => {
     const r = scrub(question);
     expect(r.sure && r.text.includes(detail)).toBe(false);
   });
+});
+
+it("a trademark sign does not change a tool's name (second review of piece 6, finding 4)", () => {
+  expect(scrub("What does Zocks\u2122 cost?")).toEqual({ text: "What does Zocks cost?", sure: true });
 });

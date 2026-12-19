@@ -113,6 +113,13 @@ describe("the switch", () => {
     expect(prompts).toEqual([]);
   });
 
+  it("all-off holds when a later switch read fails", async () => {
+    let reads = 0;
+    const { ask } = setUp({ broken: { readSwitch: async () => { if (reads++) throw new Error("store down"); return "all-off"; } } });
+    expect((await ask(AI_QUESTION)).kind).toBe("paused");
+    expect((await ask("What does Zocks cost?")).kind).toBe("paused");
+  });
+
   it("all-off: the paused template with site links and /talk/, and no model call", async () => {
     const { ask, prompts } = setUp({ position: "all-off" });
     const a = await ask("What does Zocks cost?");

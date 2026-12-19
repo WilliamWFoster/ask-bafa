@@ -51,6 +51,8 @@ export function createHandler(opts: ServerOptions): Handler {
   const now = opts.now ?? (() => new Date());
 
   let rolledUpOn = "";
+  /** All-off stays in force when a later read of the switch fails. */
+  let pausedAtLastRead = false;
 
   async function ask(asked: string, setup: Setup): Promise<PublicAnswer> {
     const start = performance.now();
@@ -59,8 +61,10 @@ export function createHandler(opts: ServerOptions): Handler {
     const position = await attempt(() => opts.store.readSwitch());
     const call: ModelCall = { inputTokens: 0, outputTokens: 0, costUsd: 0, event: position ? undefined : "store down" };
 
+    if (position) pausedAtLastRead = position.value === "all-off";
+
     let a: Answer;
-    if (position?.value === "all-off") {
+    if (pausedAtLastRead) {
       a = paused();
     } else {
       // Unreadable, empty or misspelled counts as ai-off (L11). A doubtful question stays off the API (Q4).

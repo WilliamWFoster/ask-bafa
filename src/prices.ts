@@ -18,7 +18,7 @@ const CACHED_CHECK_DATE = "2026-11-03";
 
 /** S4: false until William has checked the prices on the live page. No real model call without it. */
 export function pricesConfirmed(price: { checkedOn: string; checkedFrom: string } = MODEL_PRICE): boolean {
-  return !price.checkedFrom.includes("cached") && price.checkedOn !== CACHED_CHECK_DATE;
+  return price.checkedFrom === "live pricing page" && price.checkedOn !== CACHED_CHECK_DATE;
 }
 
 export function costUsd(inputTokens: number, outputTokens: number): number {
