@@ -45,11 +45,14 @@ describe("answer: the reply type each question gets", () => {
     ["Is Warrant approved by FINRA?", "compliance"],
     ["Is Zocks trained on our client data?", "security"],
     ["Is my client data used for training at Zocks?", "security"],
+    ["Does Marloo train its LLM on our data?", "security"],
+    ["Does Marloo train on our clients' financial data?", "security"],
     // Near misses that stay out: staff training, plan limits.
     ["Is there training on Zocks?", "none"],
     ["Can I train my staff on client data entry in Zocks?", "none"],
     ["Does Slant include data migration and staff training?", "none"],
     ["Does Zocks train new staff on data entry?", "none"],
+    ["Is there training on how to import data into Zocks?", "none"],
     ["How many users are allowed on Zocks's Pro plan?", "none"],
   ])("%s -> %s", async (question, type) => {
     expect(typeOf(await answer(question))).toBe(type);

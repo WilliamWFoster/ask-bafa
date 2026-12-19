@@ -491,8 +491,8 @@ function priceReply(tool: (typeof tools)[number], opts: Opts, start: number, spe
 // Review 2 fix 7: a tool's AI training on data, not "train my staff" or "training on Zocks".
 const TRAINS_ON_DATA = new RegExp(
   [
-    String.raw`\btrain(?:s|ing)? (?:(?:its|their|the|any|own) )*(?:ai|models?)\b`,
-    String.raw`\btrain(?:s|ed|ing)? (?:on|with|using) (?:(?:my|our|your|any|the|client|customer|user|firm)(?:['’]?s['’]?)? )*data\b(?! (?:entry|import|migration))`,
+    String.raw`\btrain(?:s|ing)? (?:(?:its|their|the|any|own) )*(?:ai|llms?|models?)\b`,
+    String.raw`\btrain(?:(?:s|ed)? (?:on|with|using)|ing (?:on|with|using) (?:my|our|client|customer|user|firm)\S*) (?:[\w'’-]+ ){0,3}data\b(?! (?:entry|import|migration))`,
     String.raw`\bdata\b[^?]*\b(?:to|for|in) (?:ai |model )?train(?:ing)?\b`,
   ].join("|"),
 );
