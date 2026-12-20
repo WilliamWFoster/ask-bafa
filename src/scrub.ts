@@ -31,8 +31,10 @@ const BIRTH = String.raw`(?<![a-z])(?:born|(?:dob|d[./ ]o[./ ]b)(?:\.?['’]?s)?
 const CHECK_DATE = String.raw`(?!(?<=\bpric(?:e|es|ing)\b(?:(?!${BIRTH})[^\d?!]){0,30})(?:\S*202\d\b|[a-z]+\.? \d{1,2},? 202\d\b))`;
 /** Up to 60 characters between the word and the date. Dates already removed and "client 2" may stand there. */
 const TO_DATE = String.raw`(?:\[removed\]|\d{1,2}(?= [a-z])|(?!\[removed\])[^\d?!]){0,60}?`;
+/** "4/12", but not "24/7". */
+const SHORT_DATE = String.raw`(?!24/7)\d{1,2}/\d{1,2}(?![\d/])`;
 /** A date counts only beside a word about birth, so "checked 12/17/2026" stays. Right after the word, "?" may stand between and the year may be missing. */
-const BIRTH_DATES = [new RegExp(String.raw`(${BIRTH}(?:['’]s)?(?: (?:is|was|on))?[\s:(?,-]{1,4})(?:${DATE}|\d{1,2}[-/]\d{1,2}(?![\d/-]))`, "gi"), new RegExp(String.raw`(${BIRTH}${TO_DATE})${CHECK_DATE}${DATE}`, "gi"), new RegExp(String.raw`()${DATE}(?=(?:,? (?:and|or|&) \[removed\]|, \[removed\])*[\s(,-]{1,3}(?:(?:is|was|are|were) )?(?:(?:her|his|their|the|my|our|an?) )?(?:(?:[\w-]+['’]s?|updated|new|correct|last updated) )?${BIRTH})`, "gi")];
+const BIRTH_DATES = [new RegExp(String.raw`(${BIRTH}(?:['’]s)?(?: (?:is|was|are|were))?(?: on)?(?:[\s:(?,-]{1,4}))(?:${SHORT_DATE}|${DATE})`, "gi"), new RegExp(String.raw`(${BIRTH}[^.!]{0,60}?\[removed\](?:,? (?:and|or|&)|,) )(?:${SHORT_DATE}|${DATE})`, "gi"), new RegExp(String.raw`(${BIRTH}(?:['’]s)?(?: (?:is|was|are|were))?(?: on)?[\s:(]{1,3})\d{1,2}-\d{1,2}(?![\d-])`, "gi"), new RegExp(String.raw`(${BIRTH}${TO_DATE})${CHECK_DATE}${DATE}`, "gi"), new RegExp(String.raw`()${DATE}(?=(?:,? (?:and|or|&) \[removed\]|, \[removed\])*[\s(,-]{1,3}(?:(?:is|was|are|were) )?(?:(?:her|his|their|the|my|our|an?) )?(?:(?:[\w-]+['’]s?|updated|new|correct|last updated) )?${BIRTH})`, "gi")];
 /** A short number counts only right after words that say what it is ("account number 4821", "last four: 6789"). */
 const NAMED_NUMBER =
   /\b((?:accounts?|acct|loan|ira|routing|policy|member|client|customer|ssn|social security|card)\b\.?(?:\s*(?:numbers?|num|no\.?|id|#|ending(?: in)?|ends(?: in)?|is|:))+\s*\(?|(?:ssn|social security)\b[\s.:#-]*|card\s*\.{2,}\s*|last (?:four|4)\b(?! (?!digits|numbers|was|ends|reads|shows)[a-z]{2,}s\b)[^\d?]{0,30})#?(?!\$)[a-z]{0,4}\d[\d-]{2,}(?![\d,]*\s*(?:households|clients|advisors|users|seats))/gi;

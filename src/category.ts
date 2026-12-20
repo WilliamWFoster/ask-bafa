@@ -20,7 +20,8 @@ const NOT_ASKED_AFTER = /^ (?:notes?|updates?|data|records?|fields?|stuff|entr(?
 export function kindsAsked(q: string): string[] {
   const found = Object.entries(CATEGORY_WORDS).flatMap(([slug, words]) =>
     [...q.matchAll(new RegExp(String.raw`(?<![a-z0-9])(?:${words.join("|")})(?=s?(?![a-z0-9]))`, "g"))]
-      .filter((m) => !NOT_ASKED_BEFORE.test(q.slice(0, m.index)) && !NOT_ASKED_AFTER.test(q.slice(m.index + m[0].length)))
+      // "The best tool to summarize documents": the "to" belongs to the verb.
+      .filter((m) => (m[0].startsWith("summari") || !NOT_ASKED_BEFORE.test(q.slice(0, m.index))) && !NOT_ASKED_AFTER.test(q.slice(m.index + m[0].length)))
       .map((m) => ({ slug, at: m.index, asks: /^[^.?!]*\?/.test(q.slice(m.index)) ? 0 : 1 })),
   );
   return [...new Set(found.sort((a, b) => a.asks - b.asks || a.at - b.at).map((f) => f.slug))];

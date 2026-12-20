@@ -24,7 +24,7 @@ describe("2: whether notes are reviewed is answered only from sentences about no
     const a = await ask("We're a 35 person RIA on Salesforce Financial Services Cloud. Which meeting note tools write straight into Salesforce, and does an advisor have to review the note before it's saved to the client record?");
     expect(a.text).not.toContain("draft client emails");
     expect(a.text).not.toContain("draft for advisor review");
-    expect(a.text).toContain("reviews and approves before it becomes the record");
+    expect(a.text).toContain("adviser approves every AI note");
   });
 
   it("one named tool", async () => {

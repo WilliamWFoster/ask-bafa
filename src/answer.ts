@@ -200,7 +200,7 @@ const SHORT_FORMS: Record<string, RegExp> = {
 /** "Wealthbox's AI Notetaker" is the tool "Wealthbox AI Notetaker". */
 const POSSESSIVE_NAMES = new RegExp(String.raw`(?<![a-z0-9])(?:${tools.flatMap((t) => [t.name, t.slug.replace(/-/g, " ")]).filter((n) => n.includes(" ")).map((n) => n.split(" ").map(escapeRe).join("(?:['’]s)? ")).join("|")})(?![a-z0-9])`, "gi");
 /** "The AI notetaker in Wealthbox", "Wealthbox's own notetaker": that product, not "my notetaker in Wealthbox" or "the Jump notetaker in Wealthbox". */
-const OTHERS_NOTETAKER = new RegExp(String.raw`(?<![a-z0-9])(?:my|our|your|${tools.filter((t) => t.slug !== "wealthbox").flatMap((t) => [t.name, t.slug.replace(/-/g, " "), t.slug.split("-")[0]]).map(escapeRe).join("|")})(?:['’]s)? (?:ai |meeting )?$`, "i");
+const OTHERS_NOTETAKER = new RegExp(String.raw`(?<![a-z0-9])(?:(?:my|our|your)(?: (?:own|current|existing|new|old|other|present))?|${tools.filter((t) => t.slug !== "wealthbox").flatMap((t) => [t.name, t.slug.replace(/-/g, " "), t.slug.split("-")[0]]).map(escapeRe).join("|")})(?:['’]s)? (?:ai |meeting )?$`, "i");
 const WEALTHBOX_NOTETAKER = /\b(?:(?:the|an?|their) )?(?:built-in )?(?:ai |meeting )?note[- ]?taker (?:built into|(?:built |that comes |that['’]s |included |add-on )?(?:in|inside|within|from|by)|that comes with|included with) wealthbox(?! (?:and|or)\b)\b|\bwealthbox['’]s (?:own |new |built-in )?(?:ai |meeting )?note[- ]?taker\b/gi;
 /** The question with short names written out, and what the asker typed for each tool. */
 function withFullNames(typed: string): { question: string; said: Map<string, string> } {
@@ -421,7 +421,8 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
     // L2 before L7: "compliance software" is a category, but any other compliance word gets the fixed sentence.
     const rest = CATEGORY_WORDS.compliance.reduce((s, w) => s.replace(w, " "), q);
     if (COMPLIANCE.test(rest) || ALLOWED.test(rest)) return complianceNoTool(start);
-    const ranking = rankingReply(question, { setup, today: opts.today });
+    // "Which tools summarize estate documents?" has quotes of its own; there is no ranking for it.
+    const ranking = SUMMARIZES.question.test(q) && kindsAsked(q)[0] === "document-analysis" ? undefined : rankingReply(question, { setup, today: opts.today });
     if (ranking) return ranking;
   }
   // "We use Wealthbox. Which notetaker fits best?" (William, Dec 19, 2026): the ranking, which says it isn't specific to Wealthbox.
@@ -433,7 +434,7 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
     const ranking = rankingReply(beyondOwn.replace(/\bwith (?:it|them|both|that|those)\b/, "with my setup"), { setup, own: inOrder(q, named).map((t) => t.slug), today: opts.today });
     if (ranking) return ranking;
   }
-  const replacement = named.length === 1 && !COMPLIANCE.test(q) && !ALLOWED.test(q) ? replacementReply(q, named[0], { setup, today: opts.today }) : undefined;
+  const replacement = named.length === 1 && !COMPLIANCE.test(q) && !ALLOWED.test(q) ? replacementReply(marked(q, named), named[0], { setup, today: opts.today }) : undefined;
   if (replacement) return replacement;
   const marketing = marketingRuleReply(beyondOwn ?? q, named, { setup, today: opts.today });
   if (marketing) return marketing;
@@ -1040,14 +1041,14 @@ const TIER1 = [
 const NOT_NOTES = /\b(?:emails?|forms?|letters?|posts?(?!-))\b[^;]{0,80}\breview\b(?: before sending)?/gi;
 const forNotes = (topic: (typeof TIER1)[number], asked: string): (typeof TIER1)[number] =>
   topic.about.startsWith("a person approving") && /\bnotes?\b(?! (?:tools?|takers?|taking|apps?|software))/.test(asked) && !/\b(?:letters?|emails?|drafts?|posts?|forms?)\b/.test(asked)
-    ? { ...topic, about: "a person reviewing meeting notes before they're saved", notAbout: new RegExp(`${topic.notAbout.source}|${NOT_NOTES.source}`, "gi") }
+    ? { ...topic, about: "a person reviewing meeting notes before they're saved", sentence: new RegExp(String.raw`(?=.*\b(?:notes?|meeting record|outputs)\b)(?:${topic.sentence.source})`, "i"), notAbout: new RegExp(`${topic.notAbout.source}|${NOT_NOTES.source}`, "gi") }
     : topic;
 
 /** Test round 2, item 4: "which tools summarize estate documents?", asked of the document analysis list. */
 const SUMMARIZES: (typeof TIER1)[number] = {
   about: "summarizing documents",
   question: /\bsummari[sz](?:e|es|ing)\b/,
-  sentence: /\b(?:summar\w+|extract\w*)\b.*\b(?:documents?|plans|returns?)\b|\bdocuments?\b.*\b(?:summar\w+|extract\w*)\b/i,
+  sentence: /\bsummar\w+\b.*\b(?:documents?|plans|returns?)\b|\b(?:documents?|returns?)\b.*\bsummar\w+/i,
   first: /\bsummar/i,
   notAbout: /$^/g,
   check: "Try it on a sample document before you rely on it.",
@@ -1058,7 +1059,7 @@ const ESTATE_SUMMARIES = { ...SUMMARIZES, about: "summarizing estate documents",
 /** Test round 1, fix 4: what a notetaker records. Beside TIER1, not in it, so compliance replies don't change. Never "the client record". */
 const RECORDING: (typeof TIER1)[number] = {
   about: "recording meetings",
-  question: /\brecordings?\b(?! (?:keeping|studio))|\brecord(?:s|ed)? (?:(?:my|our|the|an?|any|all|every|each|clients?['’]?s?|video|phone|zoom|teams|in-person) )*(?:meetings?|calls?|conversations?|audio|clients?(?=\s*(?:$|[?.,;!])| (?:and|or|if|when|while|during|without|with|in|on|automatically|before|first)\b))\b/,
+  question: /\brecordings?\b(?! (?:keeping|studio))|\brecord(?:s|ed)? (?:(?:my|our|the|an?|any|all|every|each|client(?:s['’]?|['’]s)?|video|phone|zoom|teams|in-person) )*(?:meetings?|calls?|conversations?|audio|clients?(?=\s*(?:$|[?.,;!])| (?:and|or|if|when|while|during|without|with|in|on|automatically|before|first)\b))\b/,
   sentence: /\brecordings?\b|\brecords?(?:, transcribes?| (?:phone|face|in[- ]person|botlessly))|\bretention is\b/i,
   first: /without (?:creating or storing )?recording|recording-free/i,
   notAbout: /$^/,
