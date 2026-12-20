@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { scrub } from "../src/scrub";
 
 // Review of ba09ba5, finding 1 (December 19, 2026): plural and respelled birth words, and a birth word always beats a check date.
@@ -33,4 +33,19 @@ it.each([
   "Was the Jump record checked on December 17, 2026?",
 ])("keeps '%s'", (question) => {
   expect(scrub(question)).toEqual({ text: question, sure: true });
+});
+
+describe("a birth date right after the word, with a question mark or without a year", () => {
+  it.each([
+    ["DOB? 04/12/1961", "DOB? [removed]"],
+    ["DOB? April 12, 1961. Does Redtail store it?", "DOB? [removed]. Does Redtail store it?"],
+    ["DOB 04/12", "DOB [removed]"],
+    ["his birthday's 3/14", "his birthday's [removed]"],
+    ["Her birthday is 3-14, can Wealthbox remind me?", "Her birthday is [removed], can Wealthbox remind me?"],
+  ])("%s", (question, text) => expect(scrub(question).text).toBe(text));
+
+  it.each(["Does Redtail store birthdays? Is support open 24/7?", "Which CRM sends birthday emails 2 days early?", "Can Wealthbox track birthdays for 1-2 staff?"])(
+    "keeps %s",
+    (question) => expect(scrub(question).text).toBe(question),
+  );
 });
