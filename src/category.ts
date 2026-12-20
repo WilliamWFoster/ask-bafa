@@ -100,7 +100,7 @@ export function kindSentences(slug: string, opts: { about: string; find: (t: Too
       ? `I didn't find a sentence about ${opts.about} in BAFA's records of ${group}. Ask the vendors.`
       : [
           `I found a sentence about ${opts.about} for ${found.length} of ${group}.`,
-          `${shown.length < found.length ? `Here are ${shown.length}, quoted` : "Quoted"} as written: ${names(shown.map((s) => s.tool))}. ${opts.check}`,
+          `${shown.length < found.length ? `Here are ${shown.length}, quoted` : "Quoted"} as written${shown.length > 1 ? (picks.length > 0 ? ", BAFA's published picks first" : ", A to Z") : ""}: ${names(shown.map((s) => s.tool))}. ${opts.check}`,
           ...(missing.length > 0 ? [`I didn't find a sentence about ${opts.about} in BAFA's records of ${missing.length > 3 ? `the other ${missing.length}` : names(missing)}.`] : []),
         ].join(" ");
   const reply = replyFrom(slug, lead, shown, opts.today, start);

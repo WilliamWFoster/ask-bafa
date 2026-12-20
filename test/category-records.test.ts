@@ -134,4 +134,9 @@ describe("security and approval for a kind of tool (1c)", () => {
   it.each(["Who approves what the AI writes before it goes into the CRM or out to a client?", "when an AI tool drafts a CRM note, do I have to approve it first?", "Can an AI tool update our CRM without approval?"])("does not answer about CRMs: %s", async (question) => {
     expect((await ask(question)).proof).toEqual([]);
   });
+
+  it("says what order the tools are in", async () => {
+    expect((await answer("Which notetaker works with Redtail?")).lead).toContain("quoted as written, BAFA's published picks first: Jump");
+    expect((await answer("Which notetakers are SOC 2 certified?")).lead).toContain("Quoted as written, A to Z: Finmate AI");
+  });
 });
