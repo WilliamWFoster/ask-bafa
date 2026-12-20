@@ -6,7 +6,7 @@ import { tools } from "../snapshot/data/tools";
 import { list, priceAge, quoted, sourceOf } from "./connect";
 import { pageOfCategory } from "./rankings";
 import { ask, pageRecords, TALK, toolPage, type Proof, type Reply } from "./shape";
-import { CATEGORY_WORDS } from "./text";
+import { CATEGORY_WORDS, escapeRe } from "./text";
 
 type Tool = (typeof tools)[number];
 
@@ -51,59 +51,105 @@ function replyFrom(slug: string, lead: string, shown: { tool: Tool; proof: Proof
   };
 }
 
+/** The monthly US dollar figure in a starting price. "From $600/seat/yr", "£1,500/mo" and "CAD $89 per advisor per month" have none. */
+const MONTHLY = /(?:(?<![A-Z£€] ?)|US)\$([\d,]+(?:\.\d+)?)(?:\/[a-z ]+?)?\/mo\b/;
+const MONEY = /[$£€][\d,]+(?:\.\d+)?/;
+const BILLING = /\bannual|\byear|\/yr\b|\bterm\b|\bcommitment\b/i;
+
+/** A published starting price: the record's line and the plan it comes from, with that plan's billing terms, and the monthly figure the reader can see in it. */
+function startingPrice(tool: Tool): { quote: string; monthly: number } | undefined {
+  const x = extraFor(tool.slug);
+  const figure = x && MONEY.exec(x.startingAt)?.[0];
+  if (!figure) return undefined;
+  const plan = x.plans.find((p) => new RegExp(`${escapeRe(figure)}(?![\\d,]|\\.\\d)`).test(p.price));
+  return {
+    quote: `Starting price: ${x.startingAt}${plan ? `. ${plan.name}: ${plan.price}${plan.note ? ` (${plan.note})` : ""}` : ""}`,
+    monthly: Number(MONTHLY.exec(x.startingAt)?.[1].replace(/,/g, "") ?? Infinity),
+  };
+}
+const monthly = (t: Tool) => startingPrice(t)?.monthly ?? Infinity;
+/** Lowest visible monthly price first; a tool without one goes last. */
+const byMonthly = (a: Tool, b: Tool) => (monthly(a) === monthly(b) ? 0 : monthly(a) - monthly(b));
+/** Pricing notes stay out of replies (William, Dec 16, 2026), so a reply only says when they hold billing terms its quote lacks. */
+const termsInNotes = (t: Tool) => !BILLING.test(startingPrice(t)?.quote ?? "") && /\bannual (?:commitment|contract|subscription)|\bbased on annual billing\b/i.test((extraFor(t.slug)?.notes ?? []).join(" "));
+
 /**
  * The published starting prices (or free offers) of a kind of tool, lowest monthly figure first. It never says which is cheapest.
- * `among` keeps it to tools another part of the same reply quotes.
+ * `among` keeps it to tools another part of the same reply found.
  */
-export function kindPrices(slug: string, opts: { free: boolean; among?: Tool[]; today: Date }): Reply {
+export function kindPrices(slug: string, opts: { free: boolean; among?: Tool[]; today: Date }): Reply & { tools: Tool[] } {
   const start = performance.now();
   const all = opts.among ?? toolsOf(slug);
   const priced = all
     .flatMap((tool) => {
       const x = extraFor(tool.slug);
-      const quote = opts.free ? x?.free : x && /\d/.test(x.startingAt) ? `Starting price: ${x.startingAt}` : undefined;
-      return x && quote ? [{ tool, from: x.fromMonthly ?? Infinity, proof: { quote, recordId: `pricing:${tool.slug}`, checked: asOfLabel(tool.slug), url: x.source } }] : [];
+      const quote = opts.free ? x?.free : startingPrice(tool)?.quote;
+      return x && quote ? [{ tool, proof: { quote, recordId: `pricing:${tool.slug}`, checked: asOfLabel(tool.slug), url: x.source } }] : [];
     })
-    .sort((a, b) => (a.from === b.from ? 0 : a.from - b.from));
+    .sort((a, b) => (opts.free ? a.tool.name.localeCompare(b.tool.name, "en") : byMonthly(a.tool, b.tool)));
   const shown = priced.slice(0, TOOLS_SHOWN);
+  const unplaced = opts.free ? [] : priced.map((p) => p.tool).filter((t) => monthly(t) === Infinity);
+  const terms = opts.free ? [] : shown.map((s) => s.tool).filter(termsInNotes);
   const what = opts.free ? "a free plan or trial" : "a published starting price";
-  const group = opts.among ? "these tools" : `the ${all.length} tools on ${listName(slug)}`;
+  const group = opts.among ? `those ${all.length} tools` : `the ${all.length} tools on ${listName(slug)}`;
   const lead =
     shown.length === 0
       ? `I didn't find ${what} in BAFA's records of ${group}.`
       : [
           `BAFA's records have ${what} for ${priced.length} of ${group}.`,
-          `${shown.length < priced.length ? `Here are ${shown.length}` : "Here they are"}, in order of lowest ${opts.free ? "paid " : ""}monthly price where the record has one: ${names(shown.map((s) => s.tool))}.`,
-          "Plans and billing units differ, so this order doesn't say which one would cost you least.",
+          shown.length === 1
+            ? `Here it is: ${shown[0].tool.name}.`
+            : `${shown.length < priced.length ? `Here are ${shown.length}` : "Here they are"}, ${opts.free ? "A to Z" : "in order of the starting monthly price in each quote"}: ${names(shown.map((s) => s.tool))}.`,
+          ...(unplaced.length > 0 && shown.length > 1 ? [`That order doesn't cover ${names(unplaced)}, which ${unplaced.length > 1 ? "go" : "goes"} last: BAFA's ${unplaced.length > 1 ? "records show" : "record shows"} no starting price per month in US dollars.`] : []),
+          ...(opts.free ? ["A free offer can have limits, so read each one."] : ["Plans and billing units differ, so this order doesn't say which one would cost you least."]),
+          ...(terms.length > 0 ? [`BAFA's notes on ${names(terms)} say the price comes with annual terms, so check ${terms.length > 1 ? "their BAFA pages" : "its BAFA page"}.`] : []),
         ].join(" ");
-  return replyFrom(slug, lead, shown, opts.today, start);
+  const reply = replyFrom(slug, lead, shown, opts.today, start);
+  // A tool named as outside the order was looked up too.
+  return { ...reply, recordIds: [...new Set([...reply.recordIds, ...unplaced.flatMap((t) => [`tool:${t.slug}`, `pricing:${t.slug}`])])], tools: priced.map((p) => p.tool) };
 }
 
+const DENIALS_SHOWN = 3;
 /**
- * The most telling sentence about one topic from each tool of a kind. `find` picks it; `check` is what the reader should do with the quotes.
- * `ranked` puts BAFA's published picks first; otherwise A to Z, so the order says nothing about the tools.
+ * The most telling sentence about one topic from each tool of a kind. `find` picks it; `denies` says the sentence rules the thing out, so
+ * the tool is quoted but not counted; `check` is what the reader should do with the quotes. `order` is BAFA's published picks first, or
+ * lowest price first, or A to Z, which says nothing about the tools. `tools` are all the ones counted.
  */
-export function kindSentences(slug: string, opts: { about: string; find: (t: Tool) => Proof | undefined; check: string; ranked: boolean; except?: Tool; today: Date }): Reply & { tools: Tool[] } {
+export function kindSentences(
+  slug: string,
+  opts: { about: string; find: (t: Tool) => Proof | undefined; denies: (p: Proof, t: Tool) => boolean; check: string; order: "picks" | "price" | "name"; except?: Tool; today: Date },
+): Reply & { tools: Tool[]; denied: Tool[] } {
   const start = performance.now();
-  const picks = opts.ranked ? (roundupForCategory(slug)?.picks ?? []).map((p) => p.tool) : [];
+  const picks = opts.order === "picks" ? (roundupForCategory(slug)?.picks ?? []).map((p) => p.tool) : [];
   const place = (t: Tool) => (picks.includes(t.slug) ? picks.indexOf(t.slug) : picks.length);
-  const all = toolsOf(slug).filter((t) => t !== opts.except).sort((a, b) => place(a) - place(b) || a.name.localeCompare(b.name, "en"));
-  const found = all.flatMap((tool) => {
+  const all = toolsOf(slug).filter((t) => t !== opts.except).sort((a, b) => (opts.order === "price" ? byMonthly(a, b) : place(a) - place(b)) || a.name.localeCompare(b.name, "en"));
+  const quotes = all.flatMap((tool) => {
     const proof = opts.find(tool);
     return proof ? [{ tool, proof }] : [];
   });
-  const missing = all.filter((t) => !found.some((f) => f.tool === t));
+  const denied = quotes.filter((q) => opts.denies(q.proof, q.tool));
+  const found = quotes.filter((q) => !denied.includes(q));
+  const missing = all.filter((t) => !quotes.some((f) => f.tool === t));
   const shown = found.slice(0, TOOLS_SHOWN);
+  const shownDenied = denied.slice(0, DENIALS_SHOWN);
   const group = `the ${all.length} ${opts.except?.category === slug ? "other " : ""}tools on ${listName(slug)}`;
+  const order = { picks: picks.length > 0 ? "BAFA's published picks first" : "A to Z", price: "lowest monthly starting price first", name: "A to Z" }[opts.order];
+  const none = `I didn't find a sentence about ${opts.about} in BAFA's records of`;
   const lead =
-    shown.length === 0
-      ? `I didn't find a sentence about ${opts.about} in BAFA's records of ${group}. Ask the vendors.`
+    quotes.length === 0
+      ? `${none} ${group}. Ask the vendors.`
       : [
-          `I found a sentence about ${opts.about} for ${found.length} of ${group}.`,
-          `${shown.length < found.length ? `Here are ${shown.length}, quoted` : "Quoted"} as written${shown.length > 1 ? (picks.length > 0 ? ", BAFA's published picks first" : ", A to Z") : ""}: ${names(shown.map((s) => s.tool))}. ${opts.check}`,
-          ...(missing.length > 0 ? [`I didn't find a sentence about ${opts.about} in BAFA's records of ${missing.length > 3 ? `the other ${missing.length}` : names(missing)}.`] : []),
+          ...(shown.length > 0
+            ? [
+                `I found a sentence about ${opts.about} for ${found.length} of ${group}.`,
+                `${shown.length < found.length ? `Here are ${shown.length}, quoted` : "Quoted"} as written${shown.length > 1 ? `, ${order}` : ""}: ${names(shown.map((s) => s.tool))}.`,
+              ]
+            : [`I didn't count a match on ${opts.about} for any of ${group}.`]),
+          ...(denied.length > 0 ? [`Not counted, because the quote says no or not yet: ${names(shownDenied.map((d) => d.tool))}${denied.length > shownDenied.length ? `, and ${denied.length - shownDenied.length} more` : ""}.`] : []),
+          opts.check,
+          ...(missing.length > 0 ? [`${none} ${missing.length > 3 ? `the other ${missing.length}` : names(missing)}.`] : []),
         ].join(" ");
-  const reply = replyFrom(slug, lead, shown, opts.today, start);
+  const reply = replyFrom(slug, lead, [...shown, ...shownDenied], opts.today, start);
   // A tool named as having no sentence was looked up too.
-  return { ...reply, recordIds: [...reply.recordIds, ...(shown.length > 0 && missing.length <= 3 ? pageRecords(missing) : [])], tools: shown.map((s) => s.tool) };
+  return { ...reply, recordIds: [...reply.recordIds, ...(quotes.length > 0 && missing.length <= 3 ? pageRecords(missing) : [])], tools: found.map((s) => s.tool), denied: denied.map((d) => d.tool) };
 }

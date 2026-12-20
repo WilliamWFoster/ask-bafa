@@ -25,6 +25,12 @@ export const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, 
 // Not after initials: "J.P. Morgan" is one name.
 export const sentencesOf = (s: string | undefined): string[] => (s ?? "").split(/(?<=[.!?]"?)(?<!\b[A-Z]\.)\s+(?=[A-Z"])/).filter(Boolean);
 
+/** Whether each part of a sentence that is on the topic matches `says`: "no sync with Redtail; works with Wealthbox" denies only Redtail. */
+export function everyPart(sentence: string, onTopic: (part: string) => boolean, says: RegExp): boolean {
+  const parts = sentence.split(/[;:]|, (?:and|but) /).filter(onTopic);
+  return parts.length > 0 && parts.every((part) => says.test(part));
+}
+
 const DATE = String.raw`(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}`;
 /** Review 2 fix 5: the date a sentence says it was checked, or of the vendor email it rests on. Not launch or report dates. */
 const OWN_DATE = new RegExp(String.raw`(?:\bchecked|\bemail\b[^.;()]*?|\bstill live on),? (${DATE})`, "i");

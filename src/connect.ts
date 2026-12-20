@@ -5,7 +5,7 @@ import { roundups, roundupHref, type Roundup } from "../snapshot/data/roundups";
 import { site } from "../snapshot/config/site";
 import { daysOld } from "./freshness";
 import { ask, pageRecords, SITE, TALK, toolPage, type Citation, type Proof, type Reply, type Setup } from "./shape";
-import { checkedLabel, escapeRe, sentencesOf } from "./text";
+import { checkedLabel, escapeRe, everyPart, sentencesOf } from "./text";
 
 type Tool = (typeof tools)[number];
 
@@ -55,7 +55,7 @@ export function priceAge(quoted: { tool: Tool; quote: string }[], today: Date): 
   return priced.filter((t) => daysOld(asOfIso(t.slug), today) > 90).map((t) => `${t.name} price checked ${asOfLabel(t.slug)}; it may have changed.`);
 }
 
-const COMPARES = /\bcompared?\b|\bversus\b|\bvs\b|\balternative to\b|\bunlike\b|\binstead of\b|\bfits? better\b|\bsimpler\b/i;
+const COMPARES = /\bcompared?\b|\bversus\b|\bvs\b|\balternative to\b|\bunlike\b|\binstead of\b|\bfits? better\b|\bsimpler\b|\binvested in\b/i;
 const CONNECTS = /integrat|connect|\bsync|\bimport|\bexport|\bfeeds?\b|\barchiv|\bplugin\b|\bMCP\b|\bworks? (?:with|in|inside|alongside|on)\b|\bon top of\b|\bbuilt (?:natively )?in(?:to|side)\b|\bpart of\b|\bflow in\b|\bthrough\b|\bwrit(?:es?|ing)\b[^.;]*\binto\b/i;
 const LIMITS = /\bno\b[^.;]*\b(?:integration|connection|sync)|\bnot (?:sync|integrate|connect|live|synced)\b|\bcoming soon\b|\bclosed beta\b|\bonly works? (?:in|with|inside)\b/i;
 /** The directory's one custodian. It has no custodian category, and other records mention custody without being one. */
@@ -138,6 +138,13 @@ function pageQuotes(a: Tool, b: Tool): Proof[] {
 export function bestLine(pick: Tool, own: Tool): Proof[] {
   const pages = pageQuotes(pick, own);
   return [...pages.filter((p) => onlyInside(p.quote, pick, own)), ...mentions(pick, own), ...pages].slice(0, 1);
+}
+
+const NO_LINK = /\bno\b[^.;:]*\b(?:integration|connection|sync)|\bnot (?:yet )?(?:sync|integrate|connect)\b|\bcoming soon\b/i;
+/** The quote says `t` has no connection to `target`, or not yet, in every part of it that names `target` or its category. */
+export function rulesOut(quote: string, t: Tool, target: Tool): boolean {
+  if (onlyInside(quote, t, target) || CATEGORY_LIMITS[target.category]?.test(quote) || (CUSTODIANS.includes(target.slug) && CATEGORY_LIMITS.custodian.test(quote))) return true;
+  return everyPart(quote, (part) => NAMES.get(target)!(part), NO_LINK);
 }
 
 /** How a quote is introduced in the one-block text. */

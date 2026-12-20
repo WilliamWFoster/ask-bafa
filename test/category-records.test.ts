@@ -28,7 +28,7 @@ describe("prices of a kind of tool (1a)", () => {
     expect(a.links[0].url).toBe("https://bestaiforadvisors.com/best/meeting-notes/");
     for (const p of a.proof) {
       const slug = p.recordId.split(":")[1];
-      expect(p).toMatchObject({ quote: `Starting price: ${extras[slug].startingAt}`, url: extras[slug].source, tool: tools.find((t) => t.slug === slug)!.name });
+      expect(p).toMatchObject({ quote: expect.stringContaining(`Starting price: ${extras[slug].startingAt}. `), url: extras[slug].source, tool: tools.find((t) => t.slug === slug)!.name });
       expect(p.checked).toMatch(/^December \d+, 2026$/);
     }
   });
@@ -64,9 +64,10 @@ describe("connections of a kind of tool (1b)", () => {
     const a = await ask(question);
 
     expect(a).toMatchObject({ kind: "answer", path: "A" });
-    expect(a.lead).toContain("I found a sentence about Redtail CRM for 7 of the 12 tools on BAFA's meeting notes list.");
+    expect(a.lead).toContain("I found a sentence about Redtail CRM for 5 of the 12 tools on BAFA's meeting notes list.");
     expect(a.lead).toContain("I didn't find a sentence about Redtail CRM in BAFA's records of the other 5.");
-    // The limit stays.
+    // A quote that says no is shown, not counted.
+    expect(a.lead).toContain("Not counted, because the quote says no or not yet: Wealthbox AI Notetaker and Verlo.");
     expect(a.text).toContain("but only works inside Wealthbox");
     expect(a.text).not.toContain("$");
     expect(a.links[0].url).toBe("https://bestaiforadvisors.com/best/meeting-notes/");
@@ -82,8 +83,9 @@ describe("connections of a kind of tool (1b)", () => {
   it("limits prices to the tools with a sentence about the asker's tool", async () => {
     const a = await ask("Cheapest notetaker that works with Redtail?");
 
-    expect(a.lead).toContain("a published starting price for 5 of these tools");
-    expect(a.proof.some((p) => p.recordId === "pricing:otter")).toBe(false);
+    expect(a.lead).toContain("a published starting price for 5 of those 5 tools");
+    expect(a.proof.map((p) => p.recordId).filter((id) => id.startsWith("pricing:"))).toEqual(expect.arrayContaining(["pricing:finmate", "pricing:mili"]));
+    for (const slug of ["otter", "wealthbox-ai-notetaker", "verlo"]) expect(a.proof.some((p) => p.recordId === `pricing:${slug}`)).toBe(false);
   });
 
   it("says when nothing is found, or a name is not in the directory", async () => {
@@ -109,7 +111,7 @@ describe("security and approval for a kind of tool (1c)", () => {
   it("answers both halves of a two-part question", async () => {
     const a = await ask("We're a 35 person RIA on Salesforce Financial Services Cloud. Which meeting note tools write straight into Salesforce, and does an advisor have to review the note before it's saved to the client record?");
 
-    expect(a.lead).toContain("I found a sentence about Salesforce Financial Services Cloud for 8 of the 12");
+    expect(a.lead).toContain("I found a sentence about Salesforce Financial Services Cloud for 7 of the 12");
     expect(a.lead).toContain("I found a sentence about a person approving its work before it acts for 4 of the 12");
     expect(a.text).not.toContain("$325");
   });
@@ -136,7 +138,7 @@ describe("security and approval for a kind of tool (1c)", () => {
   });
 
   it("says what order the tools are in", async () => {
-    expect((await answer("Which notetaker works with Redtail?")).lead).toContain("quoted as written, BAFA's published picks first: Jump");
+    expect((await answer("Which notetaker works with Redtail?")).lead).toContain("Quoted as written, BAFA's published picks first: Jump");
     expect((await answer("Which notetakers are SOC 2 certified?")).lead).toContain("Quoted as written, A to Z: Finmate AI");
   });
 });

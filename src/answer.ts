@@ -6,10 +6,10 @@ import { affiliateDisplayName, KOYFIN_SHORT_DISCLOSURE, liveAffiliateSlugs } fro
 import { costUsd } from "./prices";
 import { ask, CONTEXT_NEXT, pageRecords, SITE, TALK, toolPage, type Answer, type Citation, type FollowUp, type Proof, type Reply, type Setup } from "./shape";
 import { kindPrices, kindsAsked, kindSentences } from "./category";
-import { bestLine, connect, ONLY_LISTED, parseSetup } from "./connect";
+import { bestLine, connect, ONLY_LISTED, parseSetup, rulesOut } from "./connect";
 import { categoryPage, rankingReply } from "./rankings";
 import { daysOld } from "./freshness";
-import { CATEGORY_WORDS, checkedLabel, escapeRe, sentencesOf } from "./text";
+import { CATEGORY_WORDS, checkedLabel, escapeRe, everyPart, sentencesOf } from "./text";
 import { SNAPSHOT } from "../snapshot/meta";
 import { site } from "../snapshot/config/site";
 
@@ -199,6 +199,8 @@ const SHORT_FORMS: Record<string, RegExp> = {
 };
 /** "Wealthbox's AI Notetaker" is the tool "Wealthbox AI Notetaker". */
 const POSSESSIVE_NAMES = new RegExp(String.raw`(?<![a-z0-9])(?:${tools.flatMap((t) => [t.name, t.slug.replace(/-/g, " ")]).filter((n) => n.includes(" ")).map((n) => n.split(" ").map(escapeRe).join("(?:['’]s)? ")).join("|")})(?![a-z0-9])`, "gi");
+/** "The AI notetaker in Wealthbox", "Wealthbox's own notetaker": that product, not any notetaker that works with Wealthbox. */
+const WEALTHBOX_NOTETAKER = /\b(?:(?:the|an?|their) )?(?:built-in )?(?:ai |meeting )?note[- ]?taker (?:(?:built |that comes |that['’]s |included |add-on )?(?:in|into|inside|within|from|by)|that comes with|included with) wealthbox(?! (?:and|or)\b)\b|\bwealthbox['’]s (?:own |new |built-in )?(?:ai |meeting )?note[- ]?taker\b/gi;
 /** The question with short names written out, and what the asker typed for each tool. */
 function withFullNames(typed: string): { question: string; said: Map<string, string> } {
   const said = new Map<string, string>();
@@ -206,6 +208,10 @@ function withFullNames(typed: string): { question: string; said: Map<string, str
   question = question.replace(/\bTrust and Will\b/g, (form) => {
     said.set("trust-and-will", form);
     return "Trust & Will";
+  });
+  question = question.replace(WEALTHBOX_NOTETAKER, (form) => {
+    said.set("wealthbox-ai-notetaker", form);
+    return "Wealthbox AI Notetaker";
   });
   const others = findTools(typed.toLowerCase());
   for (const [short, slug] of Object.entries(SHORT_NAMES)) {
@@ -366,8 +372,8 @@ export async function answer(typed: string, opts: Opts = {}): Promise<Answer> {
  * and what a reply that does answer it would contain. A short fixed list: a part missing here is only not mentioned.
  */
 const GAPS: [part: string, asked: RegExp, answered: RegExp][] = [
-  ["a minimum number of seats", /\b(?:minimum|min) (?:number of |# of )?(?:seats?|users?|licen[cs]es?|advis[eo]rs?)\b|\b(?:seat|user|licen[cs]e) minimums?\b|\bhow many seats (?:do|must|are required)/, /\bminimum\b|\bat least (?:\d|one|two|three)|\b\d+[- ](?:seat|user|advisor)s? min/i],
-  ["the number of integrations", /\bhow many (?:[\w-]+ ){0,2}integrations?\b|\bnumber of (?:[\w-]+ ){0,2}integrations\b/, /\d\+? (?:[\w-]+ ){0,2}integrations\b/i],
+  ["a minimum number of seats", /\b(?:minimum|min) (?:number of |# of )?(?:seats?|users?|licen[cs]es?|advis[eo]rs?)\b|\b(?:seat|user|licen[cs]e) minimums?\b|\bhow many seats (?:do|must|are required)/, /\bminimum\b|\bat least (?:\d|one|two|three)|\b\d+[- ](?:seat|user|advisor)s? min|\bfrom \d+ (?:seat|user|advisor)|\b\d+ ?(?:–|-|to) ?\d+ (?:seats|users|advisors)\b|\b(?:teams|workspaces) of \d/i],
+  ["the number of integrations", /\bhow many (?:[\w-]+ ){0,2}integrations?\b|\bnumber of (?:[\w-]+ ){0,2}integrations\b/, /(?:\d\+?|\bunlimited) (?:[\w-]+ ){0,2}integrations?\b/i],
   ["a stock screener", /\bstock screen(?:er|ers|ing)\b|\bscreen(?:s|ing)? (?:for )?stocks\b/, /\bscreen(?:er|ers|s|ing)\b/i],
   ["how long recordings are kept", /\brecording\w*\b.*\bhow long\b|\bhow long\b.*\brecording/, /\bdiscarded\b|\bwithout creating\b|\bretention\b/i],
   ["a data breach", /\bbreach(?:es|ed)?\b|\bhacked\b/, /\bbreach/i],
@@ -382,9 +388,13 @@ function withGaps(q: string, result: Reply): Reply {
   return { ...result, lead: `${result.lead} ${line}`, text: `${result.text.slice(0, result.text.length - talk.length)} ${line}${talk}` };
 }
 
+/** "How much is it for Zocks to sync with Redtail?" asks two things about Zocks: what it costs, and whether it syncs. */
+const TOOL_TERMS = tools.flatMap((t) => [t.name, t.slug, t.slug.replace(/-/g, " ")]).sort((a, b) => b.length - a.length).map(escapeRe).join("|");
+const COST_FOR_TOOL = new RegExp(String.raw`\b(?:how much (?:is it |(?:does|would|will) it cost |extra is it )?|what (?:does|would|will) it cost |what(?:['’]s| is) (?:it|the (?:cost|price|charge|fee)) |is there (?:an? )?(?:extra |additional )?(?:cost|charge|fee) )for (${TOOL_TERMS}) to (?=[a-z])`, "gi");
+
 async function reply(question: string, opts: Opts): Promise<Reply> {
   const start = performance.now();
-  const q = readable(question);
+  const q = readable(question).replace(COST_FOR_TOOL, "what does $1 cost, and does $1 ");
 
   // Decline check runs before tool lookup, so naming a tool cannot override it.
   if (asksForAdvice(q)) {
@@ -576,6 +586,10 @@ function connectionReply(q: string, named: (typeof tools)[number][], setup: Setu
 const OWN_SPOT = /(?<!\b(?:compared?|switch\w*|mov\w*|similar) )\b(?:with|to|into|in|inside|from|alongside|on|for|using) (?:(?:both|either|our|my|the|an?) )?(?:[\w.-]+(?:,? (?:and|or)|,) )*@(?:,? (?:and|or) @|, @)*|@ (?:integration|connection|connector|sync)s?\b(?! (?:with|to)\b)/g;
 /** Ways to say a tool puts its work into another, for a question that names both the kind of tool and the other tool. */
 const WRITES_INTO = /\b(?:writ|push|land|sav|flow|log|post|feed|pull|plug|send|go)\w*\b[^.?!;]*? (?:in|into|to|from|inside)\b/;
+/** "How should I price financial planning for clients?", "how much do advisors charge": the advisor's own fee, not a tool's price. */
+const OWN_FEE = /\b(?:i|we|advis[eo]rs?|firms?|planners?|to) (?:\w+ )?(?:price|charge|bill)\b|\bfinancial planning\b(?! (?:tools?|software|apps?|platforms?))[^.?!]*\b(?:for|to|my|our|the) (?:(?:my|our|the|new) )?clients?\b/;
+/** Every quote of several tools can be a limit ("we have not read the report"). */
+const READ_EACH = "A quote can be a limit, so read each one.";
 const KIND_WORDS = new RegExp(
   String.raw`(?:\b(?:these|those|an?|any|the|most|all|ai|average|typical|good|meeting|advis[eo]r|client) )*(?<![a-z0-9])(?:${Object.values(CATEGORY_WORDS).flat().join("|")})s?(?![a-z0-9])(?: (?:tools?|software|apps?|platforms?)\b)?(?: for (?:financial )?advis[eo]rs\b)?`,
   "g",
@@ -618,22 +632,31 @@ function kindReply(question: string, q: string, named: Tool[], setup: Setup, opt
   const connects = CONNECTION.test(asked) || (inQuestion.length > 0 && WRITES_INTO.test(rest));
   const own = OWN_TOOLS.test(asked) || MEANS_NAMED.test(withoutNames(rest, named)) ? (named.length > 0 ? inOrder(q, named) : Object.values(setup).flatMap((slug) => tools.filter((t) => t.slug === slug))) : [];
   const targets = connects ? (inQuestion.length > 0 ? inQuestion : own) : [];
+  const price = asked.replace(KIND_WORDS, "it").replace(/\bit(?:,? (?:and|or) it)+\b/g, "it").replace(PLAN_AS_SUBJECT, " plan");
+  const asks = (text: string) => (isPriceQuestion(text, []) || /\baffordable\b/.test(text)) && !OWN_FEE.test(q) && !/\bstart-?up\b|\bdiscount/.test(price);
+  const asksFree = /\bfree\b/.test(price) && asks(price);
+  const asksPrice = asks(price.replace(/\b(?:for )?free(?: to use)?(?: (?:plan|trial|version|tier|option)s?)?\b/g, " "));
   const connections = targets.slice(0, 2).map((target) =>
-    kindSentences(kind, { about: target.name, find: (t) => bestLine(t, target)[0], check: "A quote can be a limit, so read each one and check with the vendor.", ranked: true, except: target, today }),
+    kindSentences(kind, { about: target.name, find: (t) => bestLine(t, target)[0], denies: (p, t) => rulesOut(p.quote, t, target), check: `${READ_EACH} Check with the vendor.`, order: asksPrice ? "price" : "picks", except: target, today }),
   );
   const topics = INCIDENT.test(asked) ? [] : TIER1.filter((t) => t.question.test(asked));
   const sentences = topics.map((topic) => {
     const terms = topic.terms.filter(([, re]) => re.test(asked));
-    const about = terms.length > 0 ? terms.map(([name]) => name).join(" or ") : topic.about;
+    // "Does not train on client data" answers the question either way, so the words around it never say which.
+    const about = terms.length > 0 ? terms.map(([name, re]) => (re === TRAINS_ON_DATA ? "whether the tool trains AI on client data" : name)).join(" or ") : topic.about;
     const check = terms.length > 0 && terms.every(([, re]) => re === TRAINS_ON_DATA) ? "Ask the vendor to confirm it in writing." : topic.check;
-    return kindSentences(kind, { about, find: (t) => topicLine(t, topic, terms), check, ranked: false, today });
+    return kindSentences(kind, { about, find: (t) => topicLine(t, topic, terms), denies: (p) => deniesTopic(p, topic, terms), check: `${READ_EACH} ${check}`, order: "name", today });
   });
-  const price = asked.replace(KIND_WORDS, "it").replace(/\bit(?:,? (?:and|or) it)+\b/g, "it").replace(PLAN_AS_SUBJECT, " plan");
-  const asksPrice = (isPriceQuestion(price, []) || /\baffordable\b/.test(price)) && !/\bstart-?up\b|\bdiscount/.test(price);
-  const connected = connections.flatMap((c) => c.tools);
-  const free = /\bfree\b/.test(price);
-  const prices = asksPrice ? [kindPrices(kind, { free, among: connected.length > 0 ? [...new Set(connected)] : undefined, today })] : [];
-  const parts = [...connections, ...sentences, ...prices].map((p): Reply => ("tools" in p ? (({ tools: _, ...r }) => r)(p as Reply & { tools: Tool[] }) : p));
+  // A tool whose own quote rules a connection out is not priced.
+  const ruledOut = connections.flatMap((c) => c.denied);
+  const connected = [...new Set(connections.flatMap((c) => c.tools))].filter((t) => !ruledOut.includes(t));
+  const among = connected.length > 0 ? connected : undefined;
+  const free = asksFree ? kindPrices(kind, { free: true, among, today }) : undefined;
+  // "Which have a free trial, and what do they cost?": the ones with a free offer.
+  const theirs = free && free.tools.length > 0 && /\bfree\b.*\b(?:they|them|those|these)\b/.test(asked) ? free.tools : among;
+  const nothingToPrice = targets.length > 0 && !among;
+  const prices = nothingToPrice ? [] : [...(free ? [free] : []), ...(asksPrice ? [kindPrices(kind, { free: false, among: theirs, today })] : [])];
+  const parts = [...connections, ...sentences, ...prices].map(({ tools: _, denied: __, ...r }: Reply & { tools: Tool[]; denied?: Tool[] }): Reply => r);
   if (parts.length === 0) return undefined;
   const found = joined(parts);
   const notes = [
@@ -967,6 +990,8 @@ const WHO_APPROVES = String.raw`\bauto(?:matically)?[- ]?approved\b|\bapproved (
 /** "Is X secure", "how secure is X", "is it safe to put client data in X". Not "a secure bet" or "a safe choice". */
 const CLIENT_DATA = String.raw`(?:clients?|customers?|our|my)(?:['’]s?)? (?:\w+ )?(?:data|information|info)\b`;
 const ASKS_IF_SECURE = String.raw`\b(?:how|more|less|most) secure\b|\b(?:is|are) (?!there\b)[^?]{1,60}? secure(?=\s*(?:$|[?,.]|and\b|enough\b|for\b))|\bsafe\b[^?]*\b${CLIENT_DATA}|\b${CLIENT_DATA}[^?]*\bsafe\b`;
+/** "Review the last notes before a meeting" is the advisor's own prep, not a person checking the tool's work. */
+const MEETING = String.raw` (?:(?:(?:an?|the|my|our|your|their|each|every|any|all) )?(?:[\w'’-]+ ){0,2}?(?:meetings?|calls?|appointments?|sessions?)\b|(?:i|we) (?:meet|see|talk|speak|call|sit|walk)\b|(?:meeting|seeing|talking|speaking|calling)\b)`;
 const TIER1 = [
   {
     about: "security certifications or data handling",
@@ -988,12 +1013,12 @@ const TIER1 = [
   {
     about: "a person approving its work before it acts",
     // Not "approved": that is an L2 compliance word.
-    question: new RegExp(String.raw`\b(?:approve|approvals?|approves|review before|review (?:it|them|(?:the|every|each|all|any|its) (?:[\w-]+ ){0,3}?[\w-]+) before|humans?[- ]in[- ]the[- ]loop)\b|${WHO_APPROVES}`),
+    question: new RegExp(String.raw`\b(?:approve|approvals?|approves|review before|review (?:it|them|(?:the|every|each|all|any|its) (?:[\w-]+ ){0,3}?[\w-]+) before(?!${MEETING})|humans?[- ]in[- ]the[- ]loop)\b|${WHO_APPROVES}`),
     // Review 2 fix 3: not a bare "confirmation" (Slant's "client-consent confirmation") or "human reviewer" (Saifr).
     sentence: /approv|\bsigns? off\b|review before|humans?[- ]in[- ]the[- ]loop|\b(?:advis[eo]r|human) (?:confirmation|authorization|review)\b|\ba person (?:decides|mak(?:es|ing))\b/i,
     // Review 2 fix 6: whether a tool can approve its own work decides any approval question.
     first: /auto-?approv/i,
-    notAbout: /firm approves|simplify approval|broker-dealer approval|approved knowledge base|approved once|approved version/gi,
+    notAbout: /firm approves|simplify approval|broker-dealer approval|approved knowledge base|approved once|approved version|social media review before posting/gi,
     check: "Ask the vendor how the review step works.",
     terms: [] as Term[],
   },
@@ -1002,7 +1027,7 @@ const TIER1 = [
 /** Test round 1, fix 4: what a notetaker records. Beside TIER1, not in it, so compliance replies don't change. Never "the client record". */
 const RECORDING: (typeof TIER1)[number] = {
   about: "recording meetings",
-  question: /\brecordings?\b(?! (?:keeping|studio))|\brecord(?:s|ed)? (?:(?:my|our|the|an?|any|all|every|each|client|video|phone|zoom|teams|in-person) )*(?:meetings?|calls?|conversations?|audio|clients?)\b/,
+  question: /\brecordings?\b(?! (?:keeping|studio))|\brecord(?:s|ed)? (?:(?:my|our|the|an?|any|all|every|each|client|video|phone|zoom|teams|in-person) )*(?:meetings?|calls?|conversations?|audio|clients?(?=\s*(?:$|[?.,;!])| (?:and|or|if|when|while|during|without|with|in|on|automatically|before|first)\b))\b/,
   sentence: /\brecordings?\b|\brecords?(?:, transcribes?| (?:phone|face|in[- ]person|botlessly))|\bretention is\b/i,
   first: /without (?:creating or storing )?recording|recording-free/i,
   notAbout: /$^/,
@@ -1056,11 +1081,19 @@ function ownSentences(tool: Tool): Proof[] {
   ];
 }
 const onTopic = (topic: (typeof TIER1)[number], u: Proof) => topic.sentence.test(u.quote.replace(topic.notAbout, ""));
+const DENIES = /\b(?:does not|doesn['’]t|do not|don['’]t) (?:yet |currently )?(?:have|hold|offer|encrypt|require|need)\b|\bno (?:SOC|ISO|encryption|approval)\b|\bnot (?:yet )?(?:SOC|ISO|certified|encrypted|approved)\b|\bwithout (?:approval|review)\b|\bin progress\b|\bunderway\b/i;
+/** The sentence says the tool does not have it, or not yet. Not for training on data, where "does not" is an answer too. */
+function deniesTopic(u: Proof, topic: (typeof TIER1)[number], terms: Term[]): boolean {
+  const asked = terms.filter(([, re]) => re !== TRAINS_ON_DATA);
+  if (terms.length > 0 && asked.length === 0) return false;
+  return everyPart(u.quote, (part) => (asked.length > 0 ? asked.some(([, , re]) => re.test(part)) : topic.sentence.test(part)), DENIES);
+}
 /** The one sentence that says most about a topic: the one with the most of the terms asked for, or none. */
 function topicLine(tool: Tool, topic: (typeof TIER1)[number], terms: Term[]): Proof | undefined {
   const units = ownSentences(tool).filter((u) => onTopic(topic, u));
   const score = (u: Proof) => (terms.length > 0 ? terms.filter(([, , re]) => re.test(u.quote)).length : topic.first.test(u.quote) ? 2 : 1);
-  return units.filter((u) => score(u) > 0).sort((a, b) => score(b) - score(a))[0];
+  // A record can quote an old "audit in progress" beside the finished one.
+  return units.filter((u) => score(u) > 0).sort((a, b) => score(b) - score(a) || Number(deniesTopic(a, topic, terms)) - Number(deniesTopic(b, topic, terms)))[0];
 }
 
 /** Quotes for each topic in order, up to three, for `asked` (the question without tool names); `compliance` adds the L2 template and checklist link. */
