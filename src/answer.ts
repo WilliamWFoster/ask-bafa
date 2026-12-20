@@ -183,6 +183,12 @@ export const COMMON_WORDS = new Set(["jump", "vise", "buffer", "fathom", "otter"
 
 /** A tool whose records usually name only its vendor: [what they say, the rest of the product name]. */
 const BROAD_NAMES: Record<string, [string, string]> = { "salesforce-financial-services-cloud": ["Salesforce", "Financial Services Cloud"] };
+/** Test round 3, item 1 (William, Dec 20, 2026): label a connection by what the counted quotes say when none names the full product. */
+export function broadLabel(target: Tool, counted: string[]): { about: string; check: string } {
+  const broad = BROAD_NAMES[target.slug];
+  if (!broad || counted.some((q) => q.toLowerCase().includes(broad[1].toLowerCase()))) return { about: target.name, check: "Check with the vendor." };
+  return { about: broad[0], check: `None of these quotes names ${broad[1]}; ask the vendor.` };
+}
 
 /** Short names people type, each for one tool (William, Dec 19, 2026). Fixed, never fuzzy; a test fails if one could mean two tools. */
 export const SHORT_NAMES: Record<string, string> = {
@@ -649,11 +655,12 @@ function kindReply(question: string, q: string, named: Tool[], setup: Setup, opt
   const asksPrice = asks(price.replace(/\b(?:for )?free(?: to use)?(?: (?:plan|trial|version|tier|option)s?)?\b/g, " "));
   const connections = targets.slice(0, 2).map((target) => {
     const find = (t: Tool) => bestLine(t, target)[0];
-    // Test round 3, item 1 (William, Dec 20, 2026): label by what the quotes say when none names the full product.
-    const broad = BROAD_NAMES[target.slug];
-    const narrow = broad && !tools.some((t) => t !== target && find(t)?.quote.toLowerCase().includes(broad[1].toLowerCase()));
-    const check = narrow ? `${READ_EACH} None of these quotes names ${broad[1]}; ask the vendor.` : `${READ_EACH} Check with the vendor.`;
-    return kindSentences(kind, { about: narrow ? broad[0] : target.name, find, denies: (p, t) => rulesOut(p.quote, t, target), check, order: asksPrice ? "price" : "picks", except: target, today });
+    const counted = tools.filter((t) => t.category === kind && t !== target).flatMap((t) => {
+      const p = find(t);
+      return p && !rulesOut(p.quote, t, target) ? [p.quote] : [];
+    });
+    const { about, check } = broadLabel(target, counted);
+    return kindSentences(kind, { about, find, denies: (p, t) => rulesOut(p.quote, t, target), check: `${READ_EACH} ${check}`, order: asksPrice ? "price" : "picks", except: target, today });
   });
   const topics = [
     ...(INCIDENT.test(asked) ? [] : TIER1.filter((t) => t.question.test(asked)).map((t) => forNotes(t, asked))),

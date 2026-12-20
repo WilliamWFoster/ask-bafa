@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { answer, type Generate } from "../src/answer";
+import { answer, broadLabel, type Generate } from "../src/answer";
+import { tools } from "../snapshot/data/tools";
 
 const neverCalled: Generate = async () => {
   throw new Error("the model must not be called");
@@ -14,4 +15,24 @@ describe("a question about Salesforce Financial Services Cloud", () => {
     expect(a.lead).not.toContain("about Salesforce Financial Services Cloud");
     expect(a.lead).toContain("None of these quotes names Financial Services Cloud; ask the vendor.");
   });
+});
+
+describe("broadLabel (review of item 1)", () => {
+  const fsc = tools.find((t) => t.slug === "salesforce-financial-services-cloud")!;
+  it("keeps the full name when a counted quote names Financial Services Cloud", () => {
+    expect(broadLabel(fsc, ["Syncs notes to Salesforce.", "Writes into Salesforce Financial Services Cloud."])).toEqual({ about: "Salesforce Financial Services Cloud", check: "Check with the vendor." });
+  });
+  it("says Salesforce when no counted quote names it", () => {
+    expect(broadLabel(fsc, ["Syncs notes to Salesforce."])).toEqual({ about: "Salesforce", check: "None of these quotes names Financial Services Cloud; ask the vendor." });
+  });
+  it("leaves other tools alone", () => {
+    const wb = tools.find((t) => t.slug === "wealthbox")!;
+    expect(broadLabel(wb, [])).toEqual({ about: wb.name, check: "Check with the vendor." });
+  });
+});
+
+it("a question that says only Salesforce gets the same line", async () => {
+  const a = await answer("Which meeting notetakers write notes into Salesforce?", { generate: neverCalled });
+  expect(a.lead).toMatch(/I found a sentence about Salesforce for \d+ of the 14 tools/);
+  expect(a.lead).toContain("None of these quotes names Financial Services Cloud; ask the vendor.");
 });
