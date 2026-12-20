@@ -9,7 +9,7 @@ function typeOf(a: Answer): string {
     /pricing, from|pricing: not found/.test(a.text) && "price",
     a.lead.includes("compliance officer's call") ? "compliance" : [
       a.lead.includes("security certifications or data handling") && "security",
-      a.lead.includes("a person approving its work") && "approval",
+      /a person (?:approving its work|reviewing meeting notes)/.test(a.lead) && "approval",
     ],
   ];
   return types.flat().filter(Boolean).join("+") || "none";

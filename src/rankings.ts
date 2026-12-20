@@ -163,6 +163,16 @@ export function rankingReply(question: string, opts: { setup?: Setup; own?: stri
   };
 }
 
+const REPLACES = /\b(?:replacements?|alternatives?|substitutes?)\b|\b(?:what|which|should (?:i|we))\b[^.?!]*\breplace\b[^.?!]* with\b/;
+/** Test round 2, item 3: "the best replacement for MoneyGuide" gets the published ranking for its kind, which compares nothing with it. */
+export function replacementReply(q: string, tool: (typeof toolBySlug)[string], opts: { setup?: Setup; today?: Date }): Reply | undefined {
+  if (!REPLACES.test(q) || COST.test(q) || NOT_RANKED.test(q.replace(ASKER_NEGATION, " "))) return undefined;
+  const ranking = rankingReply(`best ${CATEGORY_WORDS[tool.category][0]}`, opts);
+  if (!ranking || ranking.kind !== "answer") return ranking;
+  const note = `This is the ranking for the kind of tool ${tool.name} is. It doesn't compare them with ${tool.name} or cover moving your data.${roundupForCategory(tool.category)?.picks.some((p) => p.tool === tool.slug) ? ` ${tool.name} is in this ranking too.` : ""}`;
+  return { ...ranking, lead: `${ranking.lead} ${note}`, text: ranking.text.replace(ranking.lead, () => `${ranking.lead} ${note}`) };
+}
+
 /** L7: BAFA has no ranking for this category, so say so, offer the closest one, and link /talk/. */
 function noRanking(category: string, free: boolean, start: number): Reply {
   const closest = free ? CLOSEST_FREE : CLOSEST[category];

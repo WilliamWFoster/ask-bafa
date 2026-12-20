@@ -7,7 +7,7 @@ import { costUsd } from "./prices";
 import { ask, CONTEXT_NEXT, pageRecords, SITE, TALK, toolPage, type Answer, type Citation, type FollowUp, type Proof, type Reply, type Setup } from "./shape";
 import { kindPrices, kindsAsked, kindSentences } from "./category";
 import { bestLine, connect, ONLY_LISTED, parseSetup, rulesOut } from "./connect";
-import { categoryPage, rankingReply } from "./rankings";
+import { categoryPage, rankingReply, replacementReply } from "./rankings";
 import { daysOld } from "./freshness";
 import { CATEGORY_WORDS, checkedLabel, escapeRe, everyPart, sentencesOf } from "./text";
 import { SNAPSHOT } from "../snapshot/meta";
@@ -433,11 +433,16 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
     const ranking = rankingReply(beyondOwn.replace(/\bwith (?:it|them|both|that|those)\b/, "with my setup"), { setup, own: inOrder(q, named).map((t) => t.slug), today: opts.today });
     if (ranking) return ranking;
   }
+  const replacement = named.length === 1 && !COMPLIANCE.test(q) && !ALLOWED.test(q) ? replacementReply(q, named[0], { setup, today: opts.today }) : undefined;
+  if (replacement) return replacement;
   const marketing = marketingRuleReply(beyondOwn ?? q, named, { setup, today: opts.today });
   if (marketing) return marketing;
   const kind = ownFirst ? undefined : kindReply(question, q, named, setup, opts);
   if (kind) return kind;
-  if (onlyConnectedTo(q, named)) return { ...NEEDS_CONTEXT, path: "A", costUsd: 0, latencyMs: performance.now() - start };
+  if (onlyConnectedTo(q, named)) {
+    const lead = `What kind of tool should work with ${inOrder(q, named).map((t) => t.name).join(" and ")} (for example a meeting notetaker or planning software)?`;
+    return { ...NEEDS_CONTEXT, lead, text: NEEDS_CONTEXT.text.replace(NEEDS_CONTEXT.lead, lead), path: "A", costUsd: 0, latencyMs: performance.now() - start };
+  }
   const setupTools = Object.values(setup).flatMap((slug) => tools.filter((t) => t.slug === slug));
   const connection = connectionReply(q, named, setup, opts);
   if (named.length === 0 && connection) return connection;
@@ -456,7 +461,7 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
   // Review 2 fix 2: a tool's own name ("Luna Compliance") never picks the reply type.
   const asked = withoutNames(q, named);
   const compliance = COMPLIANCE.test(asked) || ALLOWED.test(asked);
-  const topics = compliance ? [...TIER1, ...(ALLOWED.test(asked) ? [FIRM_APPROVAL] : [])] : [...TIER1, RECORDING].filter((t) => t.question.test(asked));
+  const topics = compliance ? [...TIER1, ...(ALLOWED.test(asked) ? [FIRM_APPROVAL] : [])] : [...TIER1, RECORDING].filter((t) => t.question.test(asked)).map((t) => forNotes(t, asked));
   // L19: code alone answers price questions too. Review 2 fix 8: every part of the question is answered, the price first.
   const priceText = connection || topics.length > 0 ? q.replace(PLAN_AS_SUBJECT, " plan") : q;
   const aboutMoving = (part: string) => /\b(?:mov(?:e|ing)|switch(?:ing)?|migrat\w+)\b/.test(part) && /\b(?:costs?|pric(?:e|es|ing)|expensive|cheap\w*|charges?|free)\b/.test(part);
@@ -641,7 +646,10 @@ function kindReply(question: string, q: string, named: Tool[], setup: Setup, opt
   const connections = targets.slice(0, 2).map((target) =>
     kindSentences(kind, { about: target.name, find: (t) => bestLine(t, target)[0], denies: (p, t) => rulesOut(p.quote, t, target), check: `${READ_EACH} Check with the vendor.`, order: asksPrice ? "price" : "picks", except: target, today }),
   );
-  const topics = INCIDENT.test(asked) ? [] : TIER1.filter((t) => t.question.test(asked));
+  const topics = [
+    ...(INCIDENT.test(asked) ? [] : TIER1.filter((t) => t.question.test(asked)).map((t) => forNotes(t, asked))),
+    ...(kind === "document-analysis" && SUMMARIZES.question.test(asked) ? [/\bestate\b/.test(asked) ? ESTATE_SUMMARIES : SUMMARIZES] : []),
+  ];
   const sentences = topics.map((topic) => {
     const terms = topic.terms.filter(([, re]) => re.test(asked));
     // "Does not train on client data" answers the question either way, so the words around it never say which.
@@ -1027,6 +1035,25 @@ const TIER1 = [
     terms: [] as Term[],
   },
 ];
+
+/** Test round 2, item 2: "does an advisor review the note before it's saved?" is not answered by a draft email or an account form. */
+const NOT_NOTES = /\b(?:emails?|forms?|letters?|posts?(?!-))\b[^;]{0,80}\breview\b(?: before sending)?/gi;
+const forNotes = (topic: (typeof TIER1)[number], asked: string): (typeof TIER1)[number] =>
+  topic.about.startsWith("a person approving") && /\bnotes?\b(?! (?:tools?|takers?|taking|apps?|software))/.test(asked) && !/\b(?:letters?|emails?|drafts?|posts?|forms?)\b/.test(asked)
+    ? { ...topic, about: "a person reviewing meeting notes before they're saved", notAbout: new RegExp(`${topic.notAbout.source}|${NOT_NOTES.source}`, "gi") }
+    : topic;
+
+/** Test round 2, item 4: "which tools summarize estate documents?", asked of the document analysis list. */
+const SUMMARIZES: (typeof TIER1)[number] = {
+  about: "summarizing documents",
+  question: /\bsummari[sz](?:e|es|ing)\b/,
+  sentence: /\b(?:summar\w+|extract\w*)\b.*\b(?:documents?|plans|returns?)\b|\bdocuments?\b.*\b(?:summar\w+|extract\w*)\b/i,
+  first: /\bsummar/i,
+  notAbout: /$^/g,
+  check: "Try it on a sample document before you rely on it.",
+  terms: [],
+};
+const ESTATE_SUMMARIES = { ...SUMMARIZES, about: "summarizing estate documents", sentence: new RegExp(String.raw`(?=.*\b(?:estate|trusts?)\b)(?:${SUMMARIZES.sentence.source})`, "i") };
 
 /** Test round 1, fix 4: what a notetaker records. Beside TIER1, not in it, so compliance replies don't change. Never "the client record". */
 const RECORDING: (typeof TIER1)[number] = {

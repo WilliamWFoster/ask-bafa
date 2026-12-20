@@ -16,7 +16,7 @@ export const CATEGORY_WORDS: Record<string, string[]> = {
   "client-communication": ["client communication", "client email"],
   "content-marketing": ["social media", "content marketing"],
   prospecting: ["prospecting", "lead generation", "lead gen"],
-  "document-analysis": ["tax return", "tax software", "document analysis"],
+  "document-analysis": ["tax return", "tax software", "document analysis", String.raw`summari[sz](?:e|es|ing) (?:[\w'’-]+ ){0,4}?documents?`],
   "advisor-websites": ["advisor website", "website builder"],
 };
 

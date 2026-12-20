@@ -155,7 +155,7 @@ describe("9: preparing for a meeting is not approving the tool's work", () => {
   });
 
   it("reviewing the note before it is saved still is", async () => {
-    expect((await ask("Which notetakers let me review the note before it's saved to the CRM?")).lead).toContain("a person approving its work before it acts");
+    expect((await ask("Which notetakers let me review the note before it's saved to the CRM?")).lead).toContain("a person reviewing meeting notes before they're saved");
   });
 });
 
