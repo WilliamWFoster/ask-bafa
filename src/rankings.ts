@@ -164,7 +164,7 @@ export function rankingReply(question: string, opts: { setup?: Setup; own?: stri
 }
 
 /** "@" is the tool named. "Does Addepar handle alternatives?" and "replace our CRM with Verlo" are not about replacing it. */
-const REPLACES = /\b(?:replacements?|alternatives?|substitutes?) (?:for|to) (?:(?:my|our|the) )?@|@ (?:crm )?(?:replacements?|alternatives?)(?=\s*(?:$|[?.,!]|for\b))|(?<!\b(?:it|this|that|they) )\breplac(?:e|ing) (?:(?:my|our|the) )?@/;
+const REPLACES = /\b(?:replacements?|alternatives?|substitutes?) (?:for|to) (?:(?:my|our|the) )?@|@ (?:crm )?(?:replacements?|alternatives?)(?=\s*(?:$|[?.,!]|for\b))|\b(?:what|which)\b[^.?!]*\breplace (?:(?:my|our|the) )?@ (?:crm )?with\b|\breplacing (?:(?:my|our|the) )?@.*\b(?:(?:alternatives?|replacements?|substitutes?)\b(?! (?:to|for)\b)|what (?:should|would|could) (?:we|i|you) (?:use|pick|choose|buy|recommend|switch)\b)/;
 /** Test round 2, item 3: "the best replacement for MoneyGuide" gets the published ranking for its kind, which compares nothing with it. */
 export function replacementReply(q: string, tool: (typeof toolBySlug)[string], opts: { setup?: Setup; today?: Date }): Reply | undefined {
   if (!REPLACES.test(q) || COST.test(q) || NOT_RANKED.test(q.replace(ASKER_NEGATION, " "))) return undefined;

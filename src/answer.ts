@@ -1038,10 +1038,11 @@ const TIER1 = [
 ];
 
 /** Test round 2, item 2: "does an advisor review the note before it's saved?" is not answered by a draft email or an account form. */
-const NOT_NOTES = /\b(?:emails?|forms?|letters?|posts?(?!-))\b[^;]{0,80}\breview\b(?: before sending)?/gi;
+const NOT_NOTES = /\b(?:emails?|forms?|letters?|posts?(?!-))\b[^;]{0,80}\breview\b(?! prep)(?: before sending)?/gi;
+const NOTES = String.raw`\b(?:notes?|meeting record|outputs)\b`;
 const forNotes = (topic: (typeof TIER1)[number], asked: string): (typeof TIER1)[number] =>
   topic.about.startsWith("a person approving") && /\bnotes?\b(?! (?:tools?|takers?|taking|apps?|software))/.test(asked) && !/\b(?:letters?|emails?|drafts?|posts?|forms?)\b/.test(asked)
-    ? { ...topic, about: "a person reviewing meeting notes before they're saved", sentence: new RegExp(String.raw`(?=.*\b(?:notes?|meeting record|outputs)\b)(?:${topic.sentence.source})`, "i"), notAbout: new RegExp(`${topic.notAbout.source}|${NOT_NOTES.source}`, "gi") }
+    ? { ...topic, about: "a person reviewing meeting notes before they're saved", sentence: new RegExp(`${NOTES}[^;]*(?:${topic.sentence.source})|(?:${topic.sentence.source})[^;]*${NOTES}`, "i"), notAbout: new RegExp(`${topic.notAbout.source}|${NOT_NOTES.source}`, "gi") }
     : topic;
 
 /** Test round 2, item 4: "which tools summarize estate documents?", asked of the document analysis list. */
