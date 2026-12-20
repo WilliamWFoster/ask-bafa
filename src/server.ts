@@ -5,7 +5,7 @@ import { parseSetup } from "./connect";
 import { costUsd, MODEL_PRICE } from "./prices";
 import { scrub } from "./scrub";
 import { SITE, TALK, type Answer, type Setup } from "./shape";
-import { REPORT_REASONS, type LogEntry, type LogEvent, type ReportReason, type Store } from "./store";
+import { REPORT_REASONS, type LogEntry, type ReportReason, type Store } from "./store";
 
 /** Q2: the hard monthly limit on model spend. Never shown to a visitor (L10). */
 export const MONTHLY_CAP_USD = 10;
