@@ -50,18 +50,29 @@ describe("answer: category questions no ranking answers (L7)", () => {
     expect(urls(result.links)).toEqual(["/best-ai-tools-for/tax-planners/", "/talk/"]);
   });
 
-  it("says a price for a whole category is not found, and links the category page", async () => {
+  // Test round 1, fix 1 (William, Dec 19, 2026): this was "not found".
+  it("quotes the starting prices of a whole category, and links the category page", async () => {
     const result = await answer("What does a CRM cost?");
 
-    expect(result.kind).toBe("not found");
-    expect(result.text).not.toContain("$");
-    expect(urls(result.links)).toEqual(["/best/crm/", "/talk/"]);
+    expect(result.kind).toBe("answer");
+    expect(result.lead).not.toContain("ranking");
+    expect(urls(result.links)[0]).toBe("/best/crm/");
   });
 });
 
 // Third review item 3: the best-of order would read as a security list, or as a list to avoid.
 describe("answer: security, approval and 'avoid' questions with no tool named", () => {
-  it.each(["Which notetaker is the most secure?", "Which CRM doesn't train AI on client data?", "Which CRM should I avoid?", "Which notetaker needs my approval before it writes?"])("says '%s' is not found, and names no tool", async (question) => {
+  // Test round 1, fix 1 (William, Dec 19, 2026): these were "not found". The records are quoted A to Z, never in the published order.
+  it.each(["Which notetaker is the most secure?", "Which CRM doesn't train AI on client data?", "Which notetaker needs my approval before it writes?"])("quotes the records for '%s', with no ranking", async (question) => {
+    const result = await answer(question, { generate: neverCalled });
+    const named = result.proof.map((p) => p.tool ?? "");
+
+    expect(result.kind).toBe("answer");
+    expect(result.lead).not.toContain("ranking");
+    expect(named).toEqual([...named].sort((a, b) => a.localeCompare(b, "en")));
+  });
+
+  it.each(["Which CRM should I avoid?"])("says '%s' is not found, and names no tool", async (question) => {
     const result = await answer(question, { generate: neverCalled });
 
     expect(result.kind).toBe("not found");

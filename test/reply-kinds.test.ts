@@ -6,8 +6,8 @@ import { answer, type Generate } from "../src/answer";
 // unless the question names a tool or a category word.
 describe("answer: reply kinds on the code path", () => {
   it("answers a category question with no tool named as not found, with a link to /talk/", async () => {
-    // "CRM" is a category word, and no ranking answers what one costs (L7, piece 4).
-    const result = await answer("What does a CRM cost?");
+    // "CRM" is a category word, and no ranking or record answers this (L7, piece 4; test round 1, fix 1).
+    const result = await answer("Which CRM should I avoid?");
 
     expect(result.kind).toBe("not found");
     expect(result.path).toBe("A");

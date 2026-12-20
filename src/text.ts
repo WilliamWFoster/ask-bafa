@@ -8,7 +8,7 @@ import { SNAPSHOT } from "../snapshot/meta";
  */
 export const CATEGORY_WORDS: Record<string, string[]> = {
   "general-ai-assistants": ["ai assistant", "chatbot"],
-  "meeting-notes": ["meeting notes", "notetaker", "note-taker", "note taker", "notetaking", "note-taking"],
+  "meeting-notes": ["meeting notes", "meeting note", "notetaker", "note-taker", "note taker", "notetaking", "note-taking"],
   crm: ["crm"],
   "financial-planning": ["financial planning", "planning software"],
   "portfolio-analytics": ["portfolio analytics", "proposal", "portfolio software"],

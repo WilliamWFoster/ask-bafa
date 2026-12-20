@@ -5,7 +5,8 @@ import { toolHref } from "../snapshot/data/consolidation";
 import { affiliateDisplayName, KOYFIN_SHORT_DISCLOSURE, liveAffiliateSlugs } from "../snapshot/data/relationships";
 import { costUsd } from "./prices";
 import { ask, CONTEXT_NEXT, pageRecords, SITE, TALK, toolPage, type Answer, type Citation, type FollowUp, type Proof, type Reply, type Setup } from "./shape";
-import { connect, ONLY_LISTED, parseSetup } from "./connect";
+import { kindPrices, kindsAsked, kindSentences } from "./category";
+import { bestLine, connect, ONLY_LISTED, parseSetup } from "./connect";
 import { categoryPage, rankingReply } from "./rankings";
 import { daysOld } from "./freshness";
 import { CATEGORY_WORDS, checkedLabel, escapeRe, sentencesOf } from "./text";
@@ -80,6 +81,7 @@ const costNext = (ts: { name: string }[]) => ts.slice(0, 2).map((t) => ask(`What
 /** Any mention of a stock is declined, except as a tool's feature ("stock screener") or what a tool works on ("screen stocks"). */
 const STOCK_FEATURE = /\bstock (?:screen(?:er|ers|ing)|research|data|charts?|charting|analysis|tracking|coverage|news|photos?|images?|footage|videos?|music|library)\b/g;
 const WORKS_ON_STOCKS = /\b(?:does|do|can|will)\b.*\b(?:screen|track|chart|cover|analy[sz]e|research|compare|show|support|include|handle)s?\b.*\bstocks\b/;
+type Tool = (typeof tools)[number];
 const PRODUCTS = String.raw`(?:direct indexing|(?:index |mutual |hedge |credit |equity )?funds?|etfs?|bonds?|annuit(?:y|ies)|crypto\w*|bitcoin|securities|private (?:credit|equity)|real estate)\b`;
 /** Advice about a client's money, or about the law. Choosing a tool for the firm is neither ("a good investment for a small firm"). */
 const ADVICE = new RegExp(
@@ -223,6 +225,8 @@ function withoutNames(q: string, named: { name: string; slug: string }[]): strin
   for (const t of named) for (const term of [t.name, t.slug, t.slug.replace(/-/g, " ")]) q = q.replace(wholeWord(term.toLowerCase(), "g"), " ");
   return q;
 }
+/** The text with "@" for each of the tools' names. */
+const marked = (text: string, ts: Tool[]) => ts.flatMap((t) => [t.name, t.slug, t.slug.replace(/-/g, " ")]).reduce((s, term) => s.replace(wholeWord(term, "gi"), "@"), text);
 /** The words the asker typed for this tool, in their own casing. */
 function typedName(question: string, t: (typeof tools)[number]) {
   for (const term of [t.name, t.slug, t.slug.replace(/-/g, " ")]) {
@@ -390,6 +394,8 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
     const ranking = rankingReply(beyondOwn.replace(/\bwith (?:it|them|both|that|those)\b/, "with my setup"), { setup, own: inOrder(q, named).map((t) => t.slug), today: opts.today });
     if (ranking) return ranking;
   }
+  const kind = ownFirst ? undefined : kindReply(question, q, named, setup, opts);
+  if (kind) return kind;
   const setupTools = Object.values(setup).flatMap((slug) => tools.filter((t) => t.slug === slug));
   const connection = connectionReply(q, named, setup, opts);
   if (named.length === 0 && connection) return connection;
@@ -525,6 +531,62 @@ function connectionReply(q: string, named: (typeof tools)[number][], setup: Setu
   return connect([...typed, ...own], { today: opts.today });
 }
 
+/** "Into @", "with @ and @", "a real @ integration": where the asker's own tools stand when a kind of tool is asked about. "@" is a listed tool. */
+const OWN_SPOT = /(?<!\b(?:compared?|switch\w*|mov\w*|similar) )\b(?:with|to|into|in|inside|from|alongside|on|for|using) (?:(?:both|either|our|my|the|an?) )?(?:[\w.-]+(?:,? (?:and|or)|,) )*@(?:,? (?:and|or) @|, @)*|@ (?:integration|connection|connector|sync)s?\b/g;
+/** Ways to say a tool puts its work into another, for a question that names both the kind of tool and the other tool. */
+const WRITES_INTO = /\b(?:writ|push|land|sav|flow|log|post|feed|pull|plug|send|go)\w*\b[^.?!;]*? (?:in|into|to|from|inside)\b/;
+const KIND_WORDS = new RegExp(
+  String.raw`(?:\b(?:these|those|an?|any|the|most|all|ai|average|typical|good|meeting|advis[eo]r|client) )*(?<![a-z0-9])(?:${Object.values(CATEGORY_WORDS).flat().join("|")})s?(?![a-z0-9])(?: (?:tools?|software|apps?|platforms?)\b)?(?: for (?:financial )?advis[eo]rs\b)?`,
+  "g",
+);
+/** A breach or a lawsuit is a fact the records don't hold, and certifications would read as an answer to it. */
+const INCIDENT = /\b(?:breach|hack|leak|incident|lawsuit)\w*|\bsued\b|\bfined\b/;
+
+/**
+ * Test round 1, fix 1 (William, Dec 19, 2026): a question about a kind of tool, with no listed tool as its subject, is answered from
+ * the records of every tool of that kind: prices, the connection to the asker's tool, security, approval. Undefined when it asks for none of these.
+ */
+function kindReply(question: string, q: string, named: Tool[], setup: Setup, opts: Opts): Reply | undefined {
+  const asked = withoutNames(q, named);
+  const [kind, other] = kindsAsked(asked);
+  const noKind = CATEGORY_WORDS.compliance.reduce((s, w) => s.replace(w, " "), asked);
+  if (!kind || COMPLIANCE.test(noKind) || ALLOWED.test(noKind) || /\b(?:mov(?:e|ing)|switch(?:ing)?|migrat\w+)\b/.test(asked)) return undefined;
+  const rest = outsideOwnClause(q) ?? q;
+  if (marked(rest, toolsIn(rest)).replace(OWN_SPOT, " ").includes("@")) return undefined;
+
+  const today = opts.today ?? new Date();
+  // The tools the kind should connect to: the ones in the question itself, else the asker's own ("works with it", "my CRM").
+  const inQuestion = inOrder(q, toolsIn(rest));
+  const connects = CONNECTION.test(asked) || (inQuestion.length > 0 && WRITES_INTO.test(rest));
+  const own = OWN_TOOLS.test(asked) || MEANS_NAMED.test(withoutNames(rest, named)) ? (named.length > 0 ? inOrder(q, named) : Object.values(setup).flatMap((slug) => tools.filter((t) => t.slug === slug))) : [];
+  const targets = connects ? (inQuestion.length > 0 ? inQuestion : own) : [];
+  const connections = targets.slice(0, 2).map((target) =>
+    kindSentences(kind, { about: target.name, find: (t) => bestLine(t, target)[0], check: "A quote can be a limit, so read each one and check with the vendor.", ranked: true, except: target, today }),
+  );
+  const topics = INCIDENT.test(asked) ? [] : TIER1.filter((t) => t.question.test(asked));
+  const sentences = topics.map((topic) => {
+    const terms = topic.terms.filter(([, re]) => re.test(asked));
+    const about = terms.length > 0 ? terms.map(([name]) => name).join(" or ") : topic.about;
+    const check = terms.length > 0 && terms.every(([, re]) => re === TRAINS_ON_DATA) ? "Ask the vendor to confirm it in writing." : topic.check;
+    return kindSentences(kind, { about, find: (t) => topicLine(t, topic, terms), check, ranked: false, today });
+  });
+  const price = asked.replace(KIND_WORDS, "it").replace(/\bit(?:,? (?:and|or) it)+\b/g, "it").replace(PLAN_AS_SUBJECT, " plan");
+  const asksPrice = (isPriceQuestion(price, []) || /\baffordable\b/.test(price)) && !/\bstart-?up\b|\bdiscount/.test(price);
+  const connected = connections.flatMap((c) => c.tools);
+  const free = /\bfree\b/.test(price);
+  const prices = asksPrice ? [kindPrices(kind, { free, among: connected.length > 0 ? [...new Set(connected)] : undefined, today })] : [];
+  const parts = [...connections, ...sentences, ...prices].map((p): Reply => ("tools" in p ? (({ tools: _, ...r }) => r)(p as Reply & { tools: Tool[] }) : p));
+  if (parts.length === 0) return undefined;
+  const found = joined(parts);
+  const notes = [
+    ...(targets.length > 2 ? ["I checked the first two tools you named."] : []),
+    // A capitalized name beside the listed tool ("works with Outlook and Redtail").
+    ...(targets.length > 0 && [...marked(question, named).matchAll(/\b(?:with|to|into) ([^.?!;]*)/g)].some(([, to]) => /(?<![\w.])[A-Z][a-z]\w+/.test(to)) ? [ONLY_LISTED] : []),
+    ...(other ? [`This covers BAFA's ${categories.find((c) => c.slug === kind)!.short} list only, so ask about the other kind of tool on its own.`] : []),
+  ].join(" ");
+  return notes ? { ...found, lead: `${notes} ${found.lead}`, text: `${notes} ${found.text}` } : found;
+}
+
 /** The tools of `named` in the order typed, a longer name read once ("Wealthbox AI Notetaker" is not also "Wealthbox"). */
 function inOrder(q: string, named: (typeof tools)[number][]) {
   const at = (t: (typeof tools)[number]) => q.indexOf(typedName(q, t) ?? "");
@@ -532,7 +594,7 @@ function inOrder(q: string, named: (typeof tools)[number][]) {
 }
 
 /** "We use Redtail and Wealthbox", "our CRM is Redtail": a statement of the asker's own tools, up to the next question. */
-const OWN_CLAUSE = /(?<=^|[.?!;,:] |\b(?:and|but|since|because|as|so|currently|today) )(?:(?:we|i)(?:['’](?:re|m|ve))? (?:(?:are|am|have|been|currently|already|now|also) )*(?:use|using|run|running|on)|(?:my|our) (?:firm|team|practice|office) (?:uses?|runs? on|is on)|(?:my|our) (?:[\w-]+ ){1,3}(?:is|are))\b(.*?)(?=[.?!;](?:\s|$)|,? (?:and |but )?(?:considering|evaluating|comparing|looking at|thinking (?:about|of)|testing|trying)\b|,? (?:(?:and|but|so) )?(?:is|are|does|do|what|how|can|will|would|should|any)\b|$)/;
+const OWN_CLAUSE = /(?<=^|[.?!;,:] |\b(?:and|but|since|because|as|so|currently|today) )(?:(?:we|i)(?:['’](?:re|m|ve))? (?:(?:are|am|have|been|currently|already|now|also) )*(?:use|using|run|running|on|an? (?:[\w$-]+ ){0,5}?(?:firm|practice|team|office|shop|ria|advis[eo]r|planner) (?:on|using))|(?:my|our) (?:firm|team|practice|office) (?:uses?|runs? on|is on)|(?:my|our) (?:[\w-]+ ){1,3}(?:is|are))\b(.*?)(?=[.?!;](?:\s|$)|,? (?:and |but )?(?:considering|evaluating|comparing|looking at|thinking (?:about|of)|testing|trying)\b|,? (?:(?:and|but|so) )?(?:is|are|does|do|what|how|can|will|would|should|any)\b|$)/;
 /** "What does it cost to add", "is it safe to put client data in": this "it" is not a tool. */
 const EMPTY_IT = /\bit (?:be )?(?:costs?|takes?|safe|secure|ok|okay|possible|worth|free|hard|easy|expensive|cheap|smart)(?: [\w'’]+){0,3} to ([^.?!;,]*)/g;
 /** The named tools the question is about, in the order typed. */
@@ -582,8 +644,8 @@ const SUBJECTS = new RegExp(String.raw`(?:^|[,.?!] |\b(?:is|are|do|does|can|betw
 const NAME_THAN = new RegExp(String.raw`(?:^|[.?!] )(?:(?:[Ii]s|[Aa]re|[Dd]oes|[Dd]o) (?!${NOT_A_NAME})[^@.?!]*|[^@.?!]*${NAME.source}[^@.?!]*)${THAN} @`);
 /** "Zocks or Fireflies", "cheaper than Fireflies", "is Fireflies cheaper than Zocks": a name beside a listed tool that BAFA has no record of. */
 function listsUnlisted(question: string, q: string, named: (typeof tools)[number][]) {
-  const marked = named.flatMap((t) => [t.name, t.slug, t.slug.replace(/-/g, " ")]).reduce((s, term) => s.replace(wholeWord(term, "gi"), "@"), question);
-  return BESIDE.test(marked) || SUBJECTS.test(marked) || (COMPARES.test(q) && (THAN_NAME.test(marked) || NAME_THAN.test(marked)));
+  const text = marked(question, named);
+  return BESIDE.test(text) || SUBJECTS.test(text) || (COMPARES.test(q) && (THAN_NAME.test(text) || NAME_THAN.test(text)));
 }
 /** Leaves out a tool the asker only says they use, when another is asked about, nothing is compared and no "it" may mean the first. */
 function withoutSetup(q: string, named: (typeof tools)[number][]) {
@@ -835,6 +897,7 @@ const TIER1 = [
     sentence: new RegExp(String.raw`SOC ?2|ISO ?\d{5}|encrypt|PIPEDA|GDPR|data residency|zero[- ]data[- ]retention|${TRAINING_SENTENCE.source}`, "i"),
     first: /$^/,
     notAbout: /$^/,
+    check: "A quote isn't proof of a certification, so ask the vendor for its report.",
     // Review 2 fix 4: what an advisor can ask for by name; the reply says so when no quote has it.
     terms: [
       term("SOC 2", /soc ?2/i),
@@ -848,12 +911,13 @@ const TIER1 = [
   {
     about: "a person approving its work before it acts",
     // Not "approved": that is an L2 compliance word.
-    question: new RegExp(String.raw`\b(?:approve|approvals?|approves|review before|humans?[- ]in[- ]the[- ]loop)\b|${WHO_APPROVES}`),
+    question: new RegExp(String.raw`\b(?:approve|approvals?|approves|review before|review (?:it|them|(?:the|every|each|all|any|its) (?:[\w-]+ ){0,3}?[\w-]+) before|humans?[- ]in[- ]the[- ]loop)\b|${WHO_APPROVES}`),
     // Review 2 fix 3: not a bare "confirmation" (Slant's "client-consent confirmation") or "human reviewer" (Saifr).
     sentence: /approv|\bsigns? off\b|review before|humans?[- ]in[- ]the[- ]loop|\b(?:advis[eo]r|human) (?:confirmation|authorization|review)\b|\ba person (?:decides|mak(?:es|ing))\b/i,
     // Review 2 fix 6: whether a tool can approve its own work decides any approval question.
     first: /auto-?approv/i,
     notAbout: /firm approves|simplify approval|broker-dealer approval|approved knowledge base|approved once|approved version/gi,
+    check: "Ask the vendor how the review step works.",
     terms: [] as Term[],
   },
 ];
@@ -866,6 +930,7 @@ const FIRM_APPROVAL: (typeof TIER1)[number] = {
   sentence: /firm approves|check firm policy|broker-dealer approval|simplify approval/i,
   first: /$^/,
   notAbout: /$^/,
+  check: "",
   terms: [],
 };
 
@@ -894,16 +959,28 @@ function complianceNoTool(start: number): Reply {
   };
 }
 
+/** Item 3: a tool's own sentences and each pricing highlight, never BAFA's considerations or notes. */
+function ownSentences(tool: Tool): Proof[] {
+  const x = extraFor(tool.slug);
+  return [
+    ...[tool.oneLine, tool.details].flatMap(sentencesOf).map((quote) => ({ quote, recordId: `tool:${tool.slug}`, checked: checkedLabel(quote, site.lastVerifiedLabel), url: toolPage(tool).url })),
+    ...(x?.highlights ?? []).map((quote) => ({ quote, recordId: `pricing:${tool.slug}`, checked: checkedLabel(quote, asOfLabel(tool.slug)), url: x!.source })),
+  ];
+}
+const onTopic = (topic: (typeof TIER1)[number], u: Proof) => topic.sentence.test(u.quote.replace(topic.notAbout, ""));
+/** The one sentence that says most about a topic: the one with the most of the terms asked for, or none. */
+function topicLine(tool: Tool, topic: (typeof TIER1)[number], terms: Term[]): Proof | undefined {
+  const units = ownSentences(tool).filter((u) => onTopic(topic, u));
+  const score = (u: Proof) => (terms.length > 0 ? terms.filter(([, , re]) => re.test(u.quote)).length : topic.first.test(u.quote) ? 2 : 1);
+  return units.filter((u) => score(u) > 0).sort((a, b) => score(b) - score(a))[0];
+}
+
 /** Quotes for each topic in order, up to three, for `asked` (the question without tool names); `compliance` adds the L2 template and checklist link. */
 function quoteSearch(tool: (typeof tools)[number], topics: (typeof TIER1)[number][], asked: string, start: number, compliance = false): Reply {
   const x = extraFor(tool.slug);
   const page: Citation = toolPage(tool);
-  // Item 3: the tool's own sentences and each pricing highlight, never BAFA's considerations or notes.
-  const units: Proof[] = [
-    ...[tool.oneLine, tool.details].flatMap(sentencesOf).map((quote) => ({ quote, recordId: `tool:${tool.slug}`, checked: checkedLabel(quote, site.lastVerifiedLabel), url: page.url })),
-    ...(x?.highlights ?? []).map((quote) => ({ quote, recordId: `pricing:${tool.slug}`, checked: checkedLabel(quote, asOfLabel(tool.slug)), url: x!.source })),
-  ];
-  const found = topics.map((t) => units.filter((u) => t.sentence.test(u.quote.replace(t.notAbout, ""))));
+  const units = ownSentences(tool);
+  const found = topics.map((t) => units.filter((u) => onTopic(t, u)));
   // Review 2 fix 6: the sentences that decide the question first, then one per topic asked, then the rest in order.
   const deciding = topics.flatMap((t, i) => [
     ...t.terms.filter(([, re]) => re.test(asked)).flatMap(([, , re]) => found[i].find((u) => re.test(u.quote)) ?? []),

@@ -88,7 +88,7 @@ export function categoryPage(question: string): Citation | undefined {
   const topic = topicOf(question.toLowerCase());
   return topic && "category" in topic ? pageOfCategory(topic.category) : undefined;
 }
-const pageOfCategory = (slug: string): Citation => ({ label: `${categoryBySlug[slug].name} on Best AI for Advisors`, url: `${SITE}/best/${slug}/` });
+export const pageOfCategory = (slug: string): Citation => ({ label: `${categoryBySlug[slug].name} on Best AI for Advisors`, url: `${SITE}/best/${slug}/` });
 
 /** L14: a sentence with a "$" figure its pricing record lacks is left out, and "[...]" shows the gap. */
 const reason = (tool: string, why: string) =>

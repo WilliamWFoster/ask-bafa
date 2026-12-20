@@ -95,12 +95,9 @@ describe("answer: what the question asks to connect to", () => {
 // Fourth review item 2: the tools named are only what it should connect to, so a quote about the two of them answers nothing.
 describe("answer: a connection question whose subject is not a listed tool", () => {
   it.each([
-    "Which notetaker works with Redtail and Income Lab?",
-    "Which planning software works with Redtail and Orion?",
     "Does Calendly work with Redtail and Income Lab?",
     "We use Redtail and Income Lab, does Calendly connect to them?",
     "What does Calendly cost, and does it work with Redtail and Income Lab?",
-    "Is there a CRM that syncs with Income Lab and Redtail?",
   ])("does not connect the two named tools for '%s'", async (question) => {
     const result = await answer(question);
 
@@ -108,6 +105,19 @@ describe("answer: a connection question whose subject is not a listed tool", () 
     expect(result.lead).not.toContain("Income Lab and Redtail");
     expect(result.lead).not.toContain("a connection between");
     expect(result.proof).toEqual([]);
+  });
+
+  // Test round 1, fix 1 (William, Dec 19, 2026): these were "not found". Each named tool is looked up in the records of the kind asked about.
+  it.each([
+    ["Which notetaker works with Redtail and Income Lab?", ["Redtail CRM", "Income Lab"]],
+    ["Which planning software works with Redtail and Orion?", ["Redtail CRM", "Orion"]],
+    ["Is there a CRM that syncs with Income Lab and Redtail?", ["Income Lab", "Redtail CRM"]],
+  ])("looks up each tool, and does not connect the two, for '%s'", async (question, targets) => {
+    const { lead } = await answer(question);
+
+    expect(lead).not.toContain("a connection between");
+    expect(lead).not.toMatch(/(?:Income Lab and Redtail|Redtail CRM and Income Lab|Redtail CRM and Orion)/);
+    for (const t of targets) expect(lead).toContain(`a sentence about ${t} `);
   });
 
   it.each([
