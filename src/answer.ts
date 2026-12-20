@@ -181,6 +181,9 @@ export const FAMILIES: Record<string, string> = {
  */
 export const COMMON_WORDS = new Set(["jump", "vise", "buffer", "fathom", "otter", "warrant", "pave", "conquest", "slant", "vanilla", "nitrogen", "levitate", "luminary", "trust-and-will", "advisor-websites"]);
 
+/** A tool whose records usually name only its vendor: [what they say, the rest of the product name]. */
+const BROAD_NAMES: Record<string, [string, string]> = { "salesforce-financial-services-cloud": ["Salesforce", "Financial Services Cloud"] };
+
 /** Short names people type, each for one tool (William, Dec 19, 2026). Fixed, never fuzzy; a test fails if one could mean two tools. */
 export const SHORT_NAMES: Record<string, string> = {
   salesforce: "salesforce-financial-services-cloud",
@@ -644,9 +647,14 @@ function kindReply(question: string, q: string, named: Tool[], setup: Setup, opt
   const asks = (text: string) => (isPriceQuestion(text, []) || /\baffordable\b/.test(text)) && !OWN_FEE.test(q) && !/\bstart-?up\b|\bdiscount/.test(price);
   const asksFree = /\bfree it\b/.test(price) || (/\bfree\b/.test(price) && asks(price));
   const asksPrice = asks(price.replace(/\b(?:for )?free(?: to use)?(?: (?:plan|trial|version|tier|option)s?)?\b/g, " "));
-  const connections = targets.slice(0, 2).map((target) =>
-    kindSentences(kind, { about: target.name, find: (t) => bestLine(t, target)[0], denies: (p, t) => rulesOut(p.quote, t, target), check: `${READ_EACH} Check with the vendor.`, order: asksPrice ? "price" : "picks", except: target, today }),
-  );
+  const connections = targets.slice(0, 2).map((target) => {
+    const find = (t: Tool) => bestLine(t, target)[0];
+    // Test round 3, item 1 (William, Dec 20, 2026): label by what the quotes say when none names the full product.
+    const broad = BROAD_NAMES[target.slug];
+    const narrow = broad && !tools.some((t) => t !== target && find(t)?.quote.toLowerCase().includes(broad[1].toLowerCase()));
+    const check = narrow ? `${READ_EACH} None of these quotes names ${broad[1]}; ask the vendor.` : `${READ_EACH} Check with the vendor.`;
+    return kindSentences(kind, { about: narrow ? broad[0] : target.name, find, denies: (p, t) => rulesOut(p.quote, t, target), check, order: asksPrice ? "price" : "picks", except: target, today });
+  });
   const topics = [
     ...(INCIDENT.test(asked) ? [] : TIER1.filter((t) => t.question.test(asked)).map((t) => forNotes(t, asked))),
     ...(kind === "document-analysis" && SUMMARIZES.question.test(asked) ? [/\bestate\b/.test(asked) ? ESTATE_SUMMARIES : SUMMARIZES] : []),

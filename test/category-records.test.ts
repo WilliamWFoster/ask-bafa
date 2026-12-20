@@ -111,7 +111,7 @@ describe("security and approval for a kind of tool (1c)", () => {
   it("answers both halves of a two-part question", async () => {
     const a = await ask("We're a 35 person RIA on Salesforce Financial Services Cloud. Which meeting note tools write straight into Salesforce, and does an advisor have to review the note before it's saved to the client record?");
 
-    expect(a.lead).toContain("I found a sentence about Salesforce Financial Services Cloud for 8 of the 14");
+    expect(a.lead).toContain("I found a sentence about Salesforce for 8 of the 14");
     expect(a.lead).toContain("I found a sentence about a person reviewing meeting notes before they're saved for 2 of the 14");
     expect(a.text).not.toContain("$325");
   });
