@@ -634,7 +634,7 @@ function kindReply(question: string, q: string, named: Tool[], setup: Setup, opt
   const targets = connects ? (inQuestion.length > 0 ? inQuestion : own) : [];
   const price = asked.replace(KIND_WORDS, "it").replace(/\bit(?:,? (?:and|or) it)+\b/g, "it").replace(PLAN_AS_SUBJECT, " plan");
   const asks = (text: string) => (isPriceQuestion(text, []) || /\baffordable\b/.test(text)) && !OWN_FEE.test(q) && !/\bstart-?up\b|\bdiscount/.test(price);
-  const asksFree = /\bfree\b/.test(price) && asks(price);
+  const asksFree = /\bfree it\b/.test(price) || (/\bfree\b/.test(price) && asks(price));
   const asksPrice = asks(price.replace(/\b(?:for )?free(?: to use)?(?: (?:plan|trial|version|tier|option)s?)?\b/g, " "));
   const connections = targets.slice(0, 2).map((target) =>
     kindSentences(kind, { about: target.name, find: (t) => bestLine(t, target)[0], denies: (p, t) => rulesOut(p.quote, t, target), check: `${READ_EACH} Check with the vendor.`, order: asksPrice ? "price" : "picks", except: target, today }),
@@ -649,17 +649,19 @@ function kindReply(question: string, q: string, named: Tool[], setup: Setup, opt
   });
   // A tool whose own quote rules a connection out is not priced.
   const ruledOut = connections.flatMap((c) => c.denied);
-  const connected = [...new Set(connections.flatMap((c) => c.tools))].filter((t) => !ruledOut.includes(t));
+  const either = /\bor\b/.test(rest);
+  const connected = [...new Set(connections.flatMap((c) => c.tools))].filter((t) => !ruledOut.includes(t) && (either || connections.every((c) => c.tools.includes(t))));
   const among = connected.length > 0 ? connected : undefined;
   const free = asksFree ? kindPrices(kind, { free: true, among, today }) : undefined;
   // "Which have a free trial, and what do they cost?": the ones with a free offer.
-  const theirs = free && free.tools.length > 0 && /\bfree\b.*\b(?:they|them|those|these)\b/.test(asked) ? free.tools : among;
+  const theirs = free && free.tools.length > 0 && /\bfree\b.*\b(?:they|them|those|these)\b|\bwith (?:an? )?free\b/.test(asked) ? free.tools : among;
   const nothingToPrice = targets.length > 0 && !among;
   const prices = nothingToPrice ? [] : [...(free ? [free] : []), ...(asksPrice ? [kindPrices(kind, { free: false, among: theirs, today })] : [])];
   const parts = [...connections, ...sentences, ...prices].map(({ tools: _, denied: __, ...r }: Reply & { tools: Tool[]; denied?: Tool[] }): Reply => r);
   if (parts.length === 0) return undefined;
   const found = joined(parts);
   const notes = [
+    ...(nothingToPrice && (asksFree || asksPrice) ? ["I left out prices, because I found no match to price."] : []),
     ...(targets.length > 2 ? ["I checked the first two tools you named."] : []),
     // A capitalized name beside the listed tool ("works with Outlook and Redtail").
     ...(targets.length > 0 && [...marked(question, named).matchAll(/\b(?:with|to|into) ([^.?!;]*)/g)].some(([, to]) => /(?<![\w.])[A-Z][a-z]\w+/.test(to)) ? [ONLY_LISTED] : []),

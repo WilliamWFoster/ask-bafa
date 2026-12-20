@@ -114,6 +114,28 @@ describe("7: a free trial and a price are two questions", () => {
   });
 });
 
+describe("sweep: prices cover the tools the question is about", () => {
+  it("a free tool that connects is asked two things", async () => {
+    const a = await ask("Is there a free notetaker that works with Redtail?");
+    expect(a.lead).toContain("a free plan or trial for 5 of those 5 tools");
+  });
+
+  it("the cheapest with a free trial has a free trial", async () => {
+    expect(slugs(prices(await ask("Cheapest CRM with a free trial?")))).toEqual(["redtail", "wealthbox", "marloo", "bloks"]);
+  });
+
+  it("'and' needs both connections, 'or' needs one", async () => {
+    expect(slugs(prices(await ask("Cheapest notetaker that works with Redtail and Salesforce?")))).not.toContain("otter");
+    expect(slugs(prices(await ask("Cheapest notetaker that works with Redtail or Salesforce?")))).toContain("otter");
+  });
+
+  it("says when there is no match to price", async () => {
+    const a = await ask("Which compliance software is cheapest and works with Wealthbox?");
+    expect(a.lead).toContain("I left out prices, because I found no match to price.");
+    expect(prices(a)).toEqual([]);
+  });
+});
+
 describe("8: no 'didn't answer' line when the text covers it", () => {
   it.each(["What does ChatGPT cost, and is there a minimum number of seats?", "ChatGPT pricing? Any seat minimum?", "How much is ChatGPT and what is the minimum number of users?"])("%s", async (question) => {
     const a = await ask(question);
