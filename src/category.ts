@@ -100,8 +100,8 @@ export function kindPrices(slug: string, opts: { free: boolean; among?: Tool[]; 
           shown.length === 1
             ? `Here it is: ${shown[0].tool.name}.`
             : `${shown.length < priced.length ? `Here are ${shown.length}` : "Here they are"}, ${opts.free ? "A to Z" : "in order of the starting monthly price in each quote"}: ${names(shown.map((s) => s.tool))}.`,
-          ...(unplaced.length > 0 && shown.length > 1 ? [`That order doesn't cover ${names(unplaced)}, which ${unplaced.length > 1 ? "go" : "goes"} last: BAFA's ${unplaced.length > 1 ? "records show" : "record shows"} no starting price per month in US dollars.`] : []),
-          ...(opts.free ? ["A free offer can have limits, so read each one."] : ["Plans and billing units differ, so this order doesn't say which one would cost you least."]),
+          ...(unplaced.length > 0 && shown.length > 1 ? [`That order doesn't cover ${names(unplaced)}, which ${unplaced.length > 1 ? "go" : "goes"} last: BAFA's ${unplaced.length > 1 ? "records don't give their starting prices" : "record doesn't give its starting price"} per month in US dollars.`] : []),
+          ...(opts.free ? ["A free offer can have limits, so read each one."] : ["A starting plan may not include what you need, and billing units differ, so this order doesn't say which one would cost you least."]),
           ...(terms.length > 0 ? [`BAFA's notes on ${names(terms)} say the price comes with annual terms, so check ${terms.length > 1 ? "their BAFA pages" : "its BAFA page"}.`] : []),
         ].join(" ");
   const reply = replyFrom(slug, lead, shown, opts.today, start);

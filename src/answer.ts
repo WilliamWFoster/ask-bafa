@@ -199,8 +199,9 @@ const SHORT_FORMS: Record<string, RegExp> = {
 };
 /** "Wealthbox's AI Notetaker" is the tool "Wealthbox AI Notetaker". */
 const POSSESSIVE_NAMES = new RegExp(String.raw`(?<![a-z0-9])(?:${tools.flatMap((t) => [t.name, t.slug.replace(/-/g, " ")]).filter((n) => n.includes(" ")).map((n) => n.split(" ").map(escapeRe).join("(?:['’]s)? ")).join("|")})(?![a-z0-9])`, "gi");
-/** "The AI notetaker in Wealthbox", "Wealthbox's own notetaker": that product, not any notetaker that works with Wealthbox. */
-const WEALTHBOX_NOTETAKER = /\b(?:(?:the|an?|their) )?(?:built-in )?(?:ai |meeting )?note[- ]?taker (?:(?:built |that comes |that['’]s |included |add-on )?(?:in|into|inside|within|from|by)|that comes with|included with) wealthbox(?! (?:and|or)\b)\b|\bwealthbox['’]s (?:own |new |built-in )?(?:ai |meeting )?note[- ]?taker\b/gi;
+/** "The AI notetaker in Wealthbox", "Wealthbox's own notetaker": that product, not "my notetaker in Wealthbox" or "the Jump notetaker in Wealthbox". */
+const OTHERS_NOTETAKER = new RegExp(String.raw`(?<![a-z0-9])(?:my|our|your|${tools.filter((t) => t.slug !== "wealthbox").flatMap((t) => [t.name, t.slug.replace(/-/g, " "), t.slug.split("-")[0]]).map(escapeRe).join("|")})(?:['’]s)? (?:ai |meeting )?$`, "i");
+const WEALTHBOX_NOTETAKER = /\b(?:(?:the|an?|their) )?(?:built-in )?(?:ai |meeting )?note[- ]?taker (?:built into|(?:built |that comes |that['’]s |included |add-on )?(?:in|inside|within|from|by)|that comes with|included with) wealthbox(?! (?:and|or)\b)\b|\bwealthbox['’]s (?:own |new |built-in )?(?:ai |meeting )?note[- ]?taker\b/gi;
 /** The question with short names written out, and what the asker typed for each tool. */
 function withFullNames(typed: string): { question: string; said: Map<string, string> } {
   const said = new Map<string, string>();
@@ -209,7 +210,8 @@ function withFullNames(typed: string): { question: string; said: Map<string, str
     said.set("trust-and-will", form);
     return "Trust & Will";
   });
-  question = question.replace(WEALTHBOX_NOTETAKER, (form) => {
+  question = question.replace(WEALTHBOX_NOTETAKER, (form, at: number, all: string) => {
+    if (OTHERS_NOTETAKER.test(all.slice(0, at))) return form;
     said.set("wealthbox-ai-notetaker", form);
     return "Wealthbox AI Notetaker";
   });
@@ -587,7 +589,7 @@ const OWN_SPOT = /(?<!\b(?:compared?|switch\w*|mov\w*|similar) )\b(?:with|to|int
 /** Ways to say a tool puts its work into another, for a question that names both the kind of tool and the other tool. */
 const WRITES_INTO = /\b(?:writ|push|land|sav|flow|log|post|feed|pull|plug|send|go)\w*\b[^.?!;]*? (?:in|into|to|from|inside)\b/;
 /** "How should I price financial planning for clients?", "how much do advisors charge": the advisor's own fee, not a tool's price. */
-const OWN_FEE = /\b(?:i|we|advis[eo]rs?|firms?|planners?|to) (?:\w+ )?(?:price|charge|bill)\b|\bfinancial planning\b(?! (?:tools?|software|apps?|platforms?))[^.?!]*\b(?:for|to|my|our|the) (?:(?:my|our|the|new) )?clients?\b/;
+const OWN_FEE = /(?<!\bfor (?:financial )?)\b(?:i|we|advis[eo]rs?|firms?|planners?|to) (?:\w+ )?(?:price|charge|bill)\b|\bfinancial planning\b(?! (?:tools?|software|apps?|platforms?))[^.?!]*\b(?:for|to|my|our|the) (?:(?:my|our|the|new) )?clients?\b/;
 /** Every quote of several tools can be a limit ("we have not read the report"). */
 const READ_EACH = "A quote can be a limit, so read each one.";
 const KIND_WORDS = new RegExp(
@@ -649,8 +651,8 @@ function kindReply(question: string, q: string, named: Tool[], setup: Setup, opt
   });
   // A tool whose own quote rules a connection out is not priced.
   const ruledOut = connections.flatMap((c) => c.denied);
-  const either = /\bor\b/.test(rest);
-  const connected = [...new Set(connections.flatMap((c) => c.tools))].filter((t) => !ruledOut.includes(t) && (either || connections.every((c) => c.tools.includes(t))));
+  const either = !/\bboth\b/.test(rest) && /\bor (?:with |to |into )?@/.test(marked(rest, toolsIn(rest)));
+  const connected = [...new Set(connections.flatMap((c) => c.tools))].filter((t) => either || (!ruledOut.includes(t) && connections.every((c) => c.tools.includes(t))));
   const among = connected.length > 0 ? connected : undefined;
   const free = asksFree ? kindPrices(kind, { free: true, among, today }) : undefined;
   // "Which have a free trial, and what do they cost?": the ones with a free offer.
@@ -1029,7 +1031,7 @@ const TIER1 = [
 /** Test round 1, fix 4: what a notetaker records. Beside TIER1, not in it, so compliance replies don't change. Never "the client record". */
 const RECORDING: (typeof TIER1)[number] = {
   about: "recording meetings",
-  question: /\brecordings?\b(?! (?:keeping|studio))|\brecord(?:s|ed)? (?:(?:my|our|the|an?|any|all|every|each|client|video|phone|zoom|teams|in-person) )*(?:meetings?|calls?|conversations?|audio|clients?(?=\s*(?:$|[?.,;!])| (?:and|or|if|when|while|during|without|with|in|on|automatically|before|first)\b))\b/,
+  question: /\brecordings?\b(?! (?:keeping|studio))|\brecord(?:s|ed)? (?:(?:my|our|the|an?|any|all|every|each|clients?['’]?s?|video|phone|zoom|teams|in-person) )*(?:meetings?|calls?|conversations?|audio|clients?(?=\s*(?:$|[?.,;!])| (?:and|or|if|when|while|during|without|with|in|on|automatically|before|first)\b))\b/,
   sentence: /\brecordings?\b|\brecords?(?:, transcribes?| (?:phone|face|in[- ]person|botlessly))|\bretention is\b/i,
   first: /without (?:creating or storing )?recording|recording-free/i,
   notAbout: /$^/,

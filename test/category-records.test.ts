@@ -22,7 +22,7 @@ describe("prices of a kind of tool (1a)", () => {
 
     expect(a).toMatchObject({ kind: "answer", path: "A", costUsd: 0 });
     expect(a.lead).toContain("BAFA's records have a published starting price for 9 of the 12 tools on BAFA's meeting notes list.");
-    expect(a.lead).toContain("Plans and billing units differ");
+    expect(a.lead).toContain("billing units differ");
     expect(a.lead).not.toMatch(/cheapest|cheaper/i);
     expect(of(a)).toEqual(["otter", "fathom", "finmate", "wealthbox-ai-notetaker", "mili"]);
     expect(a.links[0].url).toBe("https://bestaiforadvisors.com/best/meeting-notes/");
