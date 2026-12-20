@@ -10,18 +10,18 @@ const priced = async (question: string) => [...new Set((await answer(question, {
 
 describe("answer: the setup tool does not stand in for one BAFA doesn't list", () => {
   it.each([
-    "We use Redtail. What's Fireflies' pricing?",
-    "We use Mili. Is Fireflies SOC 2 certified?",
-    "We use Mili. Is Fireflies SOC 2 certified, and does it train on client data?",
+    "We use Redtail. What's Avoma' pricing?",
+    "We use Mili. Is Avoma SOC 2 certified?",
+    "We use Mili. Is Avoma SOC 2 certified, and does it train on client data?",
     "We use Wealthbox. What's Luna's pricing?",
-    "Our CRM is Redtail. How much is fireflies for a small team, any free trial?",
-    "We use Redtail. Is Fireflies cheaper?",
-    "We use Mili. Does Fireflies need my approval before it sends?",
-    "What's Fireflies' pricing? We use Redtail.",
-    "We use Redtail. What does it cost to add Fireflies, is there a free plan?",
-    "We use Mili. Is Fireflies SEC compliant?",
-    "We use Zocks and Jump. Which is cheaper, Fireflies or Calendly?",
-    "we use redtail. does fireflies connect to calendly and what does it cost?",
+    "Our CRM is Redtail. How much is avoma for a small team, any free trial?",
+    "We use Redtail. Is Avoma cheaper?",
+    "We use Mili. Does Avoma need my approval before it sends?",
+    "What's Avoma' pricing? We use Redtail.",
+    "We use Redtail. What does it cost to add Avoma, is there a free plan?",
+    "We use Mili. Is Avoma SEC compliant?",
+    "We use Zocks and Jump. Which is cheaper, Avoma or Calendly?",
+    "we use redtail. does avoma connect to calendly and what does it cost?",
   ])("says '%s' is not found", async (question) => {
     const result = await answer(question, { generate: neverCalled });
 
@@ -49,18 +49,18 @@ describe("answer: the setup tool does not stand in for one BAFA doesn't list", (
 
 describe("answer: says so when a tool compared or listed is not one BAFA lists", () => {
   it.each([
-    "Is Zocks cheaper than Fireflies?",
-    "is zocks cheaper than fireflies?",
-    "Is Fireflies cheaper than Zocks?",
-    "How does Fireflies pricing compare to Zocks?",
-    "Which is cheaper, Zocks or Fireflies?",
-    "Zocks vs Fireflies pricing",
-    "is zocks or fireflies cheaper?",
-    "Are Zocks and Fireflies SOC 2 certified?",
-    "do zocks and fireflies train on client data?",
-    "which is cheaper, fireflies or zocks?",
+    "Is Zocks cheaper than Avoma?",
+    "is zocks cheaper than avoma?",
+    "Is Avoma cheaper than Zocks?",
+    "How does Avoma pricing compare to Zocks?",
+    "Which is cheaper, Zocks or Avoma?",
+    "Zocks vs Avoma pricing",
+    "is zocks or avoma cheaper?",
+    "Are Zocks and Avoma SOC 2 certified?",
+    "do zocks and avoma train on client data?",
+    "which is cheaper, avoma or zocks?",
     "Does Zocks connect to Calendly and what does it cost?",
-    "Does Fireflies connect to Zocks and what does it cost?",
+    "Does Avoma connect to Zocks and what does it cost?",
   ])("%s", async (question) => {
     const { lead } = await answer(question);
 

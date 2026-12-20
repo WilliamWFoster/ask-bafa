@@ -8,7 +8,7 @@ describe("a question with no name after 'We use X'", () => {
     expect(a.recordIds).toContain("pricing:zocks");
     expect(a.lead).not.toContain("I can only check tools");
   });
-  it.each(["We use Zocks. Is there a free trial of Fireflies?", "We use Zocks. is there a free plan for fireflies?", "We use Zocks. Any Fireflies discount?"])("%s", async (question) => {
+  it.each(["We use Zocks. Is there a free trial of Avoma?", "We use Zocks. is there a free plan for avoma?", "We use Zocks. Any Avoma discount?"])("%s", async (question) => {
     expect((await answer(question, {})).recordIds).not.toContain("pricing:zocks");
   });
 });
