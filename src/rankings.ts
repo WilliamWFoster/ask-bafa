@@ -65,7 +65,7 @@ const asksForPicks = (q: string) => {
 const COST = /\bcosts?\b|\bhow much\b|\bpric(?:e|es|ed|ing)\b|\bcheap|\bexpensive\b|\baffordabl|\bfree trials?\b|\$\d/;
 const BEST = /\b(?:best|top|recommend\w*)\b(?! (?:prices?|deals?|value)\b)/;
 /** "Best SOC 2 certified CRM": the published order says nothing about these, so it would read as a claim about the picks (L2, L18). */
-const NOT_RANKED = /\b(?:compliant|compl(?:y|ies)|appro\w+|allowed|certified|soc ?2|iso ?27001|gdpr|hipaa|(?<!social )secur\w+|safe\w*|encrypt\w*|privacy|private|protect\w*|trustworthy|train(?:s|ed|ing)? (?:\w+ ){0,3}(?:on|ai|data|models?)|avoid\w*|against|not|no|never|without)\b|n['’]t\b/;
+const NOT_RANKED = /\b(?:compliant|compl(?:y|ies)|appro\w+|allowed|certified|soc ?2|iso ?27001|gdpr|hipaa|(?<!social )secur\w+|safe\w*|encrypt\w*|privacy|private|protect\w*|breach\w*|leak\w*|hack\w*|confidential\w*|trustworthy|train(?:s|ed|ing)? (?:\w+ ){0,3}(?:on|ai|data|models?)|avoid\w*|against|not|no|never|without)\b|n['’]t\b/;
 /** "We don't have a CRM" is about the asker, not the tool. */
 const ASKER_NEGATION = /\b(?:i|we) (?:(?:do|have|are|can|am|did) ?not?|(?:do|have|are|ca|did)n['’]t)\b/g;
 

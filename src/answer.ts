@@ -85,10 +85,10 @@ const PRODUCTS = String.raw`(?:direct indexing|(?:index |mutual |hedge |credit |
 const ADVICE = new RegExp(
   [
     String.raw`\b(?:is|are|would|be)(?:n['’]t)?(?: it| this| that)? (?:il)?legal(?:ly)? (?:to|for|in)\b|\b(?:can|may|could) (?:i|we|you) legally\b`,
-    String.raw`\b(?:good|bad|smart|safe|solid) investments?\b(?! for (?:[\w-]+ ){0,4}?(?:firms?|practices?|rias?|teams?|offices?|advis[eo]rs?|us|me)\b)`,
+    String.raw`\b(?:good|bad|smart|safe|solid) investments?\b(?! (?:research|management|analysis|analytics|planning|proposal|platform|software|tools?)\b)(?! for (?:[\w-]+ ){0,4}?(?:firms?|practices?|rias?|teams?|offices?|advis[eo]rs?|us|me)\b)`,
     String.raw`\bshould (?:my|our|an?|the) (?:[\w-]+ ){0,4}?clients? (?:(?:convert|sell|buy|invest|roll|hold|claim|retire|own|contribute|delay)\b|do [^.?!]*\b(?:roth|rollover|conversion)\b)`,
-    String.raw`\bshould\b[^.?!]*\b(?:clients?|accounts?|assets|money|portfolios?|savings)\b[^.?!]*\b(?:into|in)\b[^.?!]*\b${PRODUCTS}`,
-    String.raw`\b(?:which|what)(?: [\w-]+){0,3} ${PRODUCTS}[^.?!]*\b(?:best|good|should|recommend|buy|right now)\b`,
+    String.raw`\bshould\b(?![^.?!]{0,30}? (?:use|pick|choose|try|get|consider) (?:for|with|if|when)\b)[^.?!]*\b(?:clients?|accounts?|assets|money|portfolios?|savings)\b[^.?!]*\b(?:into|in)\b[^.?!]*\b${PRODUCTS}`,
+    String.raw`\b(?:which|what)(?: (?!(?:tools?|software|platforms?|apps?|vendors?|notetakers?|crms?)\b)[\w-]+){0,3} ${PRODUCTS}(?! (?:[\w-]+ )?(?:tools?|software|platforms?|apps?)\b)[^.?!]*\b(?:best|good|should|recommend|buy|right now)\b`,
   ].join("|"),
 );
 const asksForAdvice = (q: string) => {
@@ -383,7 +383,10 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
   }
   // "We use Wealthbox. Which notetaker fits best?" (William, Dec 19, 2026): the ranking, which says it isn't specific to Wealthbox.
   const beyondOwn = outsideOwnClause(q);
-  if (beyondOwn && named.length > 0 && !toolsIn(beyondOwn).some((t) => named.includes(t)) && !COMPLIANCE.test(beyondOwn) && !ALLOWED.test(beyondOwn)) {
+  // "What does it cost, and which notetaker is best?": an "it" before the kind of tool is the asker's own tool.
+  const back = beyondOwn?.search(/\b(?:it|its|they|them|their|these|those|this)\b/) ?? -1;
+  const ownFirst = back >= 0 && !ANY_KIND.test(beyondOwn!.slice(0, back));
+  if (beyondOwn && !ownFirst && named.length > 0 && !toolsIn(beyondOwn).some((t) => named.includes(t)) && !COMPLIANCE.test(beyondOwn) && !ALLOWED.test(beyondOwn)) {
     const ranking = rankingReply(beyondOwn.replace(/\bwith (?:it|them|both|that|those)\b/, "with my setup"), { setup, own: inOrder(q, named).map((t) => t.slug), today: opts.today });
     if (ranking) return ranking;
   }
@@ -529,11 +532,13 @@ function inOrder(q: string, named: (typeof tools)[number][]) {
 }
 
 /** "We use Redtail and Wealthbox", "our CRM is Redtail": a statement of the asker's own tools, up to the next question. */
-const OWN_CLAUSE = /(?<=^|[.?!;,:] |\b(?:and|but|since|because|as|so|currently|today) )(?:(?:we|i)(?:['’](?:re|m|ve))? (?:(?:are|am|have|been|currently|already|now|also) )*(?:use|using|run|running|on)|(?:my|our) (?:firm|team|practice|office) (?:uses?|runs? on|is on)|(?:my|our) (?:[\w-]+ ){1,3}(?:is|are))\b(.*?)(?=[.?!;](?:\s|$)|,? (?:(?:and|but|so) )?(?:is|are|does|do|what|how|can|will|would|should|any)\b|$)/;
+const OWN_CLAUSE = /(?<=^|[.?!;,:] |\b(?:and|but|since|because|as|so|currently|today) )(?:(?:we|i)(?:['’](?:re|m|ve))? (?:(?:are|am|have|been|currently|already|now|also) )*(?:use|using|run|running|on)|(?:my|our) (?:firm|team|practice|office) (?:uses?|runs? on|is on)|(?:my|our) (?:[\w-]+ ){1,3}(?:is|are))\b(.*?)(?=[.?!;](?:\s|$)|,? (?:and |but )?(?:considering|evaluating|comparing|looking at|thinking (?:about|of)|testing|trying)\b|,? (?:(?:and|but|so) )?(?:is|are|does|do|what|how|can|will|would|should|any)\b|$)/;
 /** "What does it cost to add", "is it safe to put client data in": this "it" is not a tool. */
 const EMPTY_IT = /\bit (?:be )?(?:costs?|takes?|safe|secure|ok|okay|possible|worth|free|hard|easy|expensive|cheap|smart)(?: [\w'’]+){0,3} to ([^.?!;,]*)/g;
 /** The named tools the question is about, in the order typed. */
 const askedAbout = (q: string, named: (typeof tools)[number][]) => inOrder(q, withoutSetup(q, named));
+/** Any word for a kind of tool. */
+const ANY_KIND = new RegExp(String.raw`\b(?:${Object.values(CATEGORY_WORDS).flat().join("|")})`);
 /** A capital letter inside a sentence: a name. */
 const NAME = /(?<=[\w,'’] )[A-Z][\w.-]*[a-z]/;
 /** The question without "We use Redtail". Null when it has no such clause. */

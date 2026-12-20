@@ -26,11 +26,13 @@ const MONTH = String.raw`(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may
 const GAP = String.raw`[-./,\s]{1,3}`;
 const DAY = String.raw`\d{1,2}(?:st|nd|rd|th)?\b`;
 const DATE = String.raw`(?:\d{1,4}${GAP}\d{1,2}${GAP}\d{1,4}|\b${MONTH}${GAP}(?:the )?${DAY}(?:${GAP}\d{4})?|\b${DAY}(?:${GAP}| of )${MONTH}(?:${GAP}\d{4})?)`;
-const BIRTH = String.raw`\b(?:born|d\.?o\.?b|birth ?dates?|date of birth|birthday)\b`;
-/** A 2020s date is a price check or a meeting, not a client's birth. */
-const THIS_DECADE = String.raw`(?!\S*202\d\b|[a-z]+\.? \d{1,2},? 202\d\b)`;
+const BIRTH = String.raw`\b(?:born|d\.?o\.?b|birth ?dates?|dates? of birth|birthdays?)\b`;
+/** "its price checked on 12/17/2026": a 2020s date after a word about checking is not a birth, but a child's can be 2022. */
+const CHECK_DATE = String.raw`(?!(?<=\b(?:checked|updated|pric(?:e|es|ing))\b[^\d?!]{0,20})(?:\S*202\d\b|[a-z]+\.? \d{1,2},? 202\d\b))`;
+/** Up to 60 characters between the word and the date. Dates already removed and "client 2" may stand there. */
+const TO_DATE = String.raw`(?:\[removed\]|\d{1,2}(?= [a-z])|(?!\[removed\])[^\d?!]){0,60}?`;
 /** A date counts only beside a word about birth, so "checked 12/17/2026" stays. */
-const BIRTH_DATES = [new RegExp(String.raw`(${BIRTH}[^\d?!]{0,60}?)${THIS_DECADE}${DATE}`, "gi"), new RegExp(String.raw`()${DATE}(?=[\s(,-]{1,3}(?:(?:is|was) )?(?:(?:her|his|their|the|my|our|a) )?(?:[\w-]+['’]s? )?${BIRTH})`, "gi")];
+const BIRTH_DATES = [new RegExp(String.raw`(${BIRTH}${TO_DATE})${CHECK_DATE}${DATE}`, "gi"), new RegExp(String.raw`()${DATE}(?=[\s(,-]{1,3}(?:(?:is|was) )?(?:(?:her|his|their|the|my|our|a) )?(?:[\w-]+['’]s? )?${BIRTH})`, "gi")];
 /** A short number counts only right after words that say what it is ("account number 4821", "last four: 6789"). */
 const NAMED_NUMBER =
   /\b((?:accounts?|acct|loan|ira|routing|policy|member|client|customer|ssn|social security|card)\b\.?(?:\s*(?:numbers?|num|no\.?|id|#|ending(?: in)?|ends(?: in)?|is|:))+\s*\(?|(?:ssn|social security)\b[\s.:#-]*|card\s*\.{2,}\s*|last (?:four|4)\b(?! (?!digits|numbers|was|ends|reads|shows)[a-z]{2,}s\b)[^\d?]{0,30})#?(?!\$)[a-z]{0,4}\d[\d-]{2,}(?![\d,]*\s*(?:households|clients|advisors|users|seats))/gi;
@@ -84,7 +86,8 @@ export function scrub(question: string): { text: string; sure: boolean } {
   // The trademark signs go first: NFKC would turn them into letters and "Zocks" into "ZocksTM".
   let text = question.replace(/[\u2122\u2120]/g, "").normalize("NFKC").replace(/\p{Cf}/gu, "").replace(/[\p{Pd}\u2212]/gu, "-");
   for (const detail of DETAILS) text = text.replace(detail, REMOVED);
-  for (const date of BIRTH_DATES) text = text.replace(date, `$1${REMOVED}`);
+  // Each pass takes one date per birth word, so "born 04/12/1961 and 06/03/1963" needs two.
+  for (const date of BIRTH_DATES) for (let before = ""; before !== text; ) text = (before = text).replace(date, `$1${REMOVED}`);
   text = text
     .replace(NAMED_NUMBER, `$1${REMOVED}`)
     .replace(LONG_TOKEN, (token, at: number, all: string) =>
