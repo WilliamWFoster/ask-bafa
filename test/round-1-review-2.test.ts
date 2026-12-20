@@ -21,7 +21,7 @@ describe("1: only Wealthbox's own notetaker is read as Wealthbox AI Notetaker", 
 
 describe("2 and 3: 'or' takes a tool that fits either, 'both' takes only tools that fit both", () => {
   it("a denial for one tool doesn't drop a match for the other", async () => {
-    expect(priced(await ask("What's the cheapest notetaker that works with Redtail or Wealthbox?")).slice(0, 2)).toEqual(["finmate", "wealthbox-ai-notetaker"]);
+    expect(priced(await ask("What's the cheapest notetaker that works with Redtail or Wealthbox?")).slice(0, 3)).toEqual(["fireflies", "finmate", "wealthbox-ai-notetaker"]);
     expect(priced(await ask("Cheapest notetaker that works with Redtail?"))).not.toContain("wealthbox-ai-notetaker");
   });
 

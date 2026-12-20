@@ -181,12 +181,12 @@ describe("answer: questions now sent to the record (fix 7)", () => {
 
 describe("answer: two topics about one tool (fix 8)", () => {
   it("answers the price and says the security search found nothing", async () => {
-    const result = await answer("What does Zocks cost and is it SOC 2?");
+    const result = await answer("What does GRworks cost and is it SOC 2?");
 
     expect(result.kind).toBe("answer");
-    expect(result.text).toContain("Essentials: $67/user/month");
-    expect(result.text).toContain("I didn't find a sentence about security certifications or data handling in BAFA's record of Zocks.");
-    expect(result.proof).toContainEqual(expect.objectContaining({ recordId: "pricing:zocks", quote: expect.stringContaining("$67/user/month") }));
+    expect(result.text).toContain("Essentials: Starts at $69/month");
+    expect(result.text).toContain("I didn't find a sentence about security certifications or data handling in BAFA's record of GRworks.");
+    expect(result.proof).toContainEqual(expect.objectContaining({ recordId: "pricing:greminders", quote: expect.stringContaining("$69/month") }));
     expect(result.costUsd).toBe(0);
     expect(new Set(result.citations.map((c) => c.url)).size).toBe(result.citations.length);
   });

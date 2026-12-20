@@ -170,9 +170,9 @@ describe("connect: BAFA's ranking pages", () => {
     const r = talk(["jump", "wealthbox"]);
 
     expect(r.kind).toBe("answer");
-    expect(r.proof).toContainEqual({ quote: BOTH_CONNECT, recordId: "roundup:meeting-notetakers", checked: "December 9, 2026", url: "https://bestaiforadvisors.com/best/meeting-notes/" });
+    expect(r.proof).toContainEqual({ quote: BOTH_CONNECT, recordId: "roundup:meeting-notetakers", checked: "December 20, 2026", url: "https://bestaiforadvisors.com/best/meeting-notes/" });
     expect(r.proof.map((p) => p.quote)).toContain(WRITES);
-    expect(r.text).toContain(`From BAFA's page "Best AI meeting notetakers for financial advisors": "${BOTH_CONNECT}" (updated December 9, 2026)`);
+    expect(r.text).toContain(`From BAFA's page "Best AI meeting notetakers for financial advisors": "${BOTH_CONNECT}" (updated December 20, 2026)`);
     expect(r.citations).toContainEqual({ label: "Best AI meeting notetakers for financial advisors", url: "https://bestaiforadvisors.com/best/meeting-notes/" });
     expect(r.recordIds).toContain("roundup:meeting-notetakers");
     expect(r.lead).not.toContain("I didn't find a sentence");

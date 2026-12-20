@@ -100,9 +100,10 @@ describe("facts the records hold (fix 4)", () => {
   });
 
   it("still says what it didn't find", async () => {
-    const { lead } = await ask("Does Zocks store the meeting recordings, and for how long? What do they say about security?");
+    // Zocks's record has a security sentence since December 20, 2026; GRworks's has none.
+    const { lead } = await ask("Does GRworks store the meeting recordings, and for how long? What do they say about security?");
 
-    expect(lead).toContain("I didn't find a sentence about security certifications or data handling in BAFA's record of Zocks.");
+    expect(lead).toContain("I didn't find a sentence about security certifications or data handling in BAFA's record of GRworks.");
     expect(lead).toContain("I didn't answer the part about how long recordings are kept.");
   });
 

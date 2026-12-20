@@ -1,4 +1,4 @@
-// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/shared.ts at origin/main 9d3b557, taken 2026-12-19.
+// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/shared.ts at origin/main 37799be, taken 2026-12-20.
 // Do not edit. Re-run `npm run snapshot` to refresh.
 
 // Text shared by every roundup. Topic-specific methodology (how the order was set) lives in each file.

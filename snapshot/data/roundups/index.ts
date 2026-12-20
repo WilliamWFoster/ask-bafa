@@ -1,4 +1,4 @@
-// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/index.ts at origin/main 9d3b557, taken 2026-12-19.
+// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/index.ts at origin/main 37799be, taken 2026-12-20.
 // Do not edit. Re-run `npm run snapshot` to refresh.
 
 // In-depth "best AI for ..." roundups. Order = the order on the /best/ hub.

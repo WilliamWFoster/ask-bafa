@@ -1,4 +1,4 @@
-// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/meeting-notetakers.ts at origin/main 9d3b557, taken 2026-12-19.
+// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/meeting-notetakers.ts at origin/main 37799be, taken 2026-12-20.
 // Do not edit. Re-run `npm run snapshot` to refresh.
 
 import type { Roundup } from "./types";
@@ -10,7 +10,7 @@ export const roundup: Roundup = {
   host: { kind: "category", slug: "meeting-notes" },
   title: "Best AI meeting notetakers for financial advisors",
   description: "Ten AI notetakers for advisors compared: Jump, Zocks, Wealthbox AI Notetaker, Finmate, TakeNote, SOFI and more, with CRM sync, consent, records and prices.",
-  updated: { iso: "2026-12-09", label: "December 9, 2026" },
+  updated: { iso: "2026-12-20", label: "December 20, 2026" },
   shortAnswer:
     "For most US advisory firms, demo Jump and Zocks first: Jump ($100 per advisor per month for Meet) turns meetings into follow-up workflows, and Zocks (from $67 per user per month, billed annually) can take notes without storing recordings. If your firm already runs on Wealthbox, start with Wealthbox AI Notetaker ($49 per user per month on top of the CRM), because notes and tasks never leave the client record. Finmate AI is the low-cost advisor option ($39 a month billed annually), GRworks bundles scheduling and reminders, and TakeNote and SOFI are built for UK, FCA-regulated advisers.",
   takeaways: [
@@ -39,9 +39,9 @@ export const roundup: Roundup = {
     {
       tool: "jump",
       bestFor: "Notes that turn into follow-up workflows",
-      why: "Jump is built for financial services: it turns meetings, emails and documents into notes, workflows and audit-ready records, and says it can be configured to match a firm's compliance policy. Jump lists unlimited meetings, meeting prep and follow-up emails, with syncing to CRM and financial planning tools across 30+ integrations. Add-ons cover onboarding paperwork (Onboard) and revenue opportunities (Grow).",
+      why: "Jump is built for financial services: it turns meetings, emails and documents into notes, workflows and audit-ready records, and says it can be configured to match a firm's compliance policy. Jump lists unlimited meetings, meeting prep and follow-up emails, with syncing to CRM and financial planning tools across 40+ integrations (jump.ai/pricing, checked December 20, 2026). Add-ons cover onboarding paperwork (Onboard) and revenue opportunities (Grow).",
       criteria: {
-        crm: "Syncs to CRM and financial planning tools; 30+ integrations",
+        crm: "Syncs to CRM and financial planning tools; 40+ integrations (jump.ai/pricing, checked December 20, 2026)",
         recording: "Optional; your firm decides (jump.ai/compliance, checked December 9, 2026)",
         compliance: "Audit-ready records; configurable to a firm's compliance policy",
         workflow: "Prep, follow-up emails and workflows; onboarding and revenue add-ons",
@@ -206,7 +206,7 @@ export const roundup: Roundup = {
         ] },
         { type: "p", text: "Here is what each vendor says on its own site, as of November 9, 2026. \"Not stated\" means we didn't find it there, so ask in the demo." },
         { type: "table", caption: "What each vendor says it writes to the CRM (vendor-stated, not tested)", head: ["Tool", "What the vendor says", "CRMs named by the vendor"], rows: [
-          ["[[jump]]", "Meet: follow-up tasks and emails, sync to CRM or financial planning tools. Onboard add-on: CRM field mapping and syncing forms to the CRM", "30+ integrations listed"],
+          ["[[jump]]", "Meet: follow-up tasks and emails, sync to CRM or financial planning tools. Onboard add-on: CRM field mapping and syncing forms to the CRM", "40+ integrations (jump.ai/pricing, checked December 20, 2026) listed"],
           ["[[zocks]]", "Two-way integrations; notes and tasks synced to the CRM", "Wealthbox, Redtail, Salesforce and Practifi, among others"],
           ["[[wealthbox-ai-notetaker]]", "Summary becomes a CRM note in one click; AI Ideas become tasks with owners and dates; notes and tasks inherit the meeting's contacts. Field changes not stated", "Wealthbox only (native)"],
           ["[[finmate]]", "AI meeting summary and tasks, AI client key info, CRM integrations", "Ask for your CRM"],

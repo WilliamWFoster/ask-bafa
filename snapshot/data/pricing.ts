@@ -1,4 +1,4 @@
-// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/pricing.ts at origin/main 9d3b557, taken 2026-12-19.
+// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/pricing.ts at origin/main 37799be, taken 2026-12-20.
 // Do not edit. Re-run `npm run snapshot` to refresh.
 
 // Pricing and review notes per tool, captured from each vendor's own pricing page (source URL)
@@ -10,7 +10,7 @@
 export const PRICING_AS_OF = "2026-10-21";
 export const PRICING_AS_OF_LABEL = "October 21, 2026";
 
-export type Plan = { name: string; price: string; note?: string; source?: string; maxPeople?: number };
+export type Plan = { name: string; price: string; note?: string; source?: string; minPeople?: number; maxPeople?: number };
 export type ToolExtra = {
   /** Date this entry was checked, when later than PRICING_AS_OF (ISO date + display label). */
   checked?: { iso: string; label: string };
@@ -84,7 +84,7 @@ export const extras: Record<string, ToolExtra> = {
     plans: [{ name: "Meet (core plan)", price: "$100/advisor/month billed annually, or $120 billed monthly", note: "AI notetaker, prep, follow-ups, CRM sync" }, { name: "Onboard (add-on)", price: "$50/advisor/month billed annually, or $60 billed monthly", note: "AI-assisted account opening, document intake, form completion" }, { name: "Grow (add-on)", price: "$50/advisor/month billed annually, or $60 billed monthly" }],
     notes: ["Jump says annual payments save up to 20%. Enterprise plans (SSO, SCIM/SAML, compliance dashboard, custom disclosures) are listed without a price."],
     source: "https://jump.ai/pricing",
-    highlights: ["AI notetaker with unlimited meetings, prep and follow-up emails", "Onboard add-on for AI-assisted account opening and document intake", "40+ integrations; MCP listed on all plans"],
+    highlights: ["AI notetaker with unlimited meetings, prep and follow-up emails", "Onboard add-on for AI-assisted account opening and document intake", "40+ integrations; MCP listed on all plans", "Says it does not use customer data to train, fine-tune or improve any AI model (jump.ai/security, checked December 19, 2026)", "Says it maintains SOC 2 Type II compliance (jump.ai/security, checked December 19, 2026)"],
     considerations: ["Add-ons are priced separately from the core Meet plan", "Confirm your CRM is on Jump's integration list", "Confirm how recordings or transcripts are retained under your policy"],
     skipIf: "You only want basic transcription of internal calls; a general notetaker costs less.",
   },
@@ -92,9 +92,26 @@ export const extras: Record<string, ToolExtra> = {
     checked: { iso: "2026-12-17", label: "December 17, 2026" }, model: "published", startingAt: "From $67/user/mo (annual; $80 monthly)", fromMonthly: 67, free: "14-day free trial (credit card required).",
     plans: [{ name: "Essentials", price: "$67/user/month billed annually or $80 monthly", note: "notes without recordings" }, { name: "Professional", price: "$117/user/month billed annually or $140 monthly" }, { name: "Ultimate", price: "$184/user/month billed annually or $220 monthly" }, { name: "Admin assistant seat", price: "$25/month" }],
     source: "https://www.zocks.io/pricing",
-    highlights: ["Meeting notes without recording, on every plan", "Automates meeting prep, onboarding and planning data entry", "50+ two-way integrations", "In-person meetings through the desktop platform or mobile app; phone calls through mobile, landline, shared landline, Zoom Phone, Teams Phone, RingCentral, GoTo Connect, Dialpad or other VoIP/UCaaS (zocks.io/pricing, checked December 17, 2026)", "Zocks MCP for Claude, ChatGPT and Microsoft Copilot on Professional and Ultimate"],
+    highlights: ["Meeting notes without recording, on every plan", "Automates meeting prep, onboarding and planning data entry", "50+ two-way integrations", "In-person meetings through the desktop platform or mobile app; phone calls through mobile, landline, shared landline, Zoom Phone, Teams Phone, RingCentral, GoTo Connect, Dialpad or other VoIP/UCaaS (zocks.io/pricing, checked December 17, 2026)", "Zocks MCP for Claude, ChatGPT and Microsoft Copilot on Professional and Ultimate", "Says the data it captures is never used for training or improving large language models (zocks.io/platform/privacy-security, checked December 19, 2026)", "Says it is SOC 2 Type 2 certified (zocks.io/platform/privacy-security, checked December 19, 2026)"],
     considerations: ["Workflow automation sits in Professional and Ultimate", "Account opening with Schwab Advisor Services is on the Ultimate plan ($184/user/month billed annually)", "Admin assistants need their own seats", "Map which CRM fields Zocks will write to before rollout"],
     skipIf: "You need a full CRM rather than a notes and workflow layer.",
+  },
+  hazel: {
+    checked: { iso: "2026-12-18", label: "December 18, 2026" }, model: "published", startingAt: "From $60/seat/mo", fromMonthly: 60, free: "14-day free trial on the Platform and each agent plan.",
+    plans: [{ name: "Hazel Platform", price: "$60/seat/month", note: "meeting prep, notes, follow-ups, client profiles, Hazel chat" }, { name: "Tax Planning Agent", price: "$160/seat/month", note: "everything in the Platform, plus tax planning reports and multi-year modeling" }, { name: "Financial Planning Agent", price: "$300/seat/month", note: "everything in the Tax Planning Agent, plus financial plan generation" }, { name: "Enterprise", price: C, note: "for larger firms; Hazel says discounted pricing is available" }],
+    notes: ["Hazel's pricing page lists each plan per seat per month and does not say whether it is billed monthly or annually. Hazel is offered through Altruist Corp."],
+    source: "https://www.hazel.ai/pricing",
+    highlights: ["AI meeting prep, transcription, summaries, follow-up emails and tasks", "Intelligent Client Profiles built from meetings, emails, documents and custodial records, with the source of each data point", "Tax Planning Agent and Financial Planning Agent draft client-ready reports and plans for advisor review"],
+    considerations: ["Each agent plan includes the one below it, so price the seat you need, not only the $60 platform", "Hazel is offered through Altruist; if you custody elsewhere, ask how it connects to your custodian and CRM", "Choose what Hazel records and how long audio, video and transcripts are kept, to match your recordkeeping policy", "Review every AI-drafted tax or financial plan before it reaches a client"],
+    skipIf: "You only need meeting notes and already have planning and tax software you like.",
+  },
+  fireflies: {
+    checked: { iso: "2026-12-18", label: "December 18, 2026" }, model: "published", startingAt: "Free; Pro from $10/seat/mo (annual)", fromMonthly: 10, free: "Free forever plan, advertised as unlimited transcription, though the plan table lists transcripts as limited. Includes limited AI summaries and 400 minutes of storage per team.",
+    plans: [{ name: "Free", price: "$0" }, { name: "Pro", price: "$10/seat/month billed annually, or $18 monthly", note: "8,000 minutes of storage per seat" }, { name: "Business", price: "$19/seat/month billed annually, or $29 monthly", note: "unlimited storage, conversation intelligence, team analytics" }, { name: "Enterprise", price: "$39/seat/month, annual only", note: "SSO, SCIM, custom data retention; HIPAA-ready with a BAA" }],
+    source: "https://fireflies.ai/pricing",
+    highlights: ["Transcription in 100+ languages (most in beta, per its FAQ), AI summaries and meeting search across Zoom, Google Meet and Teams", "Syncs to HubSpot, Salesforce and 25+ CRMs on paid plans, with Redtail and Wealthbox integrations listed, per Fireflies", "SOC 2 Type II; Fireflies says it does not train AI models on meeting data"],
+    considerations: ["General business tool, not built for advisory firms; test the sync with your own CRM before you buy", "Custom data retention and the transcript and summary only mode are Enterprise features", "Check whether recording client meetings fits your policy and state consent laws"],
+    skipIf: "You want advisor workflows such as onboarding paperwork, account forms or planning-tool updates.",
   },
   zeplyn: {
     checked: { iso: "2026-12-17", label: "December 17, 2026" }, model: "contact", startingAt: C, plans: [], source: "https://www.zeplyn.ai/",
@@ -314,12 +331,12 @@ export const extras: Record<string, ToolExtra> = {
     skipIf: "You want AI to run the statement-to-proposal workflow or monitor Reg BI and suitability; StratiFi fits better.",
   },
   kwanti: {
-    model: "published", startingAt: "From $195/user/mo", fromMonthly: 195, free: "14-day free trial; no credit card required.",
-    checked: { iso: "2026-12-15", label: "December 15, 2026" }, plans: [{ name: "Single", price: "$224/user/month" }, { name: "Multi", price: "$195/user/month", note: "5–20 users" }, { name: "Firm-Wide", price: "Volume pricing", note: "20+ users, one contract" }, { name: "Distributor", price: "Get a quote", note: "for a home office or central team; priced per advisor served" }, { name: "Add-ons", price: "SMA data feed and PDF statement extraction, $810/year each" }],
-    notes: ["Kwanti says annual billing saves 10%."],
+    model: "published", startingAt: "From $195/user/mo (5+ users, annual; $219 monthly)", fromMonthly: 195, free: "14-day free trial; no credit card required.",
+    checked: { iso: "2026-12-19", label: "December 19, 2026" }, plans: [{ name: "Single", price: "$224/user/month billed annually or $249 monthly", note: "one user", maxPeople: 1 }, { name: "Multi", price: "$195/user/month billed annually or $219 monthly", note: "5–20 users", minPeople: 5, maxPeople: 20 }, { name: "Firm-Wide", price: "Volume pricing", note: "20+ users, one contract" }, { name: "Distributor", price: "Get a quote", note: "for a home office or central team; priced per advisor served" }, { name: "Add-ons", price: "SMA data feed and PDF statement extraction, $810/year each, or $75/month each", note: "available on all plans, priced per account" }],
+    notes: ["Kwanti says annual billing saves 10% or more. That includes the add-ons: $810 a year for each add-on, against $900 for 12 monthly payments of $75."],
     source: "https://www.kwanti.com/pricing",
     highlights: ["Portfolio analysis, stress testing and model management", "White-labeled proposals and risk profiling", "PDF statement extraction for prospect portfolios (add-on)"],
-    considerations: ["Statement extraction is an $810/year add-on", "Multi plan is for 5–20 users", "Spot-check extracted positions before presenting"],
+    considerations: ["Statement extraction is an $810/year add-on, or $75 a month, priced per account", "Multi plan is for 5–20 users", "Spot-check extracted positions before presenting"],
     skipIf: "You want a full wealth platform with custody and billing.",
   },
   orion: {
@@ -368,10 +385,10 @@ export const extras: Record<string, ToolExtra> = {
     skipIf: "You're a solo RIA whose compliance consultant already reviews your marketing.",
   },
   greenboard: {
-    checked: { iso: "2026-12-14", label: "December 14, 2026" }, model: "contact", startingAt: C, plans: [], source: "https://www.greenboard.com/pricing",
-    notes: ["Greenboard does not publish prices. Not found on December 14, 2026: https://www.greenboard.com/pricing redirected to the book-a-demo page, and no product price was on it. The Schwab Advisor Services listing describes flat per-user pricing with no storage or integration fees (that listing was not re-read on December 14)."],
-    highlights: ["Communications archiving and supervision, marketing review, employee compliance and the firm program on one WORM record", "GreenboardGo 2.0 (October 26, 2026) works in Slack, Teams, Claude and ChatGPT; Greenboard says a person signs off before anything is final", "Vendor-reported: 750+ financial institutions; SOC 2 Type II; listed on Schwab Advisor Services"],
-    considerations: ["Get per-user pricing in writing; no public price was found", "No public Orion, Wealthbox or Smarsh integration was found (checked November 11, 2026); ask how it connects to your CRM and portfolio system", "It does not file Form ADV itself; Greenboard says the registration filing is done with partner service providers"],
+    checked: { iso: "2026-12-19", label: "December 19, 2026" }, model: "contact", startingAt: C, plans: [], source: "https://www.greenboard.com/pricing",
+    notes: ["Greenboard does not publish prices. Not found on December 19, 2026: https://www.greenboard.com/pricing redirected to the book-a-demo page, and no product price was on it. The Schwab Advisor Services listing describes headcount-based pricing with no storage or integration fees (advisorservices.schwab.com/node/112856, checked December 19, 2026)."],
+    highlights: ["Communications archiving and supervision, marketing review, employee compliance and the firm program on one WORM record", "GreenboardGo 2.0 (October 26, 2026) works in Slack, Teams, Claude and ChatGPT; Greenboard says a person signs off before anything is final", "Vendor-reported: 850+ financial institutions (greenboard.com/about, checked December 19, 2026); SOC 2 Type II; listed on Schwab Advisor Services"],
+    considerations: ["Get pricing in writing, including what counts toward headcount; no public price was found", "No public Orion, Wealthbox or Smarsh integration was found (checked November 11, 2026); ask how it connects to your CRM and portfolio system", "It does not file Form ADV itself; Greenboard says the registration filing is done with partner service providers"],
     skipIf: "You're already on Orion and compliance is included in your bundle, and you mainly need trade-compliance tied to Orion's portfolio data.",
   },
   saifr: {
@@ -684,7 +701,7 @@ export const extras: Record<string, ToolExtra> = {
     plans: [{ name: "Starter Seat", price: "$60/month billed annually, or $80 monthly", note: "up to 30 meetings a month; assistant seat $10" }, { name: "Meeting Seat", price: "$100/month billed annually, or $120 monthly", note: "unlimited meetings, advanced meeting prep, Client Insights Engine; complimentary assistant seats" }, { name: "Agents Seat", price: "$70/month billed annually, or $80 monthly", note: "Onboarding, Planning, Prospect Research, Email Triage, Data Management and Scheduling agents; 100 credits a month; works alongside a Meeting Seat or Full Seat" }, { name: "Full Seat", price: "$170/month billed annually, or $200 monthly", note: "everything in Meeting Seat plus every Mili agent; 100 credits a month" }],
     notes: ["Mili prices per seat, per person, per month, and annual billing costs less. Its agents, including the Onboarding Agent, come with the Agents Seat or the Full Seat; the Starter Seat covers meeting notes for up to 30 meetings a month (checked December 17, 2026)."],
     source: "https://getmili.ai/pricing",
-    highlights: ["Meeting notes without audio or video recordings and without a bot joining the call", "Agents for scheduling, onboarding forms, prospect research, marketing, documents and planning reports", "30+ integrations including Redtail, Wealthbox, Salesforce, Advyzon, eMoney and Global Relay"],
+    highlights: ["Meeting notes without audio or video recordings and without a bot joining the call", "Agents for scheduling, onboarding forms, prospect research, marketing, documents and planning reports", "44 integrations listed, including Redtail, Wealthbox, Salesforce, Advyzon, eMoney and Global Relay (getmili.ai/integrations, checked December 19, 2026)"],
     considerations: ["The $60 Starter Seat is for notes only and caps meetings at 30 a month; agents need an Agents Seat or Full Seat", "Confirm your CRM fields map correctly before rollout", "Set transcript retention and consent rules with compliance first"],
     skipIf: "Your firm wants full audio recordings kept as the meeting record.",
   },

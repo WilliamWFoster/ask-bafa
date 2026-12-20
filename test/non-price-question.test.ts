@@ -98,7 +98,8 @@ describe("answer: which questions are price questions, code path", () => {
   ])("does not quote prices for %s", async (question) => {
     const result = await answer(question);
 
-    expect(result.kind).toBe("not found");
+    // Security quotes may answer a compliance question; a price never does.
+    expect(result.proof.some((p) => p.recordId.startsWith("pricing:"))).toBe(false);
     expect(result.text).not.toContain("$");
   });
 

@@ -38,7 +38,7 @@ describe("3: billing terms and minimums are shown", () => {
     const quotes = prices(await ask(question)).map((p) => p.quote);
 
     expect(quotes[0]).toBe("Starting price: Free; Pro from $8.33/user/mo. Pro: $8.33/user/month billed annually; $16.99 monthly");
-    expect(quotes[1]).toBe("Starting price: Free; paid from $15/user/mo. Team: $15/user/month billed annually or $19 monthly (2-user minimum)");
+    expect(quotes[1]).toBe("Starting price: Free; Pro from $10/seat/mo (annual). Pro: $10/seat/month billed annually, or $18 monthly (8,000 minutes of storage per seat)");
   });
 
   it("points to the BAFA page when only the notes hold the terms", async () => {
@@ -56,7 +56,7 @@ describe("4: the AI notetaker in Wealthbox is a product", () => {
   });
 
   it("other notetakers for Wealthbox stay a kind of tool", async () => {
-    expect((await ask("Which notetaker works with Wealthbox?")).lead).toContain("for 7 of the 12 tools on BAFA's meeting notes list");
+    expect((await ask("Which notetaker works with Wealthbox?")).lead).toContain("for 8 of the 14 tools on BAFA's meeting notes list");
   });
 });
 
@@ -64,8 +64,8 @@ describe("5: cheapest among the tools found", () => {
   it.each(["Cheapest notetaker that works with Redtail?", "What's the cheapest AI notetaker that syncs with Redtail?", "Which notetakers integrate with Redtail and what do they cost?"])("%s", async (question) => {
     const a = await ask(question);
 
-    expect(slugs(prices(a))).toEqual(["finmate", "mili", "zocks", "greminders", "jump"]);
-    expect(a.lead).toContain("lowest monthly starting price first: Finmate AI, Mili");
+    expect(slugs(prices(a))).toEqual(["fireflies", "finmate", "mili", "zocks", "greminders"]);
+    expect(a.lead).toContain("lowest monthly starting price first: Fireflies.ai, Finmate AI, Mili");
   });
 
   it("keeps Wealthbox AI Notetaker for Wealthbox", async () => {
@@ -117,7 +117,7 @@ describe("7: a free trial and a price are two questions", () => {
 describe("sweep: prices cover the tools the question is about", () => {
   it("a free tool that connects is asked two things", async () => {
     const a = await ask("Is there a free notetaker that works with Redtail?");
-    expect(a.lead).toContain("a free plan or trial for 5 of those 5 tools");
+    expect(a.lead).toContain("a free plan or trial for 6 of those 6 tools");
   });
 
   it("the cheapest with a free trial has a free trial", async () => {

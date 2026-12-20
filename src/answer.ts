@@ -1108,9 +1108,13 @@ function complianceNoTool(start: number): Reply {
 /** Item 3: a tool's own sentences and each pricing highlight, never BAFA's considerations or notes. */
 function ownSentences(tool: Tool): Proof[] {
   const x = extraFor(tool.slug);
+  const own = [tool.oneLine, tool.details].flatMap(sentencesOf);
+  // "Says it does not use customer data to train…" in the highlights repeats "Jump says it does not use customer data to train…".
+  const core = (s: string) => s.toLowerCase().replace(/\([^)]*\)/g, "").replace(/^says /, "").replace(/[^a-z0-9]+/g, " ").trim();
+  const repeats = (h: string) => own.some((s) => core(s).includes(core(h)));
   return [
-    ...[tool.oneLine, tool.details].flatMap(sentencesOf).map((quote) => ({ quote, recordId: `tool:${tool.slug}`, checked: checkedLabel(quote, site.lastVerifiedLabel), url: toolPage(tool).url })),
-    ...(x?.highlights ?? []).map((quote) => ({ quote, recordId: `pricing:${tool.slug}`, checked: checkedLabel(quote, asOfLabel(tool.slug)), url: x!.source })),
+    ...own.map((quote) => ({ quote, recordId: `tool:${tool.slug}`, checked: checkedLabel(quote, site.lastVerifiedLabel), url: toolPage(tool).url })),
+    ...(x?.highlights ?? []).filter((h) => !repeats(h)).map((quote) => ({ quote, recordId: `pricing:${tool.slug}`, checked: checkedLabel(quote, asOfLabel(tool.slug)), url: x!.source })),
   ];
 }
 const onTopic = (topic: (typeof TIER1)[number], u: Proof) => topic.sentence.test(u.quote.replace(topic.notAbout, ""));

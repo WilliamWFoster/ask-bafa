@@ -25,3 +25,9 @@ it.each(["We're replacing Redtail. What should we use?", "We're replacing our Re
 it.each(["DOB 04/12 1961", "DOB 04/12, 1961", "DOB - 4-12", "DOB? 4-12", "Their birthdays are 4-12 and 6-3", "Birthdays: 4-12 and 6/3", "Birthdays 4/12, 6/3 and 7/1"])("3 and 4: no birth date is left: %s", (question) => expect(scrub(question).text).not.toMatch(/\d/));
 it("5: another removed detail does not make the next number a birth date", () => expect(scrub("Does Redtail store birthdays? Email jane@x.com, 10/12 works").text).toContain("10/12"));
 it.each(["Does Redtail track birthdays? 10-15 users", "Can it track birthdays, 24/7 support?", "Does it track birthdays? 3-5 advisors here"])("ordinary numbers stay: %s", (question) => expect(scrub(question).text).toBe(question));
+
+it("a pricing highlight that repeats the tool's own sentence is quoted once", async () => {
+  const a = await ask("Can Jump cut my compliance costs?");
+  expect(a.proof.filter((p) => /does not use customer data to train/i.test(p.quote))).toHaveLength(1);
+  expect(a.text).not.toContain("$");
+});

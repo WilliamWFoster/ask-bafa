@@ -1,4 +1,4 @@
-// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/portfolio-risk.ts at origin/main 9d3b557, taken 2026-12-19.
+// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/roundups/portfolio-risk.ts at origin/main 37799be, taken 2026-12-20.
 // Do not edit. Re-run `npm run snapshot` to refresh.
 
 import type { Roundup } from "./types";
@@ -10,11 +10,11 @@ export const roundup: Roundup = {
   host: { kind: "standalone", path: "/best/portfolio-risk-ai/" },
   title: "Best AI portfolio risk tools for financial advisors",
   description: "Portfolio risk AI for advisors: StratiFi, Nitrogen, Orion Risk Intelligence, OnPointe, Investipal and Kwanti compared on statement scanning, risk scores, stress tests and price.",
-  updated: { iso: "2026-11-17", label: "November 17, 2026" },
+  updated: { iso: "2026-12-19", label: "December 19, 2026" },
   shortAnswer:
     "As of November 17, 2026, StratiFi is our top AI portfolio risk pick: statement scanning, a 1-10 risk score and compliance alerts from $5,995 a year. Nitrogen's Risk Center is $199 a month on an annual term. Orion Risk Intelligence is $275 per user per month (10% off annually). OnPointe starts at $50/user/month. Investipal publishes no price.",
   takeaways: [
-    "Prices from vendor pricing pages, checked November 17, 2026: StratiFi $5,995, $16,995 or $39,995 a year; Nitrogen Centers $99 to $199 a month on an annual term, $495 a month bundle; Orion Risk Intelligence $275 per user per month, 10% off with annual billing; OnPointe from $50 per user per month. Kwanti from $195 per user per month (checked November 15, 2026). Investipal publishes no price.",
+    "Prices from vendor pricing pages, checked November 17, 2026: StratiFi $5,995, $16,995 or $39,995 a year; Nitrogen Centers $99 to $199 a month on an annual term, $495 a month bundle; Orion Risk Intelligence $275 per user per month, 10% off with annual billing; OnPointe from $50 per user per month. Kwanti from $195 per user per month for 5 or more users, billed annually, or $219 monthly (checked December 19, 2026). Investipal publishes no price.",
     "\"AI\" in risk software usually means three things: reading a prospect's statement into holdings, explaining or scoring risk, and drafting the proposal and IPS. Check which ones each tool does.",
     "Risk scores are models, not facts. Treat any score, stress test or optimizer output as an input to your advice, document your own rationale, and check it with compliance.",
   ],
@@ -25,7 +25,7 @@ export const roundup: Roundup = {
   methodology: [
     METHOD_SOURCES,
     METHOD_LIMITS,
-    "How we ordered the picks: tools that cover statement scanning, risk scoring and proposals in one place with published pricing come first, then tools that lead on one part of the job (risk-tolerance conversations, stress testing, low per-user cost). Quote-only tools come after published ones at similar coverage. StratiFi, Nitrogen, Orion Risk Intelligence and OnPointe prices were rechecked on November 17, 2026; Kwanti's on November 15, 2026.",
+    "How we ordered the picks: tools that cover statement scanning, risk scoring and proposals in one place with published pricing come first, then tools that lead on one part of the job (risk-tolerance conversations, stress testing, low per-user cost). Quote-only tools come after published ones at similar coverage. StratiFi, Nitrogen, Orion Risk Intelligence and OnPointe prices were rechecked on November 17, 2026; Kwanti's on December 19, 2026.",
   ],
   criteria: [
     { key: "ai", label: "AI features", question: "What does the vendor say its AI does?", why: "Statement scanning saves the most time; AI explanations help in client meetings." },
@@ -73,8 +73,8 @@ export const roundup: Roundup = {
     {
       tool: "kwanti", bestFor: "Analytics-minded advisors who want to trial first",
       why: "Kwanti offers portfolio analysis, stress testing, model management, white-labeled proposals, risk profiling and PDF statement extraction for prospect portfolios, with a 14-day free trial and no credit card required.",
-      criteria: { ai: "PDF statement extraction (add-on)", risk: "Stress testing and risk profiling", proposals: "White-labeled proposals", compliance: "Not stated", pricing: "Published; from $195/user/month (5-user minimum on Multi)" },
-      watchOut: "Statement extraction and the SMA data feed are $810 a year add-ons. Confirm prices on its pricing page.",
+      criteria: { ai: "PDF statement extraction (add-on)", risk: "Stress testing and risk profiling", proposals: "White-labeled proposals", compliance: "Not stated", pricing: "Published; from $195/user/month billed annually (5-user minimum on Multi)" },
+      watchOut: "Statement extraction and the SMA data feed are add-ons at $810 a year each, or $75 a month each, priced per account. Confirm prices on its pricing page.",
       sourceFields: ["tools.kwanti.details", "pricing.kwanti.plans", "pricing.kwanti.free"],
     },
   ],
@@ -103,7 +103,7 @@ export const roundup: Roundup = {
     { q: "What is the best portfolio risk AI for financial advisors?", a: "For most firms we'd shortlist StratiFi (AI statement scanning, PRISM 1-10 risk score and Reg BI alerts, from $5,995 a year) and Nitrogen (risk-tolerance questionnaires and the Risk Number, Risk Center $199 a month on an annual term). Add Orion Risk Intelligence for deeper stress testing and OnPointe if per-user cost matters most." },
     { q: "Can AI read a prospect's brokerage statement?", a: "Several tools say they can: StratiFi extracts positions from custodian statements, Nitrogen's Nucleus engine extracts PDF statements, Investipal reads statements with per-cell source citations and Kwanti offers PDF extraction as an add-on. Always spot-check extracted positions before presenting an analysis." },
     { q: "Is a risk score enough to document suitability?", a: "No. A score is one model's output. Document the client's objectives, risk capacity and your rationale, and follow your firm's suitability or best-interest procedures. Ask compliance how proposals and IPS documents from these tools are reviewed and kept." },
-    { q: "How much does portfolio risk software cost?", a: "From vendor pricing pages checked November 17, 2026: StratiFi is $5,995, $16,995 or $39,995 a year; Nitrogen Centers run $99 to $199 a month on an annual term; Orion Risk Intelligence is $275 per user per month, with 10% off for annual billing; OnPointe starts at $50 per user per month; Kwanti starts at $195 per user per month (checked November 15). Investipal quotes on request." },
+    { q: "How much does portfolio risk software cost?", a: "From vendor pricing pages checked November 17, 2026: StratiFi is $5,995, $16,995 or $39,995 a year; Nitrogen Centers run $99 to $199 a month on an annual term; Orion Risk Intelligence is $275 per user per month, with 10% off for annual billing; OnPointe starts at $50 per user per month; Kwanti starts at $195 per user per month for 5 or more users, billed annually, or $219 monthly (checked December 19, 2026). Investipal quotes on request." },
     { q: "How much does Orion Risk Intelligence cost?", a: "Orion lists Risk Intelligence at $275 per user per month, with a 10% discount for annual billing, standalone or as part of the Orion Advantage Stack (checked November 17, 2026). Orion says that for broker-dealer-affiliated advisors it is pending broker-dealer approval." },
   ],
   related: [
@@ -120,6 +120,6 @@ export const roundup: Roundup = {
     { label: "Nitrogen pricing (checked November 17, 2026)", url: "https://nitrogenwealth.com/pricing/" },
     { label: "Orion Risk Intelligence pricing (checked November 17, 2026)", url: "https://orion.com/advisor-tech/risk-intelligence" },
     { label: "OnPointe Risk Analyzer pricing (checked November 17, 2026)", url: "https://onpointeriskanalyzer.com/pricing/" },
-    { label: "Kwanti pricing (checked November 15, 2026)", url: "https://www.kwanti.com/pricing" },
+    { label: "Kwanti pricing (checked December 19, 2026)", url: "https://www.kwanti.com/pricing" },
   ],
 };
