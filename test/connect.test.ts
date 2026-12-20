@@ -24,15 +24,15 @@ describe("connect: can they talk to each other?", () => {
   });
 
   it.each([
-    ["nothing recorded", "holistiplan", "wealthbox", "BAFA's records don't mention a connection between Holistiplan and Wealthbox. Ask both vendors."],
-    ["only listed as alternatives", "fathom", "otter", "BAFA's records don't mention a connection between Fathom and Otter.ai. Ask both vendors."],
-    ["only compared", "hootsuite", "buffer", "BAFA's records don't mention a connection between Hootsuite and Buffer. Ask both vendors."],
-    ["only compared in who should skip it", "fp-alpha", "holistiplan", "BAFA's records don't mention a connection between FP Alpha and Holistiplan. Ask both vendors."],
-    ["a family name is not its sibling", "income-lab", "wealthbox-ai-notetaker", "BAFA's records don't mention a connection between Income Lab and Wealthbox AI Notetaker. Ask both vendors."],
-    ["nor the other way round", "cais", "orion", "BAFA's records don't mention a connection between CAIS and Orion. Ask both vendors."],
-    ["Orion is not Orion Risk Intelligence", "koyfin", "orion-risk-intelligence", "BAFA's records don't mention a connection between Koyfin and Orion Risk Intelligence. Ask both vendors."],
-    ["posting to LinkedIn is not Sales Navigator", "klap", "linkedin-sales-navigator", "BAFA's records don't mention a connection between Klap and LinkedIn Sales Navigator. Ask both vendors."],
-    ["a Trust Center is not Trust & Will", "warrant", "trust-and-will", "BAFA's records don't mention a connection between Warrant and Trust & Will. Ask both vendors."],
+    ["nothing recorded", "holistiplan", "wealthbox", "I didn't find a sentence about a connection between Holistiplan and Wealthbox in BAFA's records. Ask both vendors."],
+    ["only listed as alternatives", "fathom", "otter", "I didn't find a sentence about a connection between Fathom and Otter.ai in BAFA's records. Ask both vendors."],
+    ["only compared", "hootsuite", "buffer", "I didn't find a sentence about a connection between Hootsuite and Buffer in BAFA's records. Ask both vendors."],
+    ["only compared in who should skip it", "fp-alpha", "holistiplan", "I didn't find a sentence about a connection between FP Alpha and Holistiplan in BAFA's records. Ask both vendors."],
+    ["a family name is not its sibling", "income-lab", "wealthbox-ai-notetaker", "I didn't find a sentence about a connection between Income Lab and Wealthbox AI Notetaker in BAFA's records. Ask both vendors."],
+    ["nor the other way round", "cais", "orion", "I didn't find a sentence about a connection between CAIS and Orion in BAFA's records. Ask both vendors."],
+    ["Orion is not Orion Risk Intelligence", "koyfin", "orion-risk-intelligence", "I didn't find a sentence about a connection between Koyfin and Orion Risk Intelligence in BAFA's records. Ask both vendors."],
+    ["posting to LinkedIn is not Sales Navigator", "klap", "linkedin-sales-navigator", "I didn't find a sentence about a connection between Klap and LinkedIn Sales Navigator in BAFA's records. Ask both vendors."],
+    ["a Trust Center is not Trust & Will", "warrant", "trust-and-will", "I didn't find a sentence about a connection between Warrant and Trust & Will in BAFA's records. Ask both vendors."],
   ])("says the records don't mention it: %s", (_why, x, y, lead) => {
     const r = talk([x, y]);
 
@@ -82,7 +82,7 @@ describe("connect: can they talk to each other?", () => {
 
     expect(r.kind).toBe("answer");
     expect(r.proof.map((p) => p.quote).join("\n")).toContain(words);
-    expect(r.lead).not.toContain("don't mention");
+    expect(r.lead).not.toContain("I didn't find a sentence");
   });
 
   it("adds a category limit only for that category, and only when it is about a connection", () => {
@@ -136,8 +136,8 @@ describe("connect: can they talk to each other?", () => {
 
     expect(r.lead).toBe(
       "Here's what BAFA's records say about Wealthbox and Income Lab, quoted as written. Check with both vendors before you rely on it. " +
-        "BAFA's records don't mention a connection between Fathom and Wealthbox. Ask both vendors. " +
-        "BAFA's records don't mention a connection between Fathom and Income Lab. Ask both vendors.",
+        "I didn't find a sentence about a connection between Fathom and Wealthbox in BAFA's records. Ask both vendors. " +
+        "I didn't find a sentence about a connection between Fathom and Income Lab in BAFA's records. Ask both vendors.",
     );
     expect(r.kind).toBe("answer");
     expect(r.citations.slice(0, 3).map((c) => c.url)).toEqual(["fathom", "wealthbox", "income-lab"].map((s) => `https://bestaiforadvisors.com/tools/${s}/`));
@@ -175,7 +175,7 @@ describe("connect: BAFA's ranking pages", () => {
     expect(r.text).toContain(`From BAFA's page "Best AI meeting notetakers for financial advisors": "${BOTH_CONNECT}" (updated December 9, 2026)`);
     expect(r.citations).toContainEqual({ label: "Best AI meeting notetakers for financial advisors", url: "https://bestaiforadvisors.com/best/meeting-notes/" });
     expect(r.recordIds).toContain("roundup:meeting-notetakers");
-    expect(r.lead).not.toContain("don't mention");
+    expect(r.lead).not.toContain("I didn't find a sentence");
   });
 
   it.each([["jump", "zocks"], ["redtail", "wealthbox"], ["zocks", "greminders"], ["slant", "finturk"]])("never quotes two tools on the same side of the verb: %s and %s", (x, y) => {

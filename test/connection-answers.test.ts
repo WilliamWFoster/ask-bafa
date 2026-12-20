@@ -31,7 +31,7 @@ describe("answer: connection questions are answered by code (A2)", () => {
     const result = await answer("Does Holistiplan work with Wealthbox?");
 
     expect(result.kind).toBe("not found");
-    expect(result.lead).toContain("BAFA's records don't mention a connection between Holistiplan and Wealthbox. Ask both vendors.");
+    expect(result.lead).toContain("I didn't find a sentence about a connection between Holistiplan and Wealthbox in BAFA's records. Ask both vendors.");
   });
 
   it("reads a longer name once", async () => {
@@ -98,7 +98,6 @@ describe("answer: a connection question whose subject is not a listed tool", () 
     "Which notetaker works with Redtail and Income Lab?",
     "Which planning software works with Redtail and Orion?",
     "Does Calendly work with Redtail and Income Lab?",
-    "We use Redtail and Income Lab. Which notetaker works with both?",
     "We use Redtail and Income Lab, does Calendly connect to them?",
     "What does Calendly cost, and does it work with Redtail and Income Lab?",
     "Is there a CRM that syncs with Income Lab and Redtail?",

@@ -8,7 +8,7 @@ describe("a ranking shows a pick's known limit with the asker's own tool", () =>
   it("quotes it for another CRM, and never says the picks do not mention it", () => {
     const r = rank("redtail");
     expect(r.proof.some((p) => p.quote.includes(ONLY_INSIDE))).toBe(true);
-    expect(r.lead).not.toContain("records of these picks don't mention");
+    expect(r.lead).not.toContain("BAFA's records of these picks");
   });
   it("does not quote it for Wealthbox", () => {
     expect(rank("wealthbox").proof.some((p) => p.quote.includes(ONLY_INSIDE))).toBe(false);

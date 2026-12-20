@@ -381,6 +381,12 @@ async function reply(question: string, opts: Opts): Promise<Reply> {
     const ranking = rankingReply(question, { setup, today: opts.today });
     if (ranking) return ranking;
   }
+  // "We use Wealthbox. Which notetaker fits best?" (William, Dec 19, 2026): the ranking, which says it isn't specific to Wealthbox.
+  const beyondOwn = outsideOwnClause(q);
+  if (beyondOwn && named.length > 0 && !toolsIn(beyondOwn).some((t) => named.includes(t)) && !COMPLIANCE.test(beyondOwn) && !ALLOWED.test(beyondOwn)) {
+    const ranking = rankingReply(beyondOwn.replace(/\bwith (?:it|them|both|that|those)\b/, "with my setup"), { setup, own: inOrder(q, named).map((t) => t.slug), today: opts.today });
+    if (ranking) return ranking;
+  }
   const setupTools = Object.values(setup).flatMap((slug) => tools.filter((t) => t.slug === slug));
   const connection = connectionReply(q, named, setup, opts);
   if (named.length === 0 && connection) return connection;
@@ -523,22 +529,23 @@ function inOrder(q: string, named: (typeof tools)[number][]) {
 }
 
 /** "We use Redtail and Wealthbox", "our CRM is Redtail": a statement of the asker's own tools, up to the next question. */
-const OWN_CLAUSE = /(?<=^|[.?!;,:] |\b(?:and|but|since|because|as|so|currently|today) )(?:(?:we|i)(?:['’](?:re|m|ve))? (?:(?:are|am|have|been|currently|already|now|also) )*(?:use|using|run|running|on)|(?:my|our) (?:[\w-]+ ){1,3}(?:is|are))\b(.*?)(?=[.?!;](?:\s|$)|,? (?:(?:and|but|so) )?(?:is|are|does|do|what|how|can|will|would|should|any)\b|$)/;
+const OWN_CLAUSE = /(?<=^|[.?!;,:] |\b(?:and|but|since|because|as|so|currently|today) )(?:(?:we|i)(?:['’](?:re|m|ve))? (?:(?:are|am|have|been|currently|already|now|also) )*(?:use|using|run|running|on)|(?:my|our) (?:firm|team|practice|office) (?:uses?|runs? on|is on)|(?:my|our) (?:[\w-]+ ){1,3}(?:is|are))\b(.*?)(?=[.?!;](?:\s|$)|,? (?:(?:and|but|so) )?(?:is|are|does|do|what|how|can|will|would|should|any)\b|$)/;
 /** "What does it cost to add", "is it safe to put client data in": this "it" is not a tool. */
 const EMPTY_IT = /\bit (?:be )?(?:costs?|takes?|safe|secure|ok|okay|possible|worth|free|hard|easy|expensive|cheap|smart)(?: [\w'’]+){0,3} to ([^.?!;,]*)/g;
 /** The named tools the question is about, in the order typed. */
 const askedAbout = (q: string, named: (typeof tools)[number][]) => inOrder(q, withoutSetup(q, named));
 /** A capital letter inside a sentence: a name. */
 const NAME = /(?<=[\w,'’] )[A-Z][\w.-]*[a-z]/;
+/** The question without "We use Redtail". Null when it has no such clause. */
+function outsideOwnClause(text: string) {
+  const clause = OWN_CLAUSE.exec(text.toLowerCase());
+  return clause && `${text.slice(0, clause.index)} . ${text.slice(clause.index + clause[0].length)}`;
+}
 /** True when the only tools named are ones the asker says they use, and the question itself is about something else. */
 function onlySetupNamed(question: string, q: string, named: (typeof tools)[number][]) {
-  const around = (text: string) => {
-    const clause = OWN_CLAUSE.exec(text.toLowerCase());
-    return clause && `${text.slice(0, clause.index)} . ${text.slice(clause.index + clause[0].length)}`;
-  };
-  const rest = around(q)?.replace(EMPTY_IT, " $1 ");
+  const rest = outsideOwnClause(q)?.replace(EMPTY_IT, " $1 ");
   if (!rest || !/[a-z]/.test(rest) || toolsIn(rest).some((t) => named.includes(t)) || OWN_TOOLS.test(rest)) return false;
-  const original = around(question) ?? "";
+  const original = outsideOwnClause(question) ?? "";
   if (named.length > 1 && /\bwhich (?:one|of|is|has)\b/.test(rest)) return NAME.test(original);
   // "Is there a notetaker that works with both, and what does it cost?": this "it" is the notetaker.
   const kind = rest.search(new RegExp(String.raw`\ban? (?:[\w-]+ ){0,3}?(?:${Object.values(CATEGORY_WORDS).flat().join("|")})\b`));

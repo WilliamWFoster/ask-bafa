@@ -100,7 +100,7 @@ const reason = (tool: string, why: string) =>
  * BAFA's published ranking for a question that names no tool, or that it has none for that category.
  * Undefined when the question names no topic or does not ask for picks (a price or how-to question).
  */
-export function rankingReply(question: string, opts: { setup?: Setup; today?: Date } = {}): Reply | undefined {
+export function rankingReply(question: string, opts: { setup?: Setup; own?: string[]; today?: Date } = {}): Reply | undefined {
   const start = performance.now();
   const q = question.toLowerCase();
   const asksCost = COST.test(q);
@@ -114,7 +114,8 @@ export function rankingReply(question: string, opts: { setup?: Setup; today?: Da
 
   const page = pageOf(r);
   const picks = r.picks.slice(0, PICKS_SHOWN).map((p) => ({ ...p, t: toolBySlug[p.tool] }));
-  const setup = Object.values(opts.setup ?? {}).flatMap((slug) => toolBySlug[slug] ?? []);
+  const own = (opts.own ?? []).flatMap((slug) => toolBySlug[slug] ?? []);
+  const setup = [...new Set([...own, ...Object.values(opts.setup ?? {}).flatMap((slug) => toolBySlug[slug] ?? [])])];
   const fromPage = (quote: string): Proof => ({ quote, recordId: `roundup:${r.slug}`, checked: r.updated.label, url: page.url });
   const shown = picks.map((p, i) => {
     const lines = setup.filter((s) => s !== p.t).flatMap((s) => bestLine(p.t, s));
@@ -137,8 +138,9 @@ export function rankingReply(question: string, opts: { setup?: Setup; today?: Da
   const lead = [
     `BAFA's published ranking "${r.title}" (updated ${r.updated.label}) starts with ${list(picks.map((p) => p.t.name))}, in that order. The reasons are quoted as published.`,
     ...(r.picks.length > picks.length ? [`Its page has all ${r.picks.length} picks.`] : []),
+    ...(own.length > 0 ? [`This ranking isn't specific to ${own.length === 2 ? own.map((t) => t.name).join(" and ") : list(own.map((t) => t.name))}.`] : []),
     ...(asksCost ? ["This order isn't by price."] : []),
-    ...(unmentioned.length > 0 ? [`BAFA's records of these picks don't mention ${list(unmentioned.map((t) => t.name))}. Ask the vendors.`] : []),
+    ...(unmentioned.length > 0 ? [`I didn't find a sentence about ${list(unmentioned.map((t) => t.name))} in BAFA's records of these picks. Ask the vendors.`] : []),
   ].join(" ");
   const citations = [page, ...shown.filter((s) => s.setupLines.length > 0).flatMap((s) => [toolPage(s.t), ...s.setupLines.flatMap(sourceOf)])];
   return {

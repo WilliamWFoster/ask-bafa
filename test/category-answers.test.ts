@@ -75,7 +75,7 @@ describe("answer: a ranking with the advisor's setup (L7, A2)", () => {
   it("quotes BAFA's ranking pages when no pick's own record mentions the advisor's CRM", async () => {
     const result = await answer("Which notetaker is best?", { setup: { crm: "redtail" } });
 
-    expect(result.lead).not.toContain("don't mention");
+    expect(result.lead).not.toContain("I didn't find a sentence");
     expect(result.proof.filter((p) => p.quote.includes("can write notes and tasks into Redtail"))).toHaveLength(1);
     expect(result.proof.every((p) => p.recordId.startsWith("roundup:"))).toBe(true);
   });
@@ -84,7 +84,7 @@ describe("answer: a ranking with the advisor's setup (L7, A2)", () => {
     const result = await answer("Which notetaker is best?", { setup: { crm: "wealthbox" } });
 
     expect(result.proof.filter((p) => p.recordId === "tool:wealthbox-ai-notetaker").map((p) => p.quote)).toEqual([expect.stringContaining("built inside Wealthbox CRM")]);
-    expect(result.lead).not.toContain("don't mention");
+    expect(result.lead).not.toContain("I didn't find a sentence");
   });
 
   it("drops a setup value that is not in the dropdowns", async () => {

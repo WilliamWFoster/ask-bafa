@@ -10,8 +10,8 @@ import { checkedLabel, escapeRe, sentencesOf } from "./text";
 type Tool = (typeof tools)[number];
 
 const QUOTES_PER_PAIR = 3;
-/** William decides this wording. */
-const noConnection = (a: Tool, b: Tool) => `BAFA's records don't mention a connection between ${a.name} and ${b.name}. Ask both vendors.`;
+/** William, Dec 19, 2026. It claims only what the code checked: tables are not read. */
+const noConnection = (a: Tool, b: Tool) => `I didn't find a sentence about a connection between ${a.name} and ${b.name} in BAFA's records. Ask both vendors.`;
 /** Said when a question also names something BAFA has no record of. */
 export const ONLY_LISTED = "I can only check tools in BAFA's directory.";
 
