@@ -33,7 +33,7 @@ describe("2: whether notes are reviewed is answered only from sentences about no
 
   it("a question about letters too, or about approval in general, keeps every approval sentence", async () => {
     expect((await ask("If the AI writes a letter or meeting notes, does somebody have to approve it before it goes out?")).text).toContain("draft client emails");
-    expect((await ask("Does Zeplyn need my approval before it acts?")).text).toContain("draft for advisor review");
+    expect((await ask("Does somebody have to approve what the AI writes before it goes out?")).text).toContain("reviews and approves");
   });
 });
 

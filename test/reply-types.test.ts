@@ -66,12 +66,18 @@ describe("answer: sentences the word search missed (fix 3)", () => {
     ["Does Saifr keep humans in the loop?", "it keeps humans in the loop"],
     ["Does Luna Compliance need human approval?", "the software suggests while a person decides"],
     ["Does Red Oak need human approval?", "a person makes every review decision"],
-    ["Does Zeplyn need human approval?", "returns a draft for advisor review"],
     ["How does Vanilla handle data privacy?", "client data is never used to train AI models"],
     ["How does Hadrius handle data privacy?", "Hadrius says its AI is zero-data-retention"],
     ["Is Nitrogen ISO 42001 certified?", "ISO 42001 certified AI management framework"],
   ])("%s quotes '%s'", async (question, words) => {
     expect((await answer(question)).proof.map((p) => p.quote).join(" ")).toContain(words);
+  });
+
+  // Test round 3, p4-q06 (William, December 20, 2026): a draft "for advisor review" is not a person approving before it acts.
+  it("does not quote Zeplyn's draft for advisor review as approval", async () => {
+    const a = await answer("Does Zeplyn need human approval?");
+    expect(a.kind).toBe("not found");
+    expect(a.proof.map((p) => p.quote).join(" ")).not.toContain("returns a draft for advisor review");
   });
 
   // Consent to record a client is not a person approving the tool's work.

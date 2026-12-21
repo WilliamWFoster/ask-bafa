@@ -133,8 +133,11 @@ describe("security and approval for a kind of tool (1c)", () => {
   });
 
   // The CRM here is where the work goes, not the kind of tool asked about.
+  // Test round 3, D2 (William, December 20, 2026): these are answered from the meeting notes list instead of quoting nothing.
   it.each(["Who approves what the AI writes before it goes into the CRM or out to a client?", "when an AI tool drafts a CRM note, do I have to approve it first?", "Can an AI tool update our CRM without approval?"])("does not answer about CRMs: %s", async (question) => {
-    expect((await ask(question)).proof).toEqual([]);
+    const { lead } = await ask(question);
+    expect(lead).toContain("on BAFA's meeting notes list");
+    expect(lead).not.toMatch(/BAFA's CRMs? list/);
   });
 
   it("says what order the tools are in", async () => {

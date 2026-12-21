@@ -637,7 +637,12 @@ const INCIDENT = /\b(?:breach|hack|leak|incident|lawsuit)\w*|\bsued\b|\bfined\b/
  */
 function kindReply(question: string, q: string, named: Tool[], setup: Setup, opts: Opts): Reply | undefined {
   const asked = withoutNames(q, named);
-  const [kind, other] = kindsAsked(asked);
+  // Round 3, D2 (William, December 20, 2026): an approval question with no kind and no tool is about AI drafts, so the meeting notes list.
+  // Review: only approval of what the AI writes or sends, not "who approves a new tool".
+  const aboutDrafts = /\b(?:writes?|drafts?|updates?|sen[dt]s?|sending|emails?|emailing|notes?|letters?|posts?|saved?|goes (?:in)?to|goes out)\b/.test(asked);
+  const approvalOnly = named.length === 0 && aboutDrafts && TIER1.some((t) => t.about.startsWith("a person approving") && t.question.test(asked));
+  const kinds = kindsAsked(asked);
+  const [kind, other] = kinds.length > 0 || !approvalOnly ? kinds : ["meeting-notes"];
   const noKind = CATEGORY_WORDS.compliance.reduce((s, w) => s.replace(w, " "), asked);
   if (!kind || COMPLIANCE.test(noKind) || ALLOWED.test(noKind) || /\b(?:mov(?:e|ing)|switch(?:ing)?|migrat\w+)\b/.test(asked)) return undefined;
   const rest = outsideOwnClause(q) ?? q;
@@ -1043,7 +1048,8 @@ const TIER1 = [
     // Not "approved": that is an L2 compliance word.
     question: new RegExp(String.raw`\b(?:approve|approvals?|approves|review before|review (?:it|them|(?:the|every|each|all|any|its) (?:[\w-]+ ){0,3}?[\w-]+) before(?!${MEETING})|humans?[- ]in[- ]the[- ]loop)\b|${WHO_APPROVES}`),
     // Review 2 fix 3: not a bare "confirmation" (Slant's "client-consent confirmation") or "human reviewer" (Saifr).
-    sentence: /approv|\bsigns? off\b|review before|humans?[- ]in[- ]the[- ]loop|\b(?:advis[eo]r|human) (?:confirmation|authorization|review)\b|\ba person (?:decides|mak(?:es|ing))\b/i,
+    // Round 3, p4-q06: not a bare "advisor review" ("drafts … for advisor review"); that is a draft, not a gate.
+    sentence: /approv|\bsigns? off\b|review before|humans?[- ]in[- ]the[- ]loop|\b(?:advis[eo]r|human) (?:confirmation|authorization)\b|\ba person (?:decides|mak(?:es|ing))\b/i,
     // Review 2 fix 6: whether a tool can approve its own work decides any approval question.
     first: /auto-?approv/i,
     notAbout: /firm approves|simplify approval|broker-dealer approval|approved knowledge base|approved once|approved version|social media review before posting/gi,
