@@ -1,5 +1,6 @@
 // The safe wrapper around answer() (checklist piece 6): scrubber, switch, rate limit, cap, log, reports.
 // Web-standard Request in, Response out. The contract the website reads is docs/http-contract.md.
+import { timingSafeEqual } from "node:crypto";
 import { answer, type Generate } from "./answer";
 import { parseSetup } from "./connect";
 import { costUsd, MODEL_PRICE } from "./prices";
@@ -43,6 +44,8 @@ export type ServerOptions = {
   /** The only sites whose pages may call this, e.g. "https://bestaiforadvisors.com". */
   origins: readonly string[];
   now?: () => Date;
+  /** Turns on GET /api/rollup for a daily job, which sends "Authorization: Bearer <secret>". Without it the route does not exist. */
+  rollUpSecret?: string;
 };
 
 /** Handles one request. `visitor` (an IP address) only counts requests in memory; it is never stored or logged. */
@@ -98,10 +101,12 @@ export function createHandler(opts: ServerOptions): Handler {
   }
 
   /** Once a day per running copy, so no scheduled job is needed while questions come in. */
-  async function rollUp(date: string) {
-    if (rolledUpOn === date) return;
+  async function rollUp(date: string): Promise<boolean> {
+    if (rolledUpOn === date) return true;
     const before = new Date(Date.parse(date) - KEEP_DAYS * 86_400_000).toISOString().slice(0, 10);
-    if (await attempt(() => opts.store.rollUp(before))) rolledUpOn = date;
+    if (!(await attempt(() => opts.store.rollUp(before)))) return false;
+    rolledUpOn = date;
+    return true;
   }
 
   /** `generate` behind the cap: sets the worst case aside first, then settles on what the reply cost. */
@@ -154,6 +159,15 @@ export function createHandler(opts: ServerOptions): Handler {
       headers["access-control-allow-origin"] = origin;
     }
     const { pathname } = new URL(req.url);
+    // The 90 days hold on days with no questions too. A cron job sends no Origin header.
+    if (pathname === "/api/rollup" && opts.rollUpSecret) {
+      if (!sameSecret(req.headers.get("authorization") ?? "", `Bearer ${opts.rollUpSecret}`)) return refuse(401, "Not allowed.");
+      if (req.method !== "GET") {
+        headers.allow = "GET";
+        return refuse(405, "Use GET.");
+      }
+      return send((await rollUp(now().toISOString().slice(0, 10))) ? 204 : 503);
+    }
     if (pathname !== "/api/ask" && pathname !== "/api/report") return refuse(404, "Not found.");
     if (req.method === "OPTIONS") {
       Object.assign(headers, { "access-control-allow-methods": "POST", "access-control-allow-headers": "content-type", "access-control-max-age": "86400" });
@@ -226,6 +240,13 @@ type ModelCall = Pick<LogEntry, "inputTokens" | "outputTokens" | "costUsd" | "mo
 function refusedUnbilled(err: unknown): boolean {
   const status = (err as { status?: unknown } | null)?.status;
   return typeof status === "number" && ((status >= 400 && status < 500 && status !== 408) || status === 529);
+}
+
+/** Compares in constant time, so the secret can't be guessed from how long a refusal takes. */
+function sameSecret(given: string, expected: string): boolean {
+  const a = Buffer.from(given);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 /** A store call that cannot throw or hang: undefined when the store is down or slow. */

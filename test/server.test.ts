@@ -383,3 +383,54 @@ it("drops setup values that are not in the page's lists", async () => {
     expect(reply.lead).not.toContain("RightCapital");
   }
 });
+
+// Before launch (lead state note): the 90 days must hold on days with no questions, so a daily job can call the roll-up.
+describe("GET /api/rollup", () => {
+  const SECRET = "test-rollup-secret-0123456789";
+  const call = (handle: ReturnType<typeof setUp>["handle"], auth?: string) =>
+    handle(new Request("https://ask.test/api/rollup", { headers: auth ? { authorization: auth } : {} }), "198.51.100.1");
+
+  it("rolls up old entries with no question asked", async () => {
+    let now = new Date("2026-09-19T12:00:00Z");
+    const { ask, handle, entries, weeks } = setUp({ now: () => now, rollUpSecret: SECRET });
+    await ask("What does Zocks cost?");
+    now = new Date("2026-12-19T12:00:00Z");
+
+    expect((await call(handle, `Bearer ${SECRET}`)).status).toBe(204);
+    expect(entries).toHaveLength(0);
+    expect(weeks.get("2026-09-14")?.questions).toBe(1);
+  });
+
+  it("refuses a missing or wrong secret and rolls nothing up", async () => {
+    let now = new Date("2026-09-19T12:00:00Z");
+    const { ask, handle, entries } = setUp({ now: () => now, rollUpSecret: SECRET });
+    await ask("What does Zocks cost?");
+    now = new Date("2026-12-19T12:00:00Z");
+
+    expect((await call(handle)).status).toBe(401);
+    expect((await call(handle, "Bearer wrong")).status).toBe(401);
+    // Same length, so the constant-time comparison itself decides; and only the exact header counts.
+    for (const auth of [`Bearer ${SECRET.slice(0, -1)}X`, `bearer ${SECRET}`]) expect((await call(handle, auth)).status).toBe(401);
+    const post = await handle(new Request("https://ask.test/api/rollup", { method: "POST", headers: { authorization: `Bearer ${SECRET}` } }), "198.51.100.1");
+    expect(post.status).toBe(405);
+    expect(entries).toHaveLength(1);
+  });
+
+  it("answers 204 again the same day without a second store call", async () => {
+    let tries = 0;
+    const { handle } = setUp({ rollUpSecret: SECRET, broken: { rollUp: async () => void tries++ } });
+    expect((await call(handle, `Bearer ${SECRET}`)).status).toBe(204);
+    expect((await call(handle, `Bearer ${SECRET}`)).status).toBe(204);
+    expect(tries).toBe(1);
+  });
+
+  it("does not exist when no secret is set", async () => {
+    const { handle } = setUp();
+    expect((await call(handle, "Bearer ")).status).toBe(404);
+  });
+
+  it("says so when the store is down", async () => {
+    const { handle } = setUp({ rollUpSecret: SECRET, broken: { rollUp: async () => { throw new Error("down"); } } });
+    expect((await call(handle, `Bearer ${SECRET}`)).status).toBe(503);
+  });
+});

@@ -105,6 +105,15 @@ A real reply to "What does Jump cost?" (December 19, 2026 snapshot):
 
 The reply is `204` with no body. It does not mean the report was saved. These also get `204` and are dropped: an unknown id or reason, a visitor's reports past 10 a minute, and any report while the log store is down. So thank the visitor without claiming more.
 
+## GET /api/rollup (daily job, not for pages)
+
+Keeps the question log to 90 days (spec Q4) on days with no questions. Entries older than 90 days become weekly totals and are deleted, as one step.
+
+- Exists only when the server is given `rollUpSecret`; without one it is a `404`.
+- Call it once a day from a scheduled job with the header `Authorization: Bearer <secret>`. Make the secret at least 32 random bytes and keep it in the host's secret settings, never in the repo.
+- `204`: rolled up, or already rolled up today. `401`: missing or wrong secret, nothing done. `405`: not a GET. `503`: the store was down or slow; the job should retry later.
+- Not set up yet: the job, the secret and the store come at the online store step, which needs William's yes. Until the job runs daily, don't promise a flat "90 days" on the privacy page.
+
 ## Errors
 
 Anything else has the shape `{ "error": "a plain sentence" }`, safe to show.
