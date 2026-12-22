@@ -1,4 +1,4 @@
-// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/segments.ts at origin/main 37799be, taken 2026-12-20.
+// READ-ONLY SNAPSHOT of bestaiforadvisors src/data/segments.ts at origin/main ade8cac, taken 2026-12-22.
 // Do not edit. Re-run `npm run snapshot` to refresh.
 
 // "Best AI tools for [segment]" pages (/best-ai-tools-for/<slug>/).

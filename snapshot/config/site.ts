@@ -1,4 +1,4 @@
-// READ-ONLY SNAPSHOT of bestaiforadvisors src/config/site.ts at origin/main 37799be, taken 2026-12-20.
+// READ-ONLY SNAPSHOT of bestaiforadvisors src/config/site.ts at origin/main ade8cac, taken 2026-12-22.
 // Do not edit. Re-run `npm run snapshot` to refresh.
 
 /**
@@ -48,7 +48,7 @@ export const site = {
     entity: "a sole proprietorship based in Florida, United States",
     governingLaw: "Florida",
     venue: "Volusia County, Florida",
-    privacyUpdated: { iso: "2026-12-13", label: "December 13, 2026" },
+    privacyUpdated: { iso: "2026-12-20", label: "December 20, 2026" },
     termsUpdated: { iso: "2026-11-27", label: "November 27, 2026" },
     affiliateUpdated: { iso: "2026-11-18", label: "November 18, 2026" },
   },
